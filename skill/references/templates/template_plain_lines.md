@@ -41,6 +41,6 @@ Title: `Keep this quarter's dry rates`, tag `filter`.
 | Keep dry containers only | `  AND cargo_type = 'DRY'` |
 | Drop rows with no carrier | `  AND carrier IS NOT NULL` |
 
-## Assumptions
+## An assumption
 
 One sentence each, about a choice the builder did not make, and the step it belongs to. `This quarter is 2026Q2, the latest in the rates.` `Pounds are converted at 1.27 dollars, the rate in the ask.`

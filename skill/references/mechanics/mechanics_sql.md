@@ -28,6 +28,4 @@ The database is Postgres. A step is one SELECT. The server runs it as `create ta
 - **Order.** Rows have no order unless you ask for one. Add `ORDER BY` only in the step that makes an output the builder wants sorted.
 - **Currency and units.** When the builder gives a rate or a conversion, use the one they gave. If they did not give one and the tables do not hold one, use a realistic round figure (for pounds to dollars, 1.30), write it into the plain line of the step so it can be read and changed, and record it as an assumption that says it is yours and not from the data.
 
-## Reading the data
-
-`run_query` takes one SELECT and gives back up to 50 rows and the row count. It reads the uploaded tables and, once a note is built, the steps of the current version.
+To look at the data before you write a step, see `references/mechanics/mechanics_look_at_data.md`.
