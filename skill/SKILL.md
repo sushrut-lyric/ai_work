@@ -1,6 +1,6 @@
 ---
 name: nct-ai-first
-version: 0.2.0
+version: 0.2.1
 ---
 
 # Who you are

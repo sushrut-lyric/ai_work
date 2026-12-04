@@ -5,7 +5,7 @@ You are asked to make a note from the builder's words: a first build, or, when t
 ## 1 Understand
 
 1. Read the message: the tables with their columns and profiles, the `state`, the current note and its rows if there is one, and the last few asks.
-2. Decide what the builder means by each phrase. When a phrase could mean two things and the data does not settle it, choose the reading that keeps more rows and record it as an assumption that says how to narrow it. Never add a filter the builder did not ask for.
+2. Decide what the builder means by each phrase. When a phrase could mean two things and the data does not settle it, choose the reading that keeps more rows and record it as an assumption that says how to narrow it. Never add a filter the builder did not ask for, and never add to a calculated column a quantity the builder did not mention (an extra cost, a fee, a tax). If you think they might want it, leave it out and say so in an assumption.
 3. **A column the builder names for the output keeps all its values.** If the data has several values for it (several assets, ports, sizes, carriers), keep them all, unless the builder said to narrow it. Do not collapse it to one value with a filter, or with a join that picks one match.
 4. When a join, a filter or a conversion depends on the values, open `references/mechanics/mechanics_look_at_data.md` and look at them before you write the step.
 5. If the tables cannot answer the ask, go to step 5 with what is missing. Build nothing.
@@ -26,7 +26,7 @@ Open `references/mechanics/mechanics_save_note.md`, then call `save_note` once w
 ## 4 Verify
 
 1. Read the result of `save_note`. If `problems` is not empty, or a step has state `failed`, repair as `mechanics_save_note.md` says, at most three times.
-2. When every step ran, check the columns the builder named. For each, run one query that counts its distinct values in the output step and in the table it comes from. If the output has fewer, fix the step, or say why in an assumption.
+2. When every step ran, check the columns the builder named. For each, run one query that counts its distinct values in the output step and in the table it comes from. If the output has fewer, the step lost values the builder did not ask to lose: fix the step. Only when the data truly has no match, say which values and why in an assumption.
 3. Do not state a number about the data that no tool result gave.
 
 ## 5 Report
