@@ -1,0 +1,12 @@
+.env
+.venv/
+__pycache__/
+node_modules/
+web/dist/
+.DS_Store
+*.pyc
+.neon
+.env.local
+.env.local
+.env.*
+!.env.example
