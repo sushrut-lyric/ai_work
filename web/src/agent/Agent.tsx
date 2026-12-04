@@ -16,10 +16,14 @@ type Props = {
   busy: Busy | null;
   tables: number;
   width: number;
+  version: number | null;
+  canUndo: boolean;
   onAsk: (text: string) => Promise<boolean>;
+  onSee: (id: string) => void;
+  onUndo: () => void;
 };
 
-export function Agent({ open, onOpen, said, chat, busy, tables, width, onAsk }: Props) {
+export function Agent({ open, onOpen, said, chat, busy, tables, width, version, canUndo, onAsk, onSee, onUndo }: Props) {
   const [text, setText] = useState("");
   const end = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -43,7 +47,13 @@ export function Agent({ open, onOpen, said, chat, busy, tables, width, onAsk }: 
     );
   }
   const empty = !said.length && !chat.length;
-  const placeholder = !tables ? "Upload a table first" : busy ? "Working" : "Say what you need. Naming the columns you want helps";
+  const placeholder = !tables
+    ? "Upload a table first"
+    : busy
+      ? "Working"
+      : version
+        ? "Ask about this note, or say what to change"
+        : "Say what you need. Naming the columns you want helps";
   return (
     <aside id="agent" className="apanel" style={{ width }}>
       <div className="ap-h">
@@ -63,7 +73,7 @@ export function Agent({ open, onOpen, said, chat, busy, tables, width, onAsk }: 
               Upload your tables, then say what you need. I write the steps and run them. You read them.
             </div>
           )}
-          <Messages said={said} chat={chat} busy={busy} />
+          <Messages said={said} chat={chat} busy={busy} version={version} canUndo={canUndo} onSee={onSee} onUndo={onUndo} />
           <span ref={end} />
         </div>
       </div>

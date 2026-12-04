@@ -96,6 +96,12 @@ export function useServer() {
     [guard, refreshNote],
   );
 
+  const undo = useCallback(async (): Promise<number | undefined> => {
+    const done = await guard(api.undo);
+    await refreshNote();
+    return done?.version;
+  }, [guard, refreshNote]);
+
   return {
     tables,
     loaded,
@@ -109,5 +115,6 @@ export function useServer() {
     upload,
     remove,
     ask,
+    undo,
   };
 }

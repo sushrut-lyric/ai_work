@@ -1,5 +1,5 @@
 // The one file that knows a URL. Every call the page makes to the server is a function here.
-import type { NoteState, RowsView, Table, UploadResult } from "./types";
+import type { CodeBlock, NoteState, RowsView, Table, UploadResult } from "./types";
 
 const NOTE = "n1"; // one workspace, one note
 
@@ -47,6 +47,12 @@ export const api = {
   deleteTable: (id: string) => call<{ ok: boolean }>(`/api/tables/${id}`, { method: "DELETE" }),
   /** GET /api/tables/{id}/rows */
   rows: (id: string) => call<RowsView>(`/api/tables/${id}/rows?limit=100`),
+  /** GET /api/notes/{id}/rows/{element}: the first rows of a step, or of the step an output is. */
+  elementRows: (id: string) => call<RowsView>(`/api/notes/${NOTE}/rows/${id}?limit=100`),
+  /** GET /api/notes/{id}/code: one query for each output. */
+  code: () => call<CodeBlock[]>(`/api/notes/${NOTE}/code`),
+  /** POST /api/notes/{id}/undo: the previous version becomes current. */
+  undo: () => call<{ version: number }>(`/api/notes/${NOTE}/undo`, { method: "POST" }),
   /** GET /api/notes/{id}: the whole state of the note, and what the agent is doing. */
   getNote: () => call<NoteState>(`/api/notes/${NOTE}`),
   /** POST /api/notes/{id}/asks: starts an ask and answers at once. */
