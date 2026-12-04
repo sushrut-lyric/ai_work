@@ -9,7 +9,7 @@ from api.notes.schema import Note
 from api.runs import schemas
 from api.runs import store as runs
 from api.tables.schema import Table
-from api.tests.agent.test_loop import note_args
+from api.tests.agent.ask.test_loop import note_args
 
 pytestmark = pytest.mark.usefixtures("database")
 NOTE = "zz_agent"

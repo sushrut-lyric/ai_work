@@ -55,14 +55,33 @@ export type OutputView = {
 
 export type InputView = Table & { used: boolean };
 
+export type GroupView = {
+  id: string;
+  name: string;
+  steps: string[];
+  inputs: string[]; // ids of the tables its steps read
+  refs: string[]; // ids of steps of other groups that its steps read
+  outputs: string[];
+};
+
+export type Edge = { from: string; to: string };
+
 export type NoteView = {
   title: string;
   status: "current" | "building";
   inputs: InputView[];
   steps: StepView[];
   outputs: OutputView[];
+  groups: GroupView[];
+  edges: Edge[];
   assumptions: { text: string; step: string }[];
 };
+
+/** One query for an output, from GET /api/notes/{id}/code. */
+export type CodeBlock = { output: string; table: string; steps: number; text: string };
+
+export type CardRef = { id: string; title: string };
+export type Changed = { added: CardRef[]; modified: CardRef[]; removed: CardRef[] };
 
 export type Result =
   | {
@@ -72,6 +91,8 @@ export type Result =
       outputs: number;
       checks_failed: string[];
       assumptions: { text: string; step: string }[];
+      diff: Changed | null; // null on a first build
+      reran: number; // steps that ran again though the change did not touch them
     }
   | { changed: false; reason: string };
 

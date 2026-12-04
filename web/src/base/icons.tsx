@@ -17,6 +17,8 @@ const ICONS: Record<string, Icon> = {
   plus: ({ size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M12 3.75V12M12 12V20.25M12 12H3.75M12 12H20.25" stroke="currentColor" strokeLinecap="square"/></svg>,
   warn: ({ size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M12 9.75V13.75M12 16.24V16.25M12 3.25L2.5 19.25H21.5L12 3.25Z" stroke="currentColor" strokeLinecap="square"/></svg>,
   close: ({ size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M5 5L19 19M19 5L5 19" stroke="currentColor" strokeLinecap="square"/></svg>,
+  code: ({ size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M9.75 20.25L14.25 3.75M18.25 7.75L22.25 12L18.25 16.25M5.75 16.25L1.75 12L5.75 7.75" stroke="currentColor" strokeLinecap="square"/></svg>,
+  copy: ({ size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M15.25 8.75V2.75H2.75V15.25H8.75M8.75 8.75H21.25V21.25H8.75V8.75Z" stroke="currentColor" strokeLinecap="square"/></svg>,
   chevDown: ({ size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M19 8.5L12 15.5L5 8.5" stroke="currentColor" strokeLinecap="square"/></svg>,
   chevronRight: ({ size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M8.5 5L15.5 12L8.5 19" stroke="currentColor" strokeLinecap="square"/></svg>,
   chevUp: ({ size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M5 15.5L12 8.5L19 15.5" stroke="currentColor" strokeLinecap="square"/></svg>,

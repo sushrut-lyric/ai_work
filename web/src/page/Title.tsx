@@ -3,7 +3,7 @@ import { SegmentedControl, Tooltip } from "@mantine/core";
 
 import { fmt, plural } from "../base/format";
 import type { NoteView } from "../types";
-import type { Names } from "./Card";
+import type { Names } from "./elements";
 
 type Props = {
   tables: number;
@@ -11,6 +11,8 @@ type Props = {
   version: number | null;
   names: Names;
   onNames: (names: Names) => void;
+  allOpen: boolean;
+  onExpandAll: () => void;
 };
 
 function Facts({ tables, note, version }: Pick<Props, "tables" | "note" | "version">) {
@@ -36,7 +38,7 @@ function Facts({ tables, note, version }: Pick<Props, "tables" | "note" | "versi
   return <>A new note. Nothing here yet.</>;
 }
 
-export function Title({ tables, note, version, names, onNames }: Props) {
+export function Title({ tables, note, version, names, onNames, allOpen, onExpandAll }: Props) {
   return (
     <section id="title" className="k-title">
       <div style={{ minWidth: 0 }}>
@@ -46,6 +48,11 @@ export function Title({ tables, note, version, names, onNames }: Props) {
         </div>
       </div>
       <div className="k-title-r">
+        {note && note.groups.length > 1 && (
+          <button id="expand-all" className="k-link k-meta" onClick={onExpandAll}>
+            {allOpen ? "Collapse all" : "Expand all"}
+          </button>
+        )}
         <Tooltip
           label="What a card is called: what it does, or the table it makes. Nothing else changes"
           withArrow

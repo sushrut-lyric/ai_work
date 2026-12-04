@@ -62,11 +62,14 @@ def building(conn: psycopg.Connection[Any], note_id: str) -> tuple[int, Note] | 
     return (row[0], Note.model_validate(row[1])) if row else None
 
 
-def has_older(conn: psycopg.Connection[Any], note_id: str) -> bool:
-    row = conn.execute(
-        "select count(*) from app.versions where note_id = %s and status = 'old'", (note_id,)
-    ).fetchone()
-    return bool(row and row[0])
+def older(conn: psycopg.Connection[Any], note_id: str) -> list[int]:
+    """Version numbers below the current one that were once good, newest first."""
+    found = conn.execute(
+        "select v.n from app.versions v join app.notes n on n.id = v.note_id "
+        "where v.note_id = %s and v.status = 'old' and v.n < n.current_version order by v.n desc",
+        (note_id,),
+    ).fetchall()
+    return [int(r[0]) for r in found]
 
 
 def fail_building(conn: psycopg.Connection[Any]) -> None:

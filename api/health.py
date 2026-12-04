@@ -9,7 +9,7 @@ from psycopg import sql
 from psycopg_pool import PoolTimeout
 
 from api import db, settings
-from api.agent.replay import client
+from api.agent.ask.replay import client
 
 _deep_cache: dict[str, Any] = {"at": None, "result": None}
 

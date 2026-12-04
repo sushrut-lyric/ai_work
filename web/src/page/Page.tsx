@@ -5,8 +5,8 @@ import type { DragEvent } from "react";
 
 import { I } from "../base/icons";
 import type { NoteView, Rejection, Table } from "../types";
-import type { Names } from "./Card";
 import { Built } from "./Built";
+import type { Look } from "./look";
 import { Upload } from "./Upload";
 
 type Props = {
@@ -15,11 +15,11 @@ type Props = {
   rejected: Rejection[];
   loading: boolean;
   loaded: boolean;
-  names: Names;
-  selected: string | null;
+  look: Look;
+  shut: string[];
+  onToggle: (group: string) => void;
   showChecks: boolean;
   onShowChecks: (show: boolean) => void;
-  onOpen: (id: string) => void;
   onFiles: (files: File[]) => void;
 };
 
@@ -89,14 +89,22 @@ export function Page({ note, onShowChecks, onFiles, ...rest }: Props) {
       {note ? (
         <Built
           note={note}
-          names={rest.names}
-          selected={rest.selected}
+          look={rest.look}
+          shut={rest.shut}
+          onToggle={rest.onToggle}
           loading={rest.loading}
-          onOpen={rest.onOpen}
           onAdd={choose}
         />
       ) : (
-        <Upload {...rest} showChecks={checks} onChoose={choose} />
+        <Upload
+          tables={rest.tables}
+          rejected={rest.rejected}
+          loading={rest.loading}
+          loaded={rest.loaded}
+          look={rest.look}
+          showChecks={checks}
+          onChoose={choose}
+        />
       )}
     </section>
   );

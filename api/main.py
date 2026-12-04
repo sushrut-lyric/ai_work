@@ -14,6 +14,7 @@ from api.agent.routes import router as notes_router
 from api.errors import AppError, error_response, handle_app_error
 from api.notes import store as notes
 from api.runs import schemas
+from api.runs.routes import router as runs_router
 from api.tables.routes import router as tables_router
 
 WEB_DIST = Path(__file__).parent.parent / "web" / "dist"
@@ -40,6 +41,7 @@ app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
 app.add_exception_handler(AppError, handle_app_error)
 app.include_router(tables_router)
 app.include_router(notes_router)
+app.include_router(runs_router)
 
 
 @app.middleware("http")

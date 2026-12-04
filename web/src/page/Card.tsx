@@ -1,23 +1,14 @@
 // One card for an input: its name, then one grey line of facts. Click to read it below.
 import { plural } from "../base/format";
 import type { Table } from "../types";
+import { classes, handlers, type Look } from "./look";
 
-export type Names = "desc" | "table";
-
-type Props = { table: Table; names: Names; selected: boolean; onOpen: (id: string) => void };
-
-export function Card({ table, names, selected, onOpen }: Props) {
+export function Card({ table, look }: { table: Table; look: Look }) {
+  const name = look.names === "desc" ? table.name : table.table;
   return (
-    <div
-      data-el={table.id}
-      className={"k-card" + (selected ? " sel" : "")}
-      onClick={(e) => {
-        e.stopPropagation();
-        onOpen(table.id);
-      }}
-    >
+    <div data-el={table.id} className={classes(look, table.id, "", false)} {...handlers(look, table.id)}>
       <div className="r1">
-        <span className="t">{names === "desc" ? table.name : table.table}</span>
+        <span className="t">{name}</span>
         <span className="mk" />
       </div>
       <div className="r2">

@@ -1,29 +1,59 @@
-// Under the page: the first 100 rows of the selected table, with the type of each column.
+// Under the page: the first 100 rows of the selected card, with the type of each column.
 import { Tooltip } from "@mantine/core";
 import { useEffect, useState } from "react";
 
 import { api } from "../api";
 import { fmt, plural } from "../base/format";
 import { I } from "../base/icons";
-import type { RowsView, Table } from "../types";
+import type { El } from "../page/elements";
+import type { RowsView } from "../types";
 
 const SHOWN = 100;
 
-type Props = { table: Table; name: string; folded: boolean; onFold: (folded: boolean) => void };
+type Props = {
+  el: El;
+  name: string;
+  stamp: string; // changes when the note does, so rows read before are read again
+  folded: boolean;
+  onFold: (folded: boolean) => void;
+};
 
-export function TableBelow({ table, name, folded, onFold }: Props) {
-  const [got, setGot] = useState<{ id: string; rows: RowsView | null; failed: boolean } | null>(null);
+type Got = { key: string; rows: RowsView | null };
+
+function ready(el: El): boolean {
+  if (el.kind === "input") return true;
+  const state = (el.kind === "step" ? el.x : el.step).run.state;
+  return state === "ran" || state === "reused";
+}
+
+export function TableBelow({ el, name, stamp, folded, onFold }: Props) {
+  const [got, setGot] = useState<Got | null>(null);
+  const key = `${el.id}:${stamp}`;
+  const can = ready(el);
   useEffect(() => {
+    if (!can) return;
     let current = true;
-    api.rows(table.id).then(
-      (rows) => current && setGot({ id: table.id, rows, failed: false }),
-      () => current && setGot({ id: table.id, rows: null, failed: true }),
+    const read = el.kind === "input" ? api.rows(el.id) : api.elementRows(el.id);
+    read.then(
+      (rows) => current && setGot({ key, rows }),
+      () => current && setGot({ key, rows: null }),
     );
     return () => {
       current = false;
     };
-  }, [table.id]);
-  const data = got && got.id === table.id ? got : null; // rows belong to one card: never draw the last one's
+  }, [key, can, el.id, el.kind]);
+  if (!can) {
+    const running = (el.kind === "step" ? el.x : el.kind === "output" ? el.step : null)?.run.state === "running";
+    return (
+      <div id="bottom" className="preview short">
+        <div className="pv-h" style={{ gap: 16 }}>
+          <b>{name}</b>
+          <span className="k-meta">{running ? "Running." : "Planned. No rows until it has run."}</span>
+        </div>
+      </div>
+    );
+  }
+  const data = got && got.key === key ? got : null; // rows belong to one card: never draw the last one's
   return (
     <div id="bottom" className={"preview" + (folded ? " min short" : "")} style={folded ? undefined : { height: 236 }}>
       <div className="pv-h" style={{ gap: 16 }} onClick={() => folded && onFold(false)}>

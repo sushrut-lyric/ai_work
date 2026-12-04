@@ -1,51 +1,29 @@
-// A built note: the inputs it reads, one card for each step in order, the outputs, and the tables not used.
+// A built note: one group for each output, the tables not used, and the lines between cards.
 import { Tooltip } from "@mantine/core";
 
 import { I } from "../base/icons";
 import type { NoteView } from "../types";
-import { Card, type Names } from "./Card";
-import { OutputCard, StepCard } from "./StepCard";
+import { Card } from "./Card";
+import { Group } from "./Group";
+import { Lines } from "./Lines";
+import type { Look } from "./look";
 
 type Props = {
   note: NoteView;
-  names: Names;
-  selected: string | null;
+  look: Look;
+  shut: string[];
+  onToggle: (group: string) => void;
   loading: boolean;
-  onOpen: (id: string) => void;
   onAdd: () => void;
 };
 
-export function Built({ note, names, selected, loading, onOpen, onAdd }: Props) {
-  const used = note.inputs.filter((t) => t.used);
+export function Built({ note, look, shut, onToggle, loading, onAdd }: Props) {
   const spare = note.inputs.filter((t) => !t.used);
-  const n = note.steps.length;
-  const rowOf = (id: string) => note.steps.findIndex((s) => s.id === id) + 1;
-  const stateOf = (id: string) => note.steps.find((s) => s.id === id)?.run.state ?? "planned";
-  const tableOf = (id: string) => note.steps.find((s) => s.id === id)?.table ?? "";
   return (
     <div id="groups">
-      <div className="g-block open">
-        <div className="g-grid" style={{ gridTemplateRows: `repeat(${n}, auto) auto 1fr` }}>
-          <div className="g-imp" style={{ gridColumn: 1, gridRow: `1 / span ${n + 2}` }}>
-            {used.map((t) => (
-              <Card key={t.id} table={t} names={names} selected={selected === t.id} onOpen={onOpen} />
-            ))}
-          </div>
-          {note.steps.map((s) => (
-            <div key={"b" + s.id} className="g-band" style={{ gridColumn: "3 / 6", gridRow: rowOf(s.id) }} />
-          ))}
-          {note.steps.map((s) => (
-            <div key={s.id} className="g-cell" style={{ gridColumn: 3, gridRow: rowOf(s.id) }}>
-              <StepCard step={s} names={names} />
-            </div>
-          ))}
-          {note.outputs.map((o) => (
-            <div key={o.id} className="g-cell g-out" style={{ gridColumn: 5, gridRow: rowOf(o.step) }}>
-              <OutputCard output={o} state={stateOf(o.step)} tableOf={tableOf(o.step)} names={names} />
-            </div>
-          ))}
-        </div>
-      </div>
+      {note.groups.map((g) => (
+        <Group key={g.id} note={note} group={g} look={look} shut={shut.includes(g.id)} onToggle={() => onToggle(g.id)} />
+      ))}
       <div id="g-spare" className="px-spareblock">
         {spare.length > 0 && (
           <div className="g-label px-spare">
@@ -55,7 +33,7 @@ export function Built({ note, names, selected, loading, onOpen, onAdd }: Props) 
         <div className="g-grid">
           <div className="g-imp" style={{ gridColumn: 1 }}>
             {spare.map((t) => (
-              <Card key={t.id} table={t} names={names} selected={selected === t.id} onOpen={onOpen} />
+              <Card key={t.id} table={t} look={look} />
             ))}
             <Tooltip label="Upload another file. It becomes one more table, not used until a step reads it" withArrow openDelay={400} multiline w={230}>
               <button
@@ -74,6 +52,7 @@ export function Built({ note, names, selected, loading, onOpen, onAdd }: Props) 
           </div>
         </div>
       </div>
+      <Lines path={look.path} />
     </div>
   );
 }

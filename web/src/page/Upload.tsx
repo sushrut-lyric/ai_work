@@ -3,27 +3,26 @@ import { Button, Tooltip } from "@mantine/core";
 
 import { I } from "../base/icons";
 import type { Rejection, Table } from "../types";
-import { Card, type Names } from "./Card";
+import { Card } from "./Card";
+import type { Look } from "./look";
 
 type Props = {
   tables: Table[];
   rejected: Rejection[];
   loading: boolean;
   loaded: boolean;
-  names: Names;
-  selected: string | null;
+  look: Look;
   showChecks: boolean;
-  onOpen: (id: string) => void;
   onChoose: () => void;
 };
 
-export function Upload({ tables, rejected, loading, loaded, names, selected, showChecks, onOpen, onChoose }: Props) {
+export function Upload({ tables, rejected, loading, loaded, look, showChecks, onChoose }: Props) {
   const first = !tables.length && !loading && loaded;
   return (
     <div className="g-grid up-grid">
       <div className="g-imp" style={{ gridColumn: 1 }}>
         {tables.map((t) => (
-          <Card key={t.id} table={t} names={names} selected={selected === t.id} onOpen={onOpen} />
+          <Card key={t.id} table={t} look={look} />
         ))}
         {rejected.map((r) => (
           <div key={r.file} className="rej">

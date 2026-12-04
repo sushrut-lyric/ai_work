@@ -1,0 +1,51 @@
+# The result block, written from what save_note did and never from what the model said. Pure.
+from typing import Any
+
+Result = dict[str, Any]
+
+
+def result_of(saves: list[dict[str, Any]], stopped: str | None) -> Result:
+    """`saves` is what each save_note call gave back. `stopped` is why the ask ended early."""
+    good = [s for s in saves if s["ok"]]
+    if good:
+        last = good[-1]
+        return {
+            "changed": True,
+            "version": last["version"],
+            "steps": [
+                {"id": s["id"], "state": s["state"], "rows": s["rows"]} for s in last["steps"]
+            ],
+            "outputs": last["outputs"],
+            "checks_failed": [c["id"] for c in last["checks"] if c["state"] != "passed"],
+            "assumptions": last["assumptions"],
+            "diff": last["diff"],
+            "reran": _reran(last),
+        }
+    return {"changed": False, "reason": stopped or _why_not(saves)}
+
+
+def _reran(save: dict[str, Any]) -> int:
+    """Steps that ran again though the change did not touch them: they read one that it did."""
+    moved = save["diff"] or {"added": [], "modified": []}
+    touched = {c["id"] for c in moved["added"] + moved["modified"]}
+    return sum(1 for s in save["steps"] if s["state"] == "ran" and s["id"] not in touched)
+
+
+def _why_not(saves: list[dict[str, Any]]) -> str:
+    if not saves:
+        return "The note is as it was."
+    last = saves[-1]
+    if last["problems"]:
+        found = last["problems"][0]
+        return f"The note was not kept. {found['where']}: {found['problem']}"
+    failed = next((s for s in last["steps"] if s["state"] == "failed"), None)
+    if failed:
+        return f"The note was not kept. Step {failed['id']} failed: {failed['error']}"
+    return "No note was saved."
+
+
+def one_line(reply: str | None, result: Result | None) -> str:
+    """What an earlier ask did, in a line, for the model's reminder of the chat."""
+    if result and result.get("changed"):
+        return f"Saved version {result['version']} with {len(result['steps'])} steps."
+    return "Changed nothing."
