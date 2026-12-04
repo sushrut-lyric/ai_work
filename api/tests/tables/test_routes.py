@@ -76,6 +76,21 @@ def test_the_same_file_name_again_replaces_the_table(client: TestClient) -> None
     assert ids.count("t_zz_route_test_good") == 1
 
 
+def test_a_table_a_run_reads_is_not_replaced_and_says_why(client: TestClient) -> None:
+    upload(client, (GOOD, b"a\n1\n"))
+    with db.connection() as conn:  # what a kept run holds: a view onto the raw table
+        conn.execute("create schema zz_route_run")
+        conn.execute('create view zz_route_run.v as select * from raw."zz_route_test_good"')
+    try:
+        again = upload(client, (GOOD, b"a\n1\n2\n3\n"))
+        assert again[0]["ok"] is False and "reads this table" in str(again[0]["reason"])
+        kept = [t for t in client.get("/api/tables").json() if t["id"] == "t_zz_route_test_good"]
+        assert [t["rows"] for t in kept] == [1]
+    finally:
+        with db.connection() as conn:
+            conn.execute("drop schema zz_route_run cascade")
+
+
 def test_an_unknown_table_is_not_found_in_the_error_shape(client: TestClient) -> None:
     for response in (
         client.get("/api/tables/t_nope/rows"),
