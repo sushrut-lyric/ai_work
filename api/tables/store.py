@@ -1,0 +1,79 @@
+# Every SQL statement on app.tables, and the reads and drops of the raw.<table> tables.
+from typing import Any
+
+import psycopg
+from psycopg import sql
+from psycopg.types.json import Jsonb
+
+from api import settings
+
+TABLE_FIELDS = "id, name, label, file_name, sha256, rows, columns"
+
+
+def list_tables(conn: psycopg.Connection[Any]) -> list[dict[str, Any]]:
+    cursor = conn.execute(f"select {TABLE_FIELDS} from app.tables order by created_at, name")
+    return _dicts(cursor)
+
+
+def get(conn: psycopg.Connection[Any], table_id: str) -> dict[str, Any] | None:
+    cursor = conn.execute(f"select {TABLE_FIELDS} from app.tables where id = %s", (table_id,))
+    found = _dicts(cursor)
+    return found[0] if found else None
+
+
+def get_by_name(conn: psycopg.Connection[Any], name: str) -> dict[str, Any] | None:
+    cursor = conn.execute(f"select {TABLE_FIELDS} from app.tables where name = %s", (name,))
+    found = _dicts(cursor)
+    return found[0] if found else None
+
+
+def count(conn: psycopg.Connection[Any]) -> int:
+    row = conn.execute("select count(*) from app.tables").fetchone()
+    assert row is not None
+    return int(row[0])
+
+
+def database_fill(conn: psycopg.Connection[Any]) -> float:
+    """How full the database is, from 0 to 1, against the size of the hosted plan."""
+    row = conn.execute("select pg_database_size(current_database())").fetchone()
+    assert row is not None
+    return float(row[0]) / settings.DB_BYTES
+
+
+def insert(conn: psycopg.Connection[Any], row: dict[str, Any], profile: list[Any]) -> None:
+    conn.execute(
+        "insert into app.tables (id, name, label, file_name, sha256, rows, columns, profile) "
+        "values (%s, %s, %s, %s, %s, %s, %s, %s)",
+        (
+            row["id"],
+            row["name"],
+            row["label"],
+            row["file_name"],
+            row["sha256"],
+            row["rows"],
+            Jsonb(row["columns"]),
+            Jsonb(profile),
+        ),
+    )
+
+
+def delete(conn: psycopg.Connection[Any], table: dict[str, Any]) -> None:
+    conn.execute("delete from app.tables where id = %s", (table["id"],))
+    conn.execute(sql.SQL("drop table if exists {}").format(sql.Identifier("raw", table["name"])))
+
+
+def preview(
+    conn: psycopg.Connection[Any], table: dict[str, Any], limit: int
+) -> tuple[int, list[list[str | None]]]:
+    """The row total and the first rows, every value as text."""
+    relation = sql.Identifier("raw", table["name"])
+    columns = sql.SQL(", ").join(
+        sql.SQL("{}::text").format(sql.Identifier(c["name"])) for c in table["columns"]
+    )
+    rows = conn.execute(sql.SQL("select {} from {} limit {}").format(columns, relation, limit))
+    return table["rows"], [list(r) for r in rows.fetchall()]
+
+
+def _dicts(cursor: psycopg.Cursor[Any]) -> list[dict[str, Any]]:
+    names = [d.name for d in cursor.description or []]
+    return [dict(zip(names, row, strict=True)) for row in cursor.fetchall()]

@@ -1,0 +1,36 @@
+# The shapes the tables API sends, as the page reads them (web/src/types.ts mirrors this file).
+from pydantic import BaseModel
+
+
+class Column(BaseModel):
+    name: str
+    label: str
+    type: str
+
+
+class Table(BaseModel):
+    id: str
+    table: str  # the SQL name, in raw
+    name: str  # what the builder sees, from the file name
+    file: str
+    rows: int
+    columns: list[Column]
+    hash: str
+
+
+class UploadResult(BaseModel):
+    ok: bool
+    table: Table | None = None
+    file: str | None = None
+    reason: str | None = None
+
+
+class RowColumn(BaseModel):
+    name: str
+    type: str
+
+
+class Rows(BaseModel):
+    total: int
+    columns: list[RowColumn]
+    rows: list[list[str | None]]

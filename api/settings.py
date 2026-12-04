@@ -28,3 +28,12 @@ OPEN_PATHS = ("/api/health", "/api/login")  # everything else under /api needs t
 LLM_TIMEOUT_S = 30
 HEALTH_LLM_MAX_TOKENS = 8
 HEALTH_DEEP_CACHE_S = 300  # the role proof and the model call are repeated at most this often
+
+# Tables (FR-101 to FR-105)
+MAX_TABLES = 10
+MAX_FILE_BYTES = 20 * 1024 * 1024
+MAX_ROWS = 200_000
+PREVIEW_ROWS = 100
+DB_BYTES = 1024**3  # the size of the hosted database
+UPLOAD_REFUSE_AT = 0.6  # an upload is refused once the database is this full
+COMMON_VALUES = 5  # most common values kept in a column's profile
