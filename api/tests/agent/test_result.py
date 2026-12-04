@@ -1,0 +1,69 @@
+# The result block comes from what save_note did, never from what the model said.
+from api.agent.result import one_line, result_of
+
+
+def save(ok: bool, **more: object) -> dict[str, object]:
+    base: dict[str, object] = {
+        "ok": ok,
+        "version": 2 if ok else None,
+        "problems": [],
+        "steps": [],
+        "checks": [],
+        "assumptions": [],
+        "outputs": 1,
+    }
+    return base | more
+
+
+def test_a_good_save_gives_the_version_steps_and_assumptions() -> None:
+    good = save(
+        True,
+        steps=[
+            {"id": "s1", "state": "ran", "rows": 5, "error": None},
+            {"id": "s2", "state": "reused", "rows": 3, "error": None},
+        ],
+        checks=[{"id": "c1", "state": "failed", "rows": 2, "error": None}],
+        assumptions=[{"text": "Latest quarter", "step": "s1"}],
+    )
+    block = result_of([good], None)
+    assert block == {
+        "changed": True,
+        "version": 2,
+        "outputs": 1,
+        "steps": [
+            {"id": "s1", "state": "ran", "rows": 5},
+            {"id": "s2", "state": "reused", "rows": 3},
+        ],
+        "checks_failed": ["c1"],
+        "assumptions": [{"text": "Latest quarter", "step": "s1"}],
+    }
+
+
+def test_no_save_says_nothing_changed_whatever_the_text_was() -> None:
+    assert result_of([], None) == {"changed": False, "reason": "No note was saved."}
+
+
+def test_a_failed_save_names_the_problem() -> None:
+    bad = save(False, problems=[{"where": "s2", "problem": "x is not an input."}])
+    reason = result_of([bad], None)["reason"]
+    assert "s2: x is not an input." in reason and "not kept" in reason
+
+
+def test_a_failed_step_is_named_with_the_databases_words() -> None:
+    bad = save(False, steps=[{"id": "s3", "state": "failed", "rows": None, "error": "no column"}])
+    assert "Step s3 failed: no column" in result_of([bad], None)["reason"]
+
+
+def test_a_later_good_save_wins_over_an_earlier_bad_one() -> None:
+    assert result_of([save(False), save(True)], None)["changed"] is True
+
+
+def test_the_reason_the_ask_stopped_is_used() -> None:
+    assert result_of([save(False)], "Out of rounds.")["reason"] == "Out of rounds."
+
+
+def test_the_one_line_for_the_chat_reminder() -> None:
+    assert one_line("x", {"changed": True, "version": 3, "steps": [1, 2]}) == (
+        "Saved version 3 with 2 steps."
+    )
+    assert one_line("x", {"changed": False, "reason": "no"}) == "Changed nothing."

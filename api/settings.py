@@ -37,3 +37,25 @@ PREVIEW_ROWS = 100
 DB_BYTES = 1024**3  # the size of the hosted database
 UPLOAD_REFUSE_AT = 0.6  # an upload is refused once the database is this full
 COMMON_VALUES = 5  # most common values kept in a column's profile
+
+# One workspace, one note (FR-126). The page and the API both name it by this id.
+NOTE_ID = "n1"
+
+# A note
+MAX_STEPS = 12
+MAX_CHECKS = 6
+MAX_STEP_ROWS = 5_000_000  # a step that makes more rows than this is stopped
+HASH_CHARS = 12
+KEPT_RUNS = 2  # the run of the current version and the one before it
+
+# An ask (FR-107, 5.7 and 5.11)
+ASK_SECONDS = 120
+TOOL_ROUNDS = 8
+REPAIRS = 3
+ASK_TOKEN_CEILING = 150_000  # input and output tokens added over all rounds of one ask
+ASK_MAX_TOKENS = 8_000  # one reply of the model
+ASK_CALL_TIMEOUT_S = 100  # a note is thousands of output tokens, so longer than a health check
+QUERY_ROWS = 50  # rows of a query that go to the model
+PROFILE_COLUMNS = 40  # columns of a table that are profiled for the model
+SAMPLE_ROWS = 5  # sample rows of a table that go to the model. 0 sends none
+HISTORY_ASKS = 6  # earlier asks the model is reminded of

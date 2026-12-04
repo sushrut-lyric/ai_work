@@ -1,0 +1,169 @@
+# The one document the page draws, worked out by rule from the note, its run and the tables. Pure.
+from typing import Any
+
+from api.notes.schema import Note
+from api.tables.schema import Table
+
+View = dict[str, Any]
+STEP_RUN = ("state", "rows", "ms", "columns", "hash")
+CHECK_RUN = ("state", "rows", "ms", "hash")
+
+
+def build_view(
+    note: Note,
+    run: dict[str, Any],
+    tables: list[Table],
+    status: str = "current",
+    base: Note | None = None,  # phase 2 hook: the version to mark against. Unused in phase 1
+) -> View:
+    """`run` is {"steps": {id: {...}}, "checks": {id: {...}}} as written by the runner."""
+    by_table = {t.table: t.id for t in tables} | {s.table: s.id for s in note.steps}
+    step_runs, check_runs = run.get("steps", {}), run.get("checks", {})
+    rows_of: dict[str, int | None] = {t.id: t.rows for t in tables}
+    rows_of.update({sid: r.get("rows") for sid, r in step_runs.items()})
+    cols_of: dict[str, list[dict[str, str]]] = {
+        t.id: [{"name": c.name, "type": c.type} for c in t.columns] for t in tables
+    }
+    cols_of.update({sid: r.get("columns") or [] for sid, r in step_runs.items()})
+
+    steps = [_step(s.model_dump(), step_runs.get(s.id, {}), by_table, rows_of) for s in note.steps]
+    reads_of = {s["id"]: s["reads"] for s in steps}
+    outputs = [_output(o.model_dump(), rows_of, cols_of, reads_of) for o in note.outputs]
+    checks = [_check(c.model_dump(), check_runs.get(c.id, {}), by_table) for c in note.checks]
+    used = {p for s in steps for p in s["reads"]}
+    return {
+        "title": note.title,
+        "status": status,
+        "inputs": [_input(t, t.id in used) for t in tables],
+        "steps": steps,
+        "outputs": outputs,
+        "checks": checks,
+        "groups": _groups(outputs, steps),
+        "edges": _edges(steps, outputs, checks),
+        "assumptions": [a.model_dump() for a in note.assumptions],
+        "counts": None,
+    }
+
+
+def _input(table: Table, used: bool) -> View:
+    return table.model_dump(exclude={"table"}) | {"table": table.table, "used": used}
+
+
+def _step(step: View, ran: View, by_table: dict[str, str], rows_of: dict[str, int | None]) -> View:
+    reads = [by_table[n] for n in ran.get("reads", []) if n in by_table]
+    rows = ran.get("rows")
+    first = rows_of.get(reads[0]) if reads else None
+    removed = (
+        max(0, first - rows)
+        if step["tag"] == "filter" and first is not None and rows is not None
+        else 0
+    )
+    run = {k: ran.get(k) for k in STEP_RUN}
+    run["state"] = ran.get("state", "planned")
+    run["columns"] = ran.get("columns") or []
+    return step | {"reads": reads, "run": run, "removed": removed, "mark": None, "was": None}
+
+
+def _output(
+    output: View,
+    rows_of: dict[str, int | None],
+    cols_of: dict[str, list[dict[str, str]]],
+    reads_of: dict[str, list[str]],
+) -> View:
+    cols = [
+        c | {"first_seen": _first_seen(c["name"], output["step"], cols_of, reads_of)}
+        for c in cols_of.get(output["step"], [])
+    ]
+    have = {c["name"] for c in cols}
+    return output | {
+        "columns": cols,
+        "missing": [a for a in output["asked_columns"] if a not in have] if cols else [],
+        "run": {"rows": rows_of.get(output["step"])},
+        "mark": None,
+        "was": None,
+        "compare": None,
+    }
+
+
+def _first_seen(
+    column: str,
+    at: str,
+    cols_of: dict[str, list[dict[str, str]]],
+    reads_of: dict[str, list[str]],
+) -> str:
+    """Walk back while a table the card reads has the column. Where it stops is where it appears."""
+    while True:
+        back = next(
+            (
+                p
+                for p in reads_of.get(at, [])
+                if any(c["name"] == column for c in cols_of.get(p, []))
+            ),
+            None,
+        )
+        if back is None:
+            return at
+        at = back
+
+
+def _check(check: View, ran: View, by_table: dict[str, str]) -> View:
+    run = {k: ran.get(k) for k in CHECK_RUN}
+    run["state"] = ran.get("state", "planned")
+    reads = [by_table[n] for n in ran.get("reads", []) if n in by_table]
+    return check | {"reads": reads, "run": run, "mark": None, "was": None}
+
+
+def _upstream(step_id: str, reads_of: dict[str, list[str]]) -> set[str]:
+    seen: set[str] = set()
+    todo = list(reads_of.get(step_id, []))
+    while todo:
+        at = todo.pop()
+        if at not in seen:
+            seen.add(at)
+            todo.extend(reads_of.get(at, []))
+    return seen
+
+
+def _groups(outputs: list[View], steps: list[View]) -> list[View]:
+    """One group for each output. A step goes to the first output that needs it."""
+    reads_of = {s["id"]: s["reads"] for s in steps}
+    groups: list[View] = []
+    taken: set[str] = set()
+    for i, output in enumerate(outputs, start=1):
+        need = _upstream(output["step"], reads_of) | {output["step"]}
+        mine = [s["id"] for s in steps if s["id"] in need and s["id"] not in taken]
+        taken |= set(mine)
+        reads = [p for sid in mine for p in reads_of[sid]]
+        groups.append(
+            {
+                "id": f"g{i}",
+                "name": output["group"],
+                "steps": mine,
+                "inputs": list(dict.fromkeys(p for p in reads if p.startswith("t_"))),
+                "refs": list(
+                    dict.fromkeys(p for p in reads if not p.startswith("t_") and p not in mine)
+                ),
+                "outputs": [o["id"] for o in outputs if o["step"] in mine],
+            }
+        )
+    loose = [s["id"] for s in steps if s["id"] not in taken]
+    if loose:
+        groups.append(
+            {
+                "id": "g0",
+                "name": "Not used by an output",
+                "steps": loose,
+                "inputs": [],
+                "refs": [],
+                "outputs": [],
+            }
+        )
+    return groups
+
+
+def _edges(steps: list[View], outputs: list[View], checks: list[View]) -> list[View]:
+    return (
+        [{"from": p, "to": s["id"]} for s in steps for p in s["reads"]]
+        + [{"from": o["step"], "to": o["id"]} for o in outputs]
+        + [{"from": c["on"], "to": c["id"]} for c in checks]
+    )

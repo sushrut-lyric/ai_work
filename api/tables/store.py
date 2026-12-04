@@ -15,6 +15,12 @@ def list_tables(conn: psycopg.Connection[Any]) -> list[dict[str, Any]]:
     return _dicts(cursor)
 
 
+def profiles(conn: psycopg.Connection[Any]) -> dict[str, list[dict[str, Any]]]:
+    """The profile of each table's columns, by table name."""
+    found = conn.execute("select name, profile from app.tables").fetchall()
+    return {name: profile for name, profile in found}
+
+
 def get(conn: psycopg.Connection[Any], table_id: str) -> dict[str, Any] | None:
     cursor = conn.execute(f"select {TABLE_FIELDS} from app.tables where id = %s", (table_id,))
     found = _dicts(cursor)

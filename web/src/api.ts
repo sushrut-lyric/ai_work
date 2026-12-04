@@ -1,5 +1,7 @@
 // The one file that knows a URL. Every call the page makes to the server is a function here.
-import type { RowsView, Table, UploadResult } from "./types";
+import type { NoteState, RowsView, Table, UploadResult } from "./types";
+
+const NOTE = "n1"; // one workspace, one note
 
 export class SignedOut extends Error {}
 
@@ -45,4 +47,13 @@ export const api = {
   deleteTable: (id: string) => call<{ ok: boolean }>(`/api/tables/${id}`, { method: "DELETE" }),
   /** GET /api/tables/{id}/rows */
   rows: (id: string) => call<RowsView>(`/api/tables/${id}/rows?limit=100`),
+  /** GET /api/notes/{id}: the whole state of the note, and what the agent is doing. */
+  getNote: () => call<NoteState>(`/api/notes/${NOTE}`),
+  /** POST /api/notes/{id}/asks: starts an ask and answers at once. */
+  ask: (text: string) =>
+    call<{ ask_id: number }>(`/api/notes/${NOTE}/asks`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, attached: [], plan_first: false }),
+    }),
 };

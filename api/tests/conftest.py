@@ -9,6 +9,7 @@ os.environ["APP_PASSPHRASE"] = "test-passphrase"
 os.environ["LLM_MODE"] = "replay"
 
 from api import db, health, settings  # noqa: E402
+from api.tests.workspace import workspace  # noqa: E402,F401
 
 
 @pytest.fixture(scope="session")
