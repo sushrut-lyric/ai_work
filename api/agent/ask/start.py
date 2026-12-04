@@ -2,8 +2,9 @@
 from typing import Any
 
 from api import db, settings
-from api.agent import prompt, result, store
-from api.agent.context import Context
+from api.agent import store
+from api.agent.ask import prompt, result
+from api.agent.tools.context import Context
 from api.notes import store as notes
 from api.runs import schemas
 from api.runs import store as runs
@@ -25,10 +26,13 @@ def begin(ask_id: int) -> tuple[Context, Messages]:
         profiles = tables.profiles(conn)
         current = notes.current(conn, note_id)
         run_id = runs.run_of_current(conn, note_id)
+        ran = runs.state_of(conn, run_id)["steps"] if run_id else {}
     schema = f"ask_{ask_id}"
     visible = schemas.make_scratch(schema, found, run_id)
     names = [t.table for t in found] + visible
     ctx = Context(note_id, ask_id, found, profiles, schema, names)
-    body = prompt.context(ctx, current[1] if current else None, history)
+    ctx.before = current[1] if current else None
+    rows = {sid: s["rows"] for sid, s in ran.items()}
+    body = prompt.context(ctx, ctx.before, history, rows)
     content = [{"type": "text", "text": body}, {"type": "text", "text": ask["text"]}]
     return ctx, [{"role": "user", "content": content}]

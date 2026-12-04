@@ -18,13 +18,22 @@ def result_of(saves: list[dict[str, Any]], stopped: str | None) -> Result:
             "outputs": last["outputs"],
             "checks_failed": [c["id"] for c in last["checks"] if c["state"] != "passed"],
             "assumptions": last["assumptions"],
+            "diff": last["diff"],
+            "reran": _reran(last),
         }
     return {"changed": False, "reason": stopped or _why_not(saves)}
 
 
+def _reran(save: dict[str, Any]) -> int:
+    """Steps that ran again though the change did not touch them: they read one that it did."""
+    moved = save["diff"] or {"added": [], "modified": []}
+    touched = {c["id"] for c in moved["added"] + moved["modified"]}
+    return sum(1 for s in save["steps"] if s["state"] == "ran" and s["id"] not in touched)
+
+
 def _why_not(saves: list[dict[str, Any]]) -> str:
     if not saves:
-        return "No note was saved."
+        return "The note is as it was."
     last = saves[-1]
     if last["problems"]:
         found = last["problems"][0]

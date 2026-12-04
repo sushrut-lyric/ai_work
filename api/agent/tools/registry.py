@@ -2,12 +2,14 @@
 from collections.abc import Callable
 from typing import Any
 
-from api.agent import prompt, queries, saving
-from api.agent.context import Context
+from api.agent.tools import queries, saving, skill_files
+from api.agent.tools.context import Context
 from api.notes.schema import note_json_schema
 
 Reply = dict[str, Any]
+STRICT = ("save_note", "read_skill")
 HANDLERS: dict[str, Callable[[Context, Reply], Reply]] = {
+    "read_skill": skill_files.read,
     "list_tables": queries.list_tables,
     "describe_table": queries.describe_table,
     "run_query": queries.run_query,
@@ -24,9 +26,20 @@ def _object(**properties: str) -> Reply:
     }
 
 
+def _read_skill_schema() -> Reply:
+    """A path that is not a file of the skill cannot be asked for."""
+    return {
+        "type": "object",
+        "properties": {"path": {"type": "string", "enum": skill_files.paths()}},
+        "required": ["path"],
+        "additionalProperties": False,
+    }
+
+
 def offered() -> list[Reply]:
-    words = prompt.tool_descriptions()
+    words = skill_files.tool_descriptions()
     schemas = {
+        "read_skill": _read_skill_schema(),
         "list_tables": _object(),
         "describe_table": _object(table="string"),
         "run_query": _object(sql="string"),
@@ -35,7 +48,9 @@ def offered() -> list[Reply]:
     tools: list[Reply] = [
         {"name": n, "description": words[n], "input_schema": schemas[n]} for n in HANDLERS
     ]
-    tools[-1]["strict"] = True  # save_note: the input always fits the schema
+    for tool in tools:
+        if tool["name"] in STRICT:
+            tool["strict"] = True  # the input always fits the schema
     return tools
 
 

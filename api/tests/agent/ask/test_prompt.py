@@ -1,8 +1,9 @@
 # What the model is told and offered: the skill files, the version, the tools, the context.
 import json
 
-from api.agent import prompt, tools
-from api.agent.context import Context
+from api.agent.ask import prompt
+from api.agent.tools import registry, skill_files
+from api.agent.tools.context import Context
 from api.notes.schema import note_json_schema
 from api.tables.schema import Column, Table
 
@@ -15,37 +16,39 @@ def a_table() -> Table:
 
 
 def test_the_skill_version_is_read_from_the_frontmatter() -> None:
-    assert prompt.skill_version().count(".") == 2
+    assert skill_files.version().count(".") == 2
 
 
-def test_the_system_prompt_is_the_skill_files_in_order() -> None:
+def test_the_system_prompt_is_the_router_alone() -> None:
     text = prompt.system()
-    positions = [text.index(h) for h in ("# Who you are", "# Build a note", "# SQL for a step")]
-    assert positions == sorted(positions)
-    assert "# Titles, tags and plain lines" in text
+    assert "# Who you are" in text
+    assert "workflows/build.md" in text
+    assert "# SQL for a step" not in text
 
 
 def test_every_tool_has_a_description_from_the_skill_folder() -> None:
-    assert set(prompt.tool_descriptions()) == {
+    assert set(skill_files.tool_descriptions()) == {
+        "read_skill",
         "list_tables",
         "describe_table",
         "run_query",
         "save_note",
     }
-    assert all(len(d) > 40 for d in prompt.tool_descriptions().values())
+    assert all(len(d) > 40 for d in skill_files.tool_descriptions().values())
 
 
-def test_four_tools_are_offered_and_only_save_note_is_strict() -> None:
-    offered = tools.offered()
+def test_five_tools_are_offered_and_only_two_are_strict() -> None:
+    offered = registry.offered()
     assert [t["name"] for t in offered] == [
+        "read_skill",
         "list_tables",
         "describe_table",
         "run_query",
         "save_note",
     ]
-    assert [t["name"] for t in offered if t.get("strict")] == ["save_note"]
+    assert [t["name"] for t in offered if t.get("strict")] == ["read_skill", "save_note"]
     assert offered[-1]["input_schema"] == note_json_schema()
-    for tool in offered[:3]:
+    for tool in offered[2:4]:
         assert tool["input_schema"]["additionalProperties"] is False
 
 

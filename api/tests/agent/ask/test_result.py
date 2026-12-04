@@ -1,5 +1,5 @@
 # The result block comes from what save_note did, never from what the model said.
-from api.agent.result import one_line, result_of
+from api.agent.ask.result import one_line, result_of
 
 
 def save(ok: bool, **more: object) -> dict[str, object]:
@@ -11,6 +11,7 @@ def save(ok: bool, **more: object) -> dict[str, object]:
         "checks": [],
         "assumptions": [],
         "outputs": 1,
+        "diff": None,
     }
     return base | more
 
@@ -36,11 +37,21 @@ def test_a_good_save_gives_the_version_steps_and_assumptions() -> None:
         ],
         "checks_failed": ["c1"],
         "assumptions": [{"text": "Latest quarter", "step": "s1"}],
+        "diff": None,
+        "reran": 1,
     }
 
 
+def test_a_rebuild_counts_the_steps_that_ran_again_without_being_changed() -> None:
+    steps = [{"id": f"s{i}", "state": "ran", "rows": 1, "error": None} for i in (1, 2, 3)]
+    steps.append({"id": "s4", "state": "reused", "rows": 1, "error": None})
+    moved = {"added": [], "modified": [{"id": "s1", "title": "x"}], "removed": []}
+    block = result_of([save(True, steps=steps, diff=moved)], None)
+    assert block["reran"] == 2 and block["diff"] == moved
+
+
 def test_no_save_says_nothing_changed_whatever_the_text_was() -> None:
-    assert result_of([], None) == {"changed": False, "reason": "No note was saved."}
+    assert result_of([], None) == {"changed": False, "reason": "The note is as it was."}
 
 
 def test_a_failed_save_names_the_problem() -> None:

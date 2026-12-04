@@ -4,7 +4,8 @@ from typing import Any
 from pydantic import ValidationError
 
 from api import db
-from api.agent.context import Context
+from api.agent.tools.context import Context
+from api.notes import diff
 from api.notes import store as notes
 from api.notes.schema import Note
 from api.runs import runner, schemas, validate
@@ -37,6 +38,9 @@ def save_note(ctx: Context, args: Reply) -> Reply:
             notes.set_status(conn, ctx.note_id, version, "failed")
     if result.ok:
         schemas.prune(ctx.note_id)
+        tables = [s.table for s in note.steps]
+        schemas.expose(ctx.schema, result.run_id, tables)
+        ctx.visible += [t for t in tables if t not in ctx.visible]
     reply = {
         "ok": result.ok,
         "version": version if result.ok else None,
@@ -64,5 +68,6 @@ def _record(ctx: Context, reply: Reply, note: Note | None) -> Reply:
     """Keeps what was saved for the result block. The model is not shown the assumptions."""
     assumptions = [a.model_dump() for a in note.assumptions] if note and reply["ok"] else []
     outputs = len(note.outputs) if note else 0
-    ctx.saves.append(reply | {"assumptions": assumptions, "outputs": outputs})
+    changed = diff.cards_changed(ctx.before, note) if note and reply["ok"] else None
+    ctx.saves.append(reply | {"assumptions": assumptions, "outputs": outputs, "diff": changed})
     return reply

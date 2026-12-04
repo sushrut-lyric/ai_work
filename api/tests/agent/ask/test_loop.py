@@ -6,7 +6,9 @@ import httpx2
 import pytest
 
 from api import db
-from api.agent import loop, replay, store, tools
+from api.agent import store
+from api.agent.ask import loop, replay
+from api.agent.tools import registry
 from api.tables.schema import Table
 
 pytestmark = pytest.mark.usefixtures("database")
@@ -86,7 +88,7 @@ def test_a_note_builds_on_the_first_try(workspace: list[Table]) -> None:
     kinds = [e["kind"] for e in done["events"]]
     assert kinds == ["model", "tool", "model"]
     first = replay.scripted.calls[0]
-    assert first["tools"] == tools.offered()
+    assert first["tools"] == registry.offered()
     assert "zz_runner_orders" in str(first["messages"][0]) and "Big orders with their city" in str(
         first["messages"][0]
     )
@@ -126,7 +128,7 @@ def test_a_reply_with_no_save_says_nothing_changed(workspace: list[Table]) -> No
     done = ask("hello", turn(text("I have built it, all done!")))
     assert done["status"] == "done"
     assert done["reply"] == "I have built it, all done!"
-    assert done["result"] == {"changed": False, "reason": "No note was saved."}
+    assert done["result"] == {"changed": False, "reason": "The note is as it was."}
 
 
 def test_the_rounds_are_capped(workspace: list[Table]) -> None:
@@ -186,7 +188,7 @@ def test_a_crash_in_a_tool_ends_the_ask_failed_and_is_raised(
     def broken(*_: Any) -> Any:
         raise RuntimeError("boom")
 
-    monkeypatch.setattr(tools, "call", broken)
+    monkeypatch.setattr(registry, "call", broken)
     replay.scripted.load([turn(use("list_tables", {}))])
     with db.connection() as conn:
         ask_id = store.create(conn, NOTE, "go", [], "replay", "test")
@@ -195,3 +197,58 @@ def test_a_crash_in_a_tool_ends_the_ask_failed_and_is_raised(
     with db.connection() as conn:
         row = store.chat(conn, NOTE)[-1]
     assert row["status"] == "failed" and "boom" in row["result"]["reason"]
+
+
+def test_after_a_save_the_new_steps_can_be_read_in_the_same_ask(workspace: list[Table]) -> None:
+    done = ask(
+        "build, then look",
+        turn(use("save_note", note_args(workspace))),
+        turn(use("run_query", {"sql": "select count(*) as n from big"}, "b")),
+        turn(text("ok")),
+    )
+    looked = [e for e in done["events"] if e["kind"] == "tool"][1]["result"]
+    assert looked["rows"] == [[3]]
+
+
+def test_a_question_leaves_the_note_and_its_version_alone(workspace: list[Table]) -> None:
+    ask("build", turn(use("save_note", note_args(workspace))), turn(text("built")))
+    done = ask(
+        "How many rows are in big?",
+        turn(use("run_query", {"sql": "select count(*) as n from big"})),
+        turn(text("Three rows.")),
+    )
+    assert done["reply"] == "Three rows."
+    assert done["result"] == {"changed": False, "reason": "The note is as it was."}
+    assert current_version() == 1
+    context = replay.scripted.calls[0]["messages"][0]["content"][0]["text"]
+    assert '"state":"built"' in context and '"rows_of_each_step":{"s1":3,"s2":2}' in context
+    first = replay.scripted.calls[1]["messages"][0]["content"][0]["text"]
+    assert '"state":"built"' in first
+
+
+def test_the_first_ask_is_told_there_is_no_note(workspace: list[Table]) -> None:
+    ask("go", turn(text("What do you need?")))
+    context = replay.scripted.calls[0]["messages"][0]["content"][0]["text"]
+    assert '"state":"none"' in context and '"rows_of_each_step":{}' in context
+
+
+def test_the_system_prompt_is_the_router_alone(workspace: list[Table]) -> None:
+    ask("go", turn(text("ok")))
+    system = replay.scripted.calls[0]["system"]
+    assert system.startswith("---\nname: nct-ai-first") and "Which file to open" in system
+    assert "# Build a note" not in system
+
+
+def test_opening_skill_files_does_not_use_up_the_rounds(workspace: list[Table]) -> None:
+    opens = [turn(use("read_skill", {"path": "workflows/build.md"}, f"r{i}")) for i in range(3)]
+    work = [turn(use("list_tables", {}, f"w{i}")) for i in range(7)]
+    done = ask("go", *opens, *work, turn(text("done")))
+    assert done["status"] == "done"
+    opened = [e for e in done["events"] if e["kind"] == "tool" and e["name"] == "read_skill"]
+    assert len(opened) == 3 and opened[0]["result"]["text"].startswith("# Build a note")
+
+
+def test_a_model_that_only_opens_files_is_stopped(workspace: list[Table]) -> None:
+    opens = [turn(use("read_skill", {"path": "workflows/build.md"}, f"r{i}")) for i in range(8)]
+    done = ask("go", *opens)
+    assert done["status"] == "failed" and "opening files" in done["result"]["reason"]

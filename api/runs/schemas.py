@@ -45,14 +45,20 @@ def make_scratch(schema: str, tables: list[Table], current_run: int | None) -> l
                 "select table_name from app.run_steps where run_id = %s", (current_run,)
             ).fetchall()
             steps = [r[0] for r in found]
+    if current_run is not None:
+        expose(schema, current_run, steps)
+    return steps
+
+
+def expose(schema: str, run_id: int, step_tables: list[str]) -> None:
+    """Views in a scratch schema onto the step tables of one run, so a query can read them."""
     with db.as_runner(schema) as conn:
-        for table in steps:
+        for table in step_tables:
             conn.execute(
-                sql.SQL("create view {} as select * from {}").format(
-                    sql.Identifier(table), sql.Identifier(f"r_{current_run}", table)
+                sql.SQL("create or replace view {} as select * from {}").format(
+                    sql.Identifier(table), sql.Identifier(f"r_{run_id}", table)
                 )
             )
-    return steps
 
 
 def drop(schemas: list[str]) -> None:

@@ -3,6 +3,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
+from api.notes.schema import Note
 from api.tables.schema import Table
 
 
@@ -19,3 +20,4 @@ class Context:
     tokens_in: int = 0
     tokens_out: int = 0
     text: str = ""  # the model's last text
+    before: Note | None = None  # the current note when the ask began, to say what changed

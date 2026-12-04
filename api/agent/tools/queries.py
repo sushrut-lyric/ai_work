@@ -7,7 +7,7 @@ import psycopg
 from psycopg import sql
 
 from api import db, settings
-from api.agent.context import Context
+from api.agent.tools.context import Context
 from api.runs.validate import sql_problem
 from api.tables import store
 

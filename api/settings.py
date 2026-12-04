@@ -1,5 +1,6 @@
 # Every environment variable and every limit of the app, named once.
 import os
+from pathlib import Path
 
 # Environment: set in .env on a laptop and in the host's settings when deployed.
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
@@ -11,6 +12,9 @@ LLM_MODE = os.environ.get("LLM_MODE", "live")
 
 if LLM_MODE not in ("live", "replay"):
     raise ValueError(f"LLM_MODE must be 'live' or 'replay', not '{LLM_MODE}'")
+
+# What the agent is told: Markdown files, outside the Python
+SKILL_DIR = Path(__file__).resolve().parent.parent / "skill"
 
 # Database
 RUNNER_ROLE = "sql_runner"
@@ -50,7 +54,8 @@ KEPT_RUNS = 2  # the run of the current version and the one before it
 
 # An ask (FR-107, 5.7 and 5.11)
 ASK_SECONDS = 120
-TOOL_ROUNDS = 8
+TOOL_ROUNDS = 8  # rounds that did something. Rounds that only opened skill files are not counted
+SKILL_READS = 6  # rounds that only opened skill files, at most, in one ask
 REPAIRS = 3
 ASK_TOKEN_CEILING = 150_000  # input and output tokens added over all rounds of one ask
 ASK_MAX_TOKENS = 8_000  # one reply of the model

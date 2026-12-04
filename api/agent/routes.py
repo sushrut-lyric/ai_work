@@ -6,8 +6,12 @@ from fastapi import APIRouter
 from pydantic import BaseModel, StringConstraints
 
 from api import db, settings
-from api.agent import loop, prompt, state, store
+from api.agent import state, store
+from api.agent.ask import loop
+from api.agent.tools import skill_files
 from api.errors import AppError
+from api.notes import store as notes
+from api.runs.shown import previous
 from api.tables import store as tables
 
 router = APIRouter(prefix="/api/notes")
@@ -32,7 +36,7 @@ def start_ask(note_id: str, body: AskBody) -> dict[str, int]:
         if tables.count(conn) == 0:
             raise AppError("table_missing", "Upload a table first, then say what you need.")
         ask_id = store.create(
-            conn, note_id, body.text, body.attached, settings.MODEL, prompt.skill_version()
+            conn, note_id, body.text, body.attached, settings.MODEL, skill_files.version()
         )
     threading.Thread(target=loop.answer, args=(ask_id,), daemon=True).start()
     return {"ask_id": ask_id}
@@ -43,3 +47,17 @@ def get_note(note_id: str) -> dict[str, Any]:
     known(note_id)
     with db.connection() as conn:
         return state.note_state(conn, note_id)
+
+
+@router.post("/{note_id}/undo")
+def undo(note_id: str) -> dict[str, int]:
+    """Back to the previous version. A note is only ever read again, so nothing is rebuilt."""
+    known(note_id)
+    with db.connection() as conn:
+        if store.running(conn, note_id):
+            raise AppError("busy", "The agent is working. Undo when it has finished.")
+        n = previous(conn, note_id)
+        if n is None:
+            raise AppError("not_found", "There is no earlier version to go back to.")
+        notes.make_current(conn, note_id, n)
+    return {"version": n}

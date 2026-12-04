@@ -6,9 +6,11 @@ from typing import Any
 import anthropic
 
 from api import db, settings
-from api.agent import prompt, result, start, store, tools
-from api.agent.context import Context
-from api.agent.replay import client
+from api.agent import store
+from api.agent.ask import prompt, result, start
+from api.agent.ask.replay import client
+from api.agent.tools import registry
+from api.agent.tools.context import Context
 from api.runs import schemas
 
 Messages = list[dict[str, Any]]
@@ -31,7 +33,8 @@ def answer(ask_id: int) -> None:
 
 def _converse(ctx: Context, messages: Messages) -> str | None:
     """The rounds. Returns why the ask stopped early, or None when the model answered in text."""
-    for _round in range(settings.TOOL_ROUNDS):
+    worked = opened = 0
+    while worked < settings.TOOL_ROUNDS:
         left = settings.ASK_SECONDS - (time.monotonic() - ctx.started)
         if left <= 0 or ctx.tokens_in + ctx.tokens_out > settings.ASK_TOKEN_CEILING:
             return f"The ask used up its {settings.ASK_SECONDS} seconds or its tokens."
@@ -46,6 +49,12 @@ def _converse(ctx: Context, messages: Messages) -> str | None:
         if reply.stop_reason != "tool_use":
             return None
         messages += [{"role": "assistant", "content": reply.content}, _run_tools(ctx, reply)]
+        if all(b.name == "read_skill" for b in reply.content if b.type == "tool_use"):
+            opened += 1
+            if opened > settings.SKILL_READS:
+                return "The agent kept opening files of its instructions without starting."
+            continue
+        worked += 1
         if sum(1 for s in ctx.saves if not s["ok"]) > settings.REPAIRS:
             return f"The note still did not run after {settings.REPAIRS} repairs."
     return f"The agent used all {settings.TOOL_ROUNDS} rounds without finishing."
@@ -56,7 +65,7 @@ def _call(messages: Messages, timeout: float) -> Any:
         "model": settings.MODEL,
         "max_tokens": settings.ASK_MAX_TOKENS,
         "system": prompt.system(),
-        "tools": tools.offered(),
+        "tools": registry.offered(),
         "messages": messages,
         "timeout": timeout,
     }
@@ -77,7 +86,7 @@ def _run_tools(ctx: Context, reply: Any) -> dict[str, Any]:
     results = []
     for block in (b for b in reply.content if b.type == "tool_use"):
         started = time.monotonic()
-        outcome = tools.call(ctx, block.name, dict(block.input))
+        outcome = registry.call(ctx, block.name, dict(block.input))
         ms = int((time.monotonic() - started) * 1000)
         event = {"kind": "tool", "name": block.name, "input": block.input, "result": outcome}
         _log(ctx, event | {"ms": ms})

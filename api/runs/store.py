@@ -149,6 +149,16 @@ def run_of_building(conn: psycopg.Connection[Any], note_id: str) -> int | None:
     return int(row[0]) if row else None
 
 
+def kept_run_of(conn: psycopg.Connection[Any], note_id: str, version_n: int) -> int | None:
+    """The latest good run of a version, if its schema has not been dropped."""
+    row = conn.execute(
+        "select r.id from app.runs r join pg_namespace s on s.nspname = 'r_' || r.id "
+        "where r.note_id = %s and r.version_n = %s and r.status = 'ok' order by r.id desc limit 1",
+        (note_id, version_n),
+    ).fetchone()
+    return int(row[0]) if row else None
+
+
 def tables_by_hash(conn: psycopg.Connection[Any], run_id: int) -> dict[str, str]:
     """For a run: the table each step hash was made in, for steps that made one."""
     found = conn.execute(

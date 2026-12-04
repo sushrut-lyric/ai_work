@@ -7,13 +7,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api import db, settings
-from api.agent import replay, store
+from api.agent import store
+from api.agent.ask import replay
 from api.main import app
 from api.notes import store as notes
 from api.notes.schema import Note
 from api.runs import store as runs
 from api.tables.schema import Table
-from api.tests.agent.test_loop import note_args, turn, use
+from api.tests.agent.ask.test_loop import note_args, turn, use
 
 pytestmark = pytest.mark.usefixtures("database")
 NOTE = "zz_route"
