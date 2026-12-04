@@ -11,6 +11,7 @@ from api.tables.readers import Rejected, read_file
 from api.tables.schema import Table, UploadResult
 
 HASH_CHARS = 12
+REPLACE_IN_USE = "A step of the note reads this table, so it cannot be replaced."
 
 
 def add_files(conn: psycopg.Connection[Any], files: list[tuple[str, bytes]]) -> list[UploadResult]:
@@ -35,7 +36,11 @@ def _add_one(conn: psycopg.Connection[Any], file_name: str, data: bytes) -> Tabl
     name = ingest.sql_name(label, "table")
     existing = store.get_by_name(conn, name)
     if existing:
-        store.delete(conn, existing)  # the same file name again replaces the table
+        try:
+            store.delete(conn, existing)  # the same file name again replaces the table
+        except psycopg.errors.DependentObjectsStillExist:
+            # A kept run holds a view on the table, as in the delete route
+            raise Rejected(REPLACE_IN_USE) from None
     elif store.count(conn) >= settings.MAX_TABLES:
         raise Rejected(
             f"There are already {settings.MAX_TABLES} tables, the limit. Delete one to add another."
