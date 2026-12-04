@@ -1,0 +1,1167 @@
+/* lyric-base.css — Design System v2
+ *
+ * Canonical token layer for Lyric prototypes, mirrors the mono-repo design system verbatim.
+ *
+ * Source of truth: references/design-system/source/
+ *   - colors.ts         → primitive palettes  (--mantine-color-{name}-{0..9})
+ *   - theme.ts          → scales              (--mantine-radius-*, --mantine-spacing-*, --mantine-font-size-*)
+ *   - secondary-theme.ts→ shadow values       (--mantine-shadow-*)
+ *   - lyric-theme.tsx   → semantic aliases    (--other-*)
+ *
+ * Linked from prototype HTML via <link rel="stylesheet" href="./lyric-base.css">.
+ * Companion: ./lyric-theme.js sets data-theme="dark" / data-mantine-color-scheme="dark".
+ *
+ * Edit a value here and every prototype linking this file updates on reload.
+ * Per-page <style> blocks come AFTER this file, so any page that locally
+ * redefines a token continues to override it.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* ============================================================
+   * Color scale — primitives
+   * Source: colors.ts (active palette in the `colors` export)
+   * Shade 5 = primary in the mono-repo's primaryColor convention.
+   * ============================================================ */
+
+  /* Blue (primary color family) */
+  --mantine-color-blue-0: var(--mantine-color-gray-0);
+  --mantine-color-blue-1: var(--mantine-color-gray-1);
+  --mantine-color-blue-2: var(--mantine-color-gray-2);
+  --mantine-color-blue-3: var(--mantine-color-gray-3);
+  --mantine-color-blue-4: var(--mantine-color-gray-4);
+  --mantine-color-blue-5: #000000;
+  --mantine-color-blue-6: #1A1A1A;
+  --mantine-color-blue-7: #000000;
+  --mantine-color-blue-8: var(--mantine-color-gray-8);
+  --mantine-color-blue-9: var(--mantine-color-gray-9);
+
+  /* Green (meadow) */
+  --mantine-color-green-0: var(--mantine-color-gray-0);
+  --mantine-color-green-1: var(--mantine-color-gray-1);
+  --mantine-color-green-2: var(--mantine-color-gray-2);
+  --mantine-color-green-3: var(--mantine-color-gray-3);
+  --mantine-color-green-4: var(--mantine-color-gray-4);
+  --mantine-color-green-5: var(--mantine-color-gray-5);
+  --mantine-color-green-6: var(--mantine-color-gray-6);
+  --mantine-color-green-7: var(--mantine-color-gray-7);
+  --mantine-color-green-8: var(--mantine-color-gray-8);
+  --mantine-color-green-9: var(--mantine-color-gray-9);
+
+  /* Purple (violet) */
+  --mantine-color-purple-0: var(--mantine-color-gray-0);
+  --mantine-color-purple-1: var(--mantine-color-gray-1);
+  --mantine-color-purple-2: var(--mantine-color-gray-2);
+  --mantine-color-purple-3: var(--mantine-color-gray-3);
+  --mantine-color-purple-4: var(--mantine-color-gray-4);
+  --mantine-color-purple-5: var(--mantine-color-gray-5);
+  --mantine-color-purple-6: var(--mantine-color-gray-6);
+  --mantine-color-purple-7: var(--mantine-color-gray-7);
+  --mantine-color-purple-8: var(--mantine-color-gray-8);
+  --mantine-color-purple-9: var(--mantine-color-gray-9);
+
+  /* MintGreen (forest) */
+  --mantine-color-mintGreen-0: var(--mantine-color-gray-0);
+  --mantine-color-mintGreen-1: var(--mantine-color-gray-1);
+  --mantine-color-mintGreen-2: var(--mantine-color-gray-2);
+  --mantine-color-mintGreen-3: var(--mantine-color-gray-3);
+  --mantine-color-mintGreen-4: var(--mantine-color-gray-4);
+  --mantine-color-mintGreen-5: var(--mantine-color-gray-5);
+  --mantine-color-mintGreen-6: var(--mantine-color-gray-6);
+  --mantine-color-mintGreen-7: var(--mantine-color-gray-7);
+  --mantine-color-mintGreen-8: var(--mantine-color-gray-8);
+  --mantine-color-mintGreen-9: var(--mantine-color-gray-9);
+
+  /* Lavendar (note spelling preserved from mono-repo) */
+  --mantine-color-lavendar-0: var(--mantine-color-gray-0);
+  --mantine-color-lavendar-1: var(--mantine-color-gray-1);
+  --mantine-color-lavendar-2: var(--mantine-color-gray-2);
+  --mantine-color-lavendar-3: var(--mantine-color-gray-3);
+  --mantine-color-lavendar-4: var(--mantine-color-gray-4);
+  --mantine-color-lavendar-5: var(--mantine-color-gray-5);
+  --mantine-color-lavendar-6: var(--mantine-color-gray-6);
+  --mantine-color-lavendar-7: var(--mantine-color-gray-7);
+  --mantine-color-lavendar-8: var(--mantine-color-gray-8);
+  --mantine-color-lavendar-9: var(--mantine-color-gray-9);
+
+  /* Red */
+  --mantine-color-red-0: var(--mantine-color-gray-0);
+  --mantine-color-red-1: var(--mantine-color-gray-1);
+  --mantine-color-red-2: var(--mantine-color-gray-2);
+  --mantine-color-red-3: var(--mantine-color-gray-3);
+  --mantine-color-red-4: var(--mantine-color-gray-4);
+  --mantine-color-red-5: var(--mantine-color-gray-5);
+  --mantine-color-red-6: var(--mantine-color-gray-6);
+  --mantine-color-red-7: var(--mantine-color-gray-7);
+  --mantine-color-red-8: var(--mantine-color-gray-8);
+  --mantine-color-red-9: var(--mantine-color-gray-9);
+
+  /* Yellow */
+  --mantine-color-yellow-0: var(--mantine-color-gray-0);
+  --mantine-color-yellow-1: var(--mantine-color-gray-1);
+  --mantine-color-yellow-2: var(--mantine-color-gray-2);
+  --mantine-color-yellow-3: var(--mantine-color-gray-3);
+  --mantine-color-yellow-4: var(--mantine-color-gray-4);
+  --mantine-color-yellow-5: var(--mantine-color-gray-5);
+  --mantine-color-yellow-6: var(--mantine-color-gray-6);
+  --mantine-color-yellow-7: var(--mantine-color-gray-7);
+  --mantine-color-yellow-8: var(--mantine-color-gray-8);
+  --mantine-color-yellow-9: var(--mantine-color-gray-9);
+
+  /* Gray (also exposed as grey — both emitted below) */
+  --mantine-color-gray-0: #F8F8F8;
+  --mantine-color-gray-1: #F3F3F3;
+  --mantine-color-gray-2: #E1E1E1;
+  --mantine-color-gray-3: #D1D1D1;
+  --mantine-color-gray-4: #A0A1A3;
+  --mantine-color-gray-5: #727272;
+  --mantine-color-gray-6: #515151;
+  --mantine-color-gray-7: #3F3F3F;
+  --mantine-color-gray-8: #252525;
+  --mantine-color-gray-9: #0A0A0A;
+
+  /* Grey alias — mono-repo exports `grey: gray`, both names valid */
+  --mantine-color-grey-0: #F8F8F8;
+  --mantine-color-grey-1: #F3F3F3;
+  --mantine-color-grey-2: #E1E1E1;
+  --mantine-color-grey-3: #D1D1D1;
+  --mantine-color-grey-4: #A0A1A3;
+  --mantine-color-grey-5: #727272;
+  --mantine-color-grey-6: #515151;
+  --mantine-color-grey-7: #3F3F3F;
+  --mantine-color-grey-8: #252525;
+  --mantine-color-grey-9: #0A0A0A;
+
+  /* Dark (text/surface scale for dark mode + dark text in light mode) */
+  --mantine-color-dark-0: #B3B3B3;
+  --mantine-color-dark-1: #9E9E9E;
+  --mantine-color-dark-2: #8A8A8A;
+  --mantine-color-dark-3: #757575;
+  --mantine-color-dark-4: #606060;
+  --mantine-color-dark-5: #4D4D4D;
+  --mantine-color-dark-6: #3C3C3C;
+  --mantine-color-dark-7: #2D2D2D;
+  --mantine-color-dark-8: #1E1E1E;
+  --mantine-color-dark-9: #161616;
+
+  /* Cobalt */
+  --mantine-color-cobalt-0: var(--mantine-color-gray-0);
+  --mantine-color-cobalt-1: var(--mantine-color-gray-1);
+  --mantine-color-cobalt-2: var(--mantine-color-gray-2);
+  --mantine-color-cobalt-3: var(--mantine-color-gray-3);
+  --mantine-color-cobalt-4: var(--mantine-color-gray-4);
+  --mantine-color-cobalt-5: var(--mantine-color-gray-5);
+  --mantine-color-cobalt-6: var(--mantine-color-gray-6);
+  --mantine-color-cobalt-7: var(--mantine-color-gray-7);
+  --mantine-color-cobalt-8: var(--mantine-color-gray-8);
+  --mantine-color-cobalt-9: var(--mantine-color-gray-9);
+
+  /* Olive */
+  --mantine-color-olive-0: var(--mantine-color-gray-0);
+  --mantine-color-olive-1: var(--mantine-color-gray-1);
+  --mantine-color-olive-2: var(--mantine-color-gray-2);
+  --mantine-color-olive-3: var(--mantine-color-gray-3);
+  --mantine-color-olive-4: var(--mantine-color-gray-4);
+  --mantine-color-olive-5: var(--mantine-color-gray-5);
+  --mantine-color-olive-6: var(--mantine-color-gray-6);
+  --mantine-color-olive-7: var(--mantine-color-gray-7);
+  --mantine-color-olive-8: var(--mantine-color-gray-8);
+  --mantine-color-olive-9: var(--mantine-color-gray-9);
+
+  /* Orange v2 (name preserved from mono-repo — `orangev2`) */
+  --mantine-color-orangev2-0: var(--mantine-color-gray-0);
+  --mantine-color-orangev2-1: var(--mantine-color-gray-1);
+  --mantine-color-orangev2-2: var(--mantine-color-gray-2);
+  --mantine-color-orangev2-3: var(--mantine-color-gray-3);
+  --mantine-color-orangev2-4: var(--mantine-color-gray-4);
+  --mantine-color-orangev2-5: var(--mantine-color-gray-5);
+  --mantine-color-orangev2-6: var(--mantine-color-gray-6);
+  --mantine-color-orangev2-7: var(--mantine-color-gray-7);
+  --mantine-color-orangev2-8: var(--mantine-color-gray-8);
+  --mantine-color-orangev2-9: var(--mantine-color-gray-9);
+
+  /* Mono */
+  --mantine-color-white: #FFFFFF;
+  --mantine-color-black: #000000;
+
+  /* Legacy colour palettes (oceanBlue/postYellow/darkRed/postBlue) removed
+   * for the black-and-white variant. */
+
+  /* ============================================================
+   * Radius scale
+   * Source: theme.ts radius (rem(N) → Npx, browsers render identically)
+   * ============================================================ */
+  --mantine-radius-zero: 0;
+  --mantine-radius-xxs: 1px;
+  --mantine-radius-xs: 2px;     /* defaultRadius = "xs" */
+  --mantine-radius-sm: 4px;
+  --mantine-radius-md: 6px;
+  --mantine-radius-lg: 8px;
+  --mantine-radius-xl: 12px;
+  --mantine-radius-xxl: 16px;
+  --mantine-radius-full: 9999px;
+  --mantine-radius-default: var(--mantine-radius-xs);
+
+  /* ============================================================
+   * Spacing scale
+   * Source: theme.ts spacing (Crescendo design system values)
+   * ============================================================ */
+  --mantine-spacing-none: 0;
+  --mantine-spacing-xxxxxs: 2px;
+  --mantine-spacing-xxxxs: 4px;
+  --mantine-spacing-xxxs: 6px;
+  --mantine-spacing-xxs: 8px;
+  --mantine-spacing-xs: 10px;
+  --mantine-spacing-sm: 12px;
+  --mantine-spacing-md: 16px;
+  --mantine-spacing-lg: 20px;
+  --mantine-spacing-xl: 24px;
+  --mantine-spacing-xxl: 32px;
+  --mantine-spacing-xxxl: 40px;
+  --mantine-spacing-xxxxl: 48px;
+  --mantine-spacing-xxxxxl: 56px;
+  --mantine-spacing-xxxxxxl: 64px;
+
+  /* ============================================================
+   * Font sizes
+   * Source: theme.ts fontSizes
+   * ============================================================ */
+  --mantine-font-size-xxs: 10px;
+  --mantine-font-size-xs: 11px;
+  --mantine-font-size-sm: 12px;
+  --mantine-font-size-md: 14px;
+  --mantine-font-size-lg: 18px;
+  --mantine-font-size-xl: 24px;
+  --mantine-font-size-xxl: 32px;
+
+  /* ============================================================
+   * Line heights
+   * Source: lyric-theme.tsx other.lineHeight.*
+   * ============================================================ */
+  --mantine-line-height-xxs: 12px;
+  --mantine-line-height-xs:  14px;
+  --mantine-line-height-sm:  16px;
+  --mantine-line-height-md:  18px;
+  --mantine-line-height-lg:  24px;
+  --mantine-line-height-xl:  32px;
+  --mantine-line-height-xxl: 40px;
+
+  /* ============================================================
+   * Font weights
+   * Source: lyric-theme.tsx other.font.weight
+   * ============================================================ */
+  --other-font-weight-light: 300;
+  --other-font-weight-regular: 400;
+  --other-font-weight-medium: 500;
+  --other-font-weight-semiBold: 600;
+  --other-font-weight-bold: 700;
+
+  /* ============================================================
+   * Font families
+   * Source: theme.ts fontFamily
+   * (No mono in theme.ts; using JetBrains Mono per existing skill convention)
+   * ============================================================ */
+  --mantine-font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --mantine-font-family-monospace: "JetBrains Mono", "SF Mono", "Consolas", monospace;
+
+  /* ============================================================
+   * Shadow colors
+   * Tokenized so shadows respond to light/dark theme. Each shadow
+   * recipe below references these instead of hardcoded rgba.
+   *  - weak/strong = neutral elevation layers (black with opacity)
+   *  - primary/success/failure/warning = colored rings / status lifts
+   * Dark-mode overrides live in the html[data-theme="dark"] block.
+   * ============================================================ */
+  --other-shadow-weak:    color-mix(in srgb, var(--mantine-color-black) 4%,  transparent);
+  --other-shadow-strong:  color-mix(in srgb, var(--mantine-color-black) 8%,  transparent);
+  --other-shadow-primary: color-mix(in srgb, var(--other-primary-strongBg) 12%, transparent);
+  --other-shadow-success: color-mix(in srgb, var(--other-success-strongBg) 12%, transparent);
+  --other-shadow-failure: color-mix(in srgb, var(--other-failure-strongBg) 12%, transparent);
+  --other-shadow-warning: color-mix(in srgb, var(--other-warning-strongBg) 12%, transparent);
+
+  /* ============================================================
+   * Shadows
+   * Source: Figma "Elevation/Shadows" (Crescendo 2.0).
+   * API names (xxs..xxl) kept from the prior Mantine scale; each
+   * slot now uses the Figma recipe one step up (Figma 3xs→xxs,
+   * 2xs→xs, xs→sm, sm→md, md→lg, lg→xl, xl→xxl).
+   * Colors reference --other-shadow-* tokens (auto-swap on dark).
+   * ============================================================ */
+  --mantine-shadow-xxs: 0.2px 0.8px 2px 0 var(--other-shadow-weak), -0.2px -0.2px 2px 1px var(--other-shadow-weak);
+  --mantine-shadow-xs:  0.4px 1.6px 3px 0.2px var(--other-shadow-weak), -0.2px -0.2px 3px 0 var(--other-shadow-weak);
+  --mantine-shadow-sm:  1px 1.2px 4px 0 var(--other-shadow-weak), -0.25px 1.6px 3px 1.5px var(--other-shadow-weak);
+  --mantine-shadow-md:  1px 5px 6px -0.4px var(--other-shadow-weak), -0.4px -0.1px 5px 1.5px var(--other-shadow-weak);
+  --mantine-shadow-lg:  0 10px 16px -3px var(--other-shadow-strong), 0 4px 7px -2px var(--other-shadow-weak), 0 -1px 7px 0.2px var(--other-shadow-weak);
+  --mantine-shadow-xl:  0 16px 24px -1px var(--other-shadow-strong), 0 9px 9px -2px var(--other-shadow-weak), 0 -1.2px 9px 0 var(--other-shadow-weak);
+  --mantine-shadow-xxl: 0 24px 48px -10px var(--other-shadow-strong), 0 -2px 24px -4px var(--other-shadow-weak);
+
+  /* Status shadows — opacity matches primary (12%); recipe kept from
+   * prior API for backward compatibility. */
+  --mantine-shadow-success: -2px 10px 40px -2px var(--other-shadow-success);
+  --mantine-shadow-failure: -1px 10px 40px -2px var(--other-shadow-failure);
+  --mantine-shadow-warning: -1px 10px 40px -2px var(--other-shadow-warning);
+
+  /* Ring shadows — flat colored ring (spread only, no blur). Use for
+   * focus rings, selected-state outlines, and "in-between" border-feels. */
+  --mantine-shadow-xs-ring: 0 0 0 2px var(--other-shadow-primary);
+  --mantine-shadow-sm-ring: 0 0 0 4px var(--other-shadow-primary);
+  --mantine-shadow-md-ring: 0 0 0 6px var(--other-shadow-primary);
+
+  /* ============================================================
+   * Mantine built-ins (referenced by Mantine 7 components directly)
+   * Source: derived from theme.ts primaryColor + primaryShade, plus
+   * standard Mantine variable names.
+   * ============================================================ */
+  --mantine-color-body: var(--mantine-color-white);
+  --mantine-color-text: var(--other-text-default);
+  --mantine-color-border: var(--other-border-default);
+  --mantine-color-default-border: var(--other-border-default);
+  --mantine-primary-color-filled: var(--mantine-color-blue-5);
+  --mantine-primary-color-filled-hover: var(--mantine-color-blue-6);
+  --mantine-primary-color-light: var(--mantine-color-blue-0);
+  --mantine-primary-color-light-hover: var(--mantine-color-blue-1);
+  --mantine-primary-color-contrast: var(--mantine-color-white);
+
+  /* ============================================================
+   * Surface — normal & elevated
+   * Source: lyric-theme.tsx other.surface.*
+   * ============================================================ */
+  --other-surface-normal-default: var(--mantine-color-white);
+  --other-surface-normal-hover: var(--mantine-color-gray-0);
+  --other-surface-normal-active: var(--mantine-color-gray-1);
+  --other-surface-normal-highlight: var(--mantine-color-dark-7);
+  --other-surface-normal-canvas: var(--mantine-color-gray-0);
+  --other-surface-normal-glass: rgba(255, 255, 255, 0.86);
+  --other-surface-normal-glassAlt: rgba(243, 243, 243, 0.76);
+
+  --other-surface-elevated-default: var(--mantine-color-gray-0);
+  --other-surface-elevated-hover: var(--mantine-color-gray-1);
+  --other-surface-elevated-active: var(--mantine-color-gray-2);
+  --other-surface-elevated-highlight: var(--mantine-color-dark-8);
+
+  /* ============================================================
+   * Text
+   * Source: lyric-theme.tsx other.text.*
+   * ============================================================ */
+  --other-text-subtle: var(--mantine-color-dark-1);
+  --other-text-helper: var(--mantine-color-dark-4);
+  --other-text-default: var(--mantine-color-dark-7);
+  --other-text-highlight: var(--mantine-color-black);
+  --other-text-onColorWhite: var(--mantine-color-white);
+  --other-text-onColorBlack: var(--mantine-color-black);
+  --other-text-inverted: var(--mantine-color-white);
+
+  /* ============================================================
+   * Border
+   * Source: lyric-theme.tsx other.border.*
+   * ============================================================ */
+  --other-border-light: var(--mantine-color-gray-1);
+  --other-border-default: var(--mantine-color-gray-2);
+  --other-border-highlight: var(--mantine-color-gray-7);
+  --other-border-primaryColor: var(--mantine-color-blue-5);
+
+  /* ============================================================
+   * Primary
+   * Source: lyric-theme.tsx other.primary.*
+   * ============================================================ */
+  --other-primary-subtleBg: var(--mantine-color-blue-0);
+  --other-primary-bg: var(--mantine-color-blue-1);
+  --other-primary-strongBg: var(--mantine-color-blue-5);
+  --other-primary-strongBgHover: var(--mantine-color-blue-6);
+  --other-primary-constBg: var(--mantine-color-blue-2);
+  --other-primary-subtleBorder: var(--mantine-color-blue-1);
+  --other-primary-border: var(--mantine-color-blue-2);
+  --other-primary-strongBorder: var(--mantine-color-blue-5);
+  --other-primary-highlight: var(--mantine-color-blue-5);
+  --other-primary-highlightAlt: var(--mantine-color-blue-5);
+  --other-primary-disabled: var(--mantine-color-blue-2);
+
+  /* ============================================================
+   * Disabled
+   * Source: lyric-theme.tsx other.disabled.*
+   * ============================================================ */
+  --other-disabled-subtleBg: var(--mantine-color-gray-0);
+  --other-disabled-bg: var(--mantine-color-gray-1);
+  --other-disabled-subtleFg: var(--mantine-color-gray-3);
+  --other-disabled-fg: var(--mantine-color-gray-4);
+
+  /* ============================================================
+   * Semantic — success (uses mintGreen / forest primitives)
+   * Source: lyric-theme.tsx other.semantics.success
+   * ============================================================ */
+  --other-success-subtleBg: var(--mantine-color-mintGreen-0);
+  --other-success-bg: var(--mantine-color-mintGreen-1);
+  --other-success-strongBg: var(--mantine-color-mintGreen-5);
+  --other-success-subtleBorder: var(--mantine-color-mintGreen-1);
+  --other-success-border: var(--mantine-color-mintGreen-2);
+  --other-success-strongBorder: var(--mantine-color-mintGreen-5);
+  --other-success-highlight: var(--mantine-color-mintGreen-6);
+  --other-success-highlightAlt: var(--mantine-color-mintGreen-8);
+
+  /* ============================================================
+   * Semantic — failure (uses red primitives)
+   * Source: lyric-theme.tsx other.semantics.failure
+   * ============================================================ */
+  --other-failure-subtleBg: var(--mantine-color-red-0);
+  --other-failure-bg: var(--mantine-color-red-1);
+  --other-failure-strongBg: var(--mantine-color-red-5);
+  --other-failure-subtleBorder: var(--mantine-color-red-1);
+  --other-failure-border: var(--mantine-color-red-2);
+  --other-failure-strongBorder: var(--mantine-color-red-5);
+  --other-failure-highlight: var(--mantine-color-red-5);
+  --other-failure-highlightAlt: var(--mantine-color-red-8);
+
+  /* ============================================================
+   * Semantic — warning (uses yellow primitives)
+   * Source: lyric-theme.tsx other.semantics.warning
+   * ============================================================ */
+  --other-warning-subtleBg: var(--mantine-color-yellow-0);
+  --other-warning-bg: var(--mantine-color-yellow-1);
+  --other-warning-strongBg: var(--mantine-color-yellow-5);
+  --other-warning-subtleBorder: var(--mantine-color-yellow-1);
+  --other-warning-border: var(--mantine-color-yellow-2);
+  --other-warning-strongBorder: var(--mantine-color-yellow-5);
+  --other-warning-highlight: var(--mantine-color-yellow-6);
+  --other-warning-highlightAlt: var(--mantine-color-yellow-7);
+
+  /* ============================================================
+   * Semantic — highWarning (uses orangev2 primitives)
+   * Source: lyric-theme.tsx other.semantics.highWarning
+   * ============================================================ */
+  --other-highWarning-strongBorder: var(--mantine-color-orangev2-5);
+
+  /* ============================================================
+   * Semantic — processing (uses cobalt primitives)
+   * Source: lyric-theme.tsx other.semantics.processing
+   * ============================================================ */
+  --other-processing-subtleBg: var(--mantine-color-cobalt-0);
+  --other-processing-bg: var(--mantine-color-cobalt-1);
+  --other-processing-strongBg: var(--mantine-color-cobalt-5);
+  --other-processing-subtleBorder: var(--mantine-color-cobalt-1);
+  --other-processing-border: var(--mantine-color-cobalt-2);
+  --other-processing-strongBorder: var(--mantine-color-cobalt-5);
+  --other-processing-highlight: var(--mantine-color-cobalt-5);
+  --other-processing-highlightAlt: var(--mantine-color-cobalt-7);
+
+  /* ============================================================
+   * Notes — lyric (uses blue primitives)
+   * Source: lyric-theme.tsx other.notes.lyric
+   * ============================================================ */
+  --other-notes-lyric-subtleBg: var(--mantine-color-blue-0);
+  --other-notes-lyric-bg: var(--mantine-color-blue-1);
+  --other-notes-lyric-strongBg: var(--mantine-color-blue-5);
+  --other-notes-lyric-subtleBorder: var(--mantine-color-blue-1);
+  --other-notes-lyric-border: var(--mantine-color-blue-2);
+  --other-notes-lyric-strongBorder: var(--mantine-color-blue-5);
+  --other-notes-lyric-highlight: var(--mantine-color-blue-5);
+  --other-notes-lyric-highlightAlt: var(--mantine-color-blue-6);
+
+  /* ============================================================
+   * Notes — private (uses green / meadow primitives)
+   * Source: lyric-theme.tsx other.notes.private
+   * ============================================================ */
+  --other-notes-private-subtleBg: var(--mantine-color-green-0);
+  --other-notes-private-bg: var(--mantine-color-green-1);
+  --other-notes-private-strongBg: var(--mantine-color-green-5);
+  --other-notes-private-subtleBorder: var(--mantine-color-green-1);
+  --other-notes-private-border: var(--mantine-color-green-2);
+  --other-notes-private-strongBorder: var(--mantine-color-green-5);
+  --other-notes-private-highlight: var(--mantine-color-green-5);
+  --other-notes-private-highlightAlt: var(--mantine-color-green-8);
+
+  /* ============================================================
+   * Notes — transform (uses olive primitives)
+   * Source: lyric-theme.tsx other.notes.transform
+   * ============================================================ */
+  --other-notes-transform-subtleBg: var(--mantine-color-olive-0);
+  --other-notes-transform-bg: var(--mantine-color-olive-1);
+  --other-notes-transform-strongBg: var(--mantine-color-olive-5);
+  --other-notes-transform-subtleBorder: var(--mantine-color-olive-1);
+  --other-notes-transform-border: var(--mantine-color-olive-2);
+  --other-notes-transform-strongBorder: var(--mantine-color-olive-5);
+  --other-notes-transform-highlight: var(--mantine-color-olive-5);
+  --other-notes-transform-highlightAlt: var(--mantine-color-olive-7);
+
+  /* ============================================================
+   * Notes — prediction (uses purple / violet primitives)
+   * Source: lyric-theme.tsx other.notes.prediction
+   * ============================================================ */
+  --other-notes-prediction-subtleBg: var(--mantine-color-purple-0);
+  --other-notes-prediction-bg: var(--mantine-color-purple-1);
+  --other-notes-prediction-strongBg: var(--mantine-color-purple-5);
+  --other-notes-prediction-subtleBorder: var(--mantine-color-purple-1);
+  --other-notes-prediction-border: var(--mantine-color-purple-2);
+  --other-notes-prediction-strongBorder: var(--mantine-color-purple-5);
+  --other-notes-prediction-highlight: var(--mantine-color-purple-5);
+  --other-notes-prediction-highlightAlt: var(--mantine-color-purple-8);
+
+  /* ============================================================
+   * Notes — data (uses gray primitives, but flips with dark mode)
+   * Source: lyric-theme.tsx other.notes.data
+   * ============================================================ */
+  --other-notes-data-subtleBg: var(--mantine-color-gray-1);
+  --other-notes-data-bg: var(--mantine-color-gray-2);
+  --other-notes-data-strongBg: var(--mantine-color-dark-5);
+  --other-notes-data-subtleBorder: var(--mantine-color-gray-2);
+  --other-notes-data-border: var(--mantine-color-gray-3);
+  --other-notes-data-strongBorder: var(--mantine-color-gray-5);
+  --other-notes-data-highlight: var(--mantine-color-dark-7);
+  --other-notes-data-highlightAlt: var(--mantine-color-dark-6);
+
+  /* ============================================================
+   * Radius role aliases
+   * Source: lyric-theme.tsx other.radius (each references a scale value)
+   * ============================================================ */
+  --other-radius-modal: var(--mantine-radius-sm);
+  --other-radius-note: var(--mantine-radius-xs);
+  --other-radius-icon: var(--mantine-radius-xs);
+  --other-radius-card: var(--mantine-radius-xs);
+
+  /* ============================================================
+   * Deployed-app glass surfaces
+   * Source: lyric-theme.tsx other.deployedApp.glass.*
+   * (multi-stop linear gradients; light + dark versions split below)
+   * ============================================================ */
+  --other-deployedApp-glass-sidebarFill:
+    linear-gradient(174deg,
+      rgba(255, 255, 255, 0.6) 0%,
+      rgba(255, 255, 255, 0.45) 99.56%);
+  --other-deployedApp-glass-canvasFill:
+    linear-gradient(174deg,
+      rgba(255, 255, 255, 0.6) 0%,
+      rgba(255, 255, 255, 0.45) 99.56%);
+  --other-deployedApp-glass-pageHeaderFill:
+    linear-gradient(to bottom,
+      rgba(255, 255, 255, 0.85) 0%,
+      rgba(255, 255, 255, 0.84) 10%,
+      rgba(255, 255, 255, 0.81) 20%,
+      rgba(255, 255, 255, 0.76) 30%,
+      rgba(255, 255, 255, 0.69) 40%,
+      rgba(255, 255, 255, 0.60) 50%,
+      rgba(255, 255, 255, 0.49) 60%,
+      rgba(255, 255, 255, 0.37) 70%,
+      rgba(255, 255, 255, 0.24) 80%,
+      rgba(255, 255, 255, 0.12) 90%,
+      rgba(255, 255, 255, 0)    100%);
+
+  /* ============================================================
+   * Prototype-only extensions
+   * Layout constants, custom shadow recipes, and typography
+   * fine-tuning used by Lyric prototypes but not part of the
+   * mono-repo design system. Kept here so existing prototypes
+   * don't have to inline these values.
+   * ============================================================ */
+
+  /* Layout dimensions */
+  --nav-w: 280px;
+  --rail-w: 34px;
+  --topbar-h: 52px;
+  --app-bg:
+    radial-gradient(37.92% 47.19% at 20.89% 90.67%, rgba(124, 124, 124, 0.14) 0%, rgba(109, 109, 109, 0.13) 36.56%, rgba(255, 255, 255, 0.13) 100%),
+    radial-gradient(91.47% 99.81% at 107.43% -23.5%, rgba(124, 124, 124, 0.15) 0%, rgba(109, 109, 109, 0.14) 28.9%, rgba(255, 255, 255, 0.13) 100%),
+    #FFFFFF;
+
+  /* Inset shadow — not in Crescendo's drop-shadow scale; used for
+   * input wells / pressed states. Uses --other-shadow-strong so it
+   * adapts to theme. */
+  --shadow-inset: inset 0 1px 3px var(--other-shadow-strong);
+
+  /* Letter spacing fine-tuning */
+  --letter-spacing-sm: -0.14px;
+  --letter-spacing-md: -0.28px;
+}
+
+/* ============================================================
+ * Browser default resets
+ * Browsers apply default margin to <p>, <h1>-<h6>, <ul>, <ol>, <figure>,
+ * etc. The prototype HTMLs don't include a universal reset, so default
+ * margins leak into card text and similar dense layouts. Zero them out
+ * here so card padding is the only spacing source.
+ * ============================================================ */
+p, h1, h2, h3, h4, h5, h6, ul, ol, dl, figure, blockquote, pre {
+  margin: 0;
+  padding: 0;
+}
+
+/* ================================================================
+ * MANTINE MODAL — bridge to design-system tokens
+ * Mantine's Modal renders in a Portal and uses its own color
+ * tokens, which don't follow our `data-theme` switch when the
+ * prototype forces `colorScheme="light"` on MantineProvider.
+ * Pin the modal surfaces/text to our `--other-*` aliases so the
+ * dialog flips with the rest of the prototype.
+ * ================================================================ */
+.mantine-Modal-content,
+.mantine-Modal-header {
+  background: var(--other-surface-elevated-default);
+  color: var(--other-text-default);
+}
+.mantine-Modal-title {
+  color: var(--other-text-highlight);
+}
+.mantine-Modal-close {
+  color: var(--other-text-helper);
+}
+.mantine-Modal-close:hover {
+  background: var(--other-surface-normal-hover);
+}
+
+/* ================================================================
+ * DARK MODE
+ * Activated by lyric-theme.js setting `data-theme="dark"` on <html>.
+ * For every alias whose mono-repo source is `light-dark(L, D)`, the
+ * dark value is redefined below. Aliases whose light/dark args are
+ * identical in source are skipped — they inherit from :root.
+ * ================================================================ */
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* === Mantine built-ins === */
+  --mantine-color-body: var(--mantine-color-dark-9);
+  --mantine-primary-color-filled: var(--mantine-color-blue-4);
+  --mantine-primary-color-filled-hover: var(--mantine-color-blue-6);
+
+  /* === Shadow colors (dark mode) ===
+   * Weak/strong alphas deepen on dark so shadows read against the
+   * darker canvas. Primary/success/failure/warning stay at 12% — their
+   * underlying *-strongBg tokens already shift in dark mode, so the
+   * resulting color naturally adapts. */
+  --other-shadow-weak:   color-mix(in srgb, var(--mantine-color-black) 40%, transparent);  /* 20%→40%: plain-black shadows were too faint on the near-black dark canvas */
+  --other-shadow-strong: color-mix(in srgb, var(--mantine-color-black) 50%, transparent);
+
+  /* === Surface — normal === */
+  --other-surface-normal-default: var(--mantine-color-dark-8);
+  --other-surface-normal-hover: var(--mantine-color-dark-7);
+  --other-surface-normal-active: var(--mantine-color-dark-6);
+  --other-surface-normal-highlight: var(--mantine-color-gray-1);
+  --other-surface-normal-canvas: var(--mantine-color-dark-9);
+  --other-surface-normal-glass: rgba(38, 38, 38, 0.95);
+  --other-surface-normal-glassAlt: rgba(27, 27, 27, 0.85);
+
+  /* === Surface — elevated === */
+  --other-surface-elevated-default: var(--mantine-color-dark-7);
+  --other-surface-elevated-hover: var(--mantine-color-dark-6);
+  --other-surface-elevated-active: var(--mantine-color-dark-5);
+  --other-surface-elevated-highlight: var(--mantine-color-gray-1);
+
+  /* === Text === */
+  --other-text-subtle: var(--mantine-color-gray-5);
+  --other-text-helper: var(--mantine-color-gray-4);
+  --other-text-default: var(--mantine-color-gray-2);
+  --other-text-highlight: var(--mantine-color-gray-0);
+  --other-text-inverted: var(--mantine-color-black);
+  /* onColorWhite, onColorBlack — identical in light/dark, no override */
+
+  /* === Border === */
+  --other-border-light: var(--mantine-color-dark-6);
+  --other-border-default: var(--mantine-color-dark-5);
+  --other-border-highlight: var(--mantine-color-dark-2);
+  --other-border-primaryColor: var(--mantine-color-blue-7);
+
+  /* === Primary === */
+  --other-primary-subtleBg: var(--mantine-color-blue-9);
+  --other-primary-bg: var(--mantine-color-blue-8);
+  --other-primary-strongBg: var(--mantine-color-blue-4);
+  --other-primary-strongBgHover: var(--mantine-color-blue-6);
+  --other-primary-constBg: var(--mantine-color-blue-4);
+  --other-primary-subtleBorder: var(--mantine-color-blue-8);
+  --other-primary-border: var(--mantine-color-blue-7);
+  /* strongBorder — identical (blue-5/blue-5), no override */
+  --other-primary-highlight: var(--mantine-color-blue-4);
+  --other-primary-highlightAlt: var(--mantine-color-blue-4);
+  --other-primary-disabled: var(--mantine-color-blue-8);
+
+  /* === Disabled === */
+  --other-disabled-subtleBg: var(--mantine-color-dark-7);
+  --other-disabled-bg: var(--mantine-color-dark-6);
+  --other-disabled-subtleFg: var(--mantine-color-dark-5);
+  --other-disabled-fg: var(--mantine-color-dark-4);
+
+  /* === Semantic — success === */
+  --other-success-subtleBg: var(--mantine-color-mintGreen-9);
+  --other-success-bg: var(--mantine-color-mintGreen-8);
+  /* strongBg — identical (mintGreen-5/mintGreen-5), no override */
+  --other-success-subtleBorder: var(--mantine-color-mintGreen-8);
+  --other-success-border: var(--mantine-color-mintGreen-8);
+  /* strongBorder — identical, no override */
+  /* highlight — identical (mintGreen-6/mintGreen-6), no override */
+  --other-success-highlightAlt: var(--mantine-color-mintGreen-4);
+
+  /* === Semantic — failure === */
+  --other-failure-subtleBg: var(--mantine-color-red-9);
+  --other-failure-bg: var(--mantine-color-red-8);
+  /* strongBg — identical, no override */
+  --other-failure-subtleBorder: var(--mantine-color-red-8);
+  --other-failure-border: var(--mantine-color-red-8);
+  /* strongBorder — identical, no override */
+  --other-failure-highlight: var(--mantine-color-red-4);
+  --other-failure-highlightAlt: var(--mantine-color-red-3);
+
+  /* === Semantic — warning === */
+  --other-warning-subtleBg: var(--mantine-color-yellow-9);
+  --other-warning-bg: var(--mantine-color-yellow-8);
+  /* strongBg — identical, no override */
+  --other-warning-subtleBorder: var(--mantine-color-yellow-8);
+  --other-warning-border: var(--mantine-color-yellow-8);
+  /* strongBorder — identical, no override */
+  --other-warning-highlight: var(--mantine-color-yellow-5);
+  --other-warning-highlightAlt: var(--mantine-color-yellow-4);
+
+  /* === Semantic — highWarning === */
+  /* strongBorder — identical (orangev2-5/orangev2-5), no override */
+
+  /* === Semantic — processing === */
+  --other-processing-subtleBg: var(--mantine-color-cobalt-9);
+  --other-processing-bg: var(--mantine-color-cobalt-8);
+  /* strongBg — identical, no override */
+  --other-processing-subtleBorder: var(--mantine-color-cobalt-8);
+  --other-processing-border: var(--mantine-color-cobalt-7);
+  --other-processing-strongBorder: var(--mantine-color-cobalt-7);
+  /* highlight — identical (cobalt-5/cobalt-5), no override */
+  --other-processing-highlightAlt: var(--mantine-color-cobalt-4);
+
+  /* === Notes — lyric === */
+  --other-notes-lyric-subtleBg: var(--mantine-color-blue-9);
+  --other-notes-lyric-bg: var(--mantine-color-blue-8);
+  /* strongBg — identical, no override */
+  --other-notes-lyric-subtleBorder: var(--mantine-color-blue-8);
+  --other-notes-lyric-border: var(--mantine-color-blue-8);
+  /* strongBorder — identical, no override */
+  --other-notes-lyric-highlight: var(--mantine-color-blue-4);
+  --other-notes-lyric-highlightAlt: var(--mantine-color-blue-4);
+
+  /* === Notes — private === */
+  --other-notes-private-subtleBg: var(--mantine-color-green-9);
+  --other-notes-private-bg: var(--mantine-color-green-8);
+  /* strongBg — identical, no override */
+  --other-notes-private-subtleBorder: var(--mantine-color-green-8);
+  --other-notes-private-border: var(--mantine-color-green-8);
+  /* strongBorder — identical, no override */
+  /* highlight — identical (green-5/green-5), no override */
+  --other-notes-private-highlightAlt: var(--mantine-color-green-3);
+
+  /* === Notes — transform === */
+  --other-notes-transform-subtleBg: var(--mantine-color-olive-9);
+  --other-notes-transform-bg: var(--mantine-color-olive-8);
+  /* strongBg — identical, no override */
+  --other-notes-transform-subtleBorder: var(--mantine-color-olive-8);
+  --other-notes-transform-border: var(--mantine-color-olive-7);
+  /* strongBorder — identical, no override */
+  /* highlight — identical (olive-5/olive-5), no override */
+  --other-notes-transform-highlightAlt: var(--mantine-color-olive-4);
+
+  /* === Notes — prediction === */
+  --other-notes-prediction-subtleBg: var(--mantine-color-purple-9);
+  --other-notes-prediction-bg: var(--mantine-color-purple-8);
+  /* strongBg — identical, no override */
+  --other-notes-prediction-subtleBorder: var(--mantine-color-purple-8);
+  --other-notes-prediction-border: var(--mantine-color-purple-8);
+  /* strongBorder — identical, no override */
+  /* highlight — identical (purple-5/purple-5), no override */
+  --other-notes-prediction-highlightAlt: var(--mantine-color-purple-3);
+
+  /* === Notes — data === */
+  --other-notes-data-subtleBg: var(--mantine-color-dark-6);
+  --other-notes-data-bg: var(--mantine-color-dark-5);
+  --other-notes-data-strongBg: var(--mantine-color-gray-2);
+  --other-notes-data-subtleBorder: var(--mantine-color-dark-7);
+  --other-notes-data-border: var(--mantine-color-gray-7);
+  --other-notes-data-strongBorder: var(--mantine-color-gray-2);
+  --other-notes-data-highlight: var(--mantine-color-gray-5);
+  --other-notes-data-highlightAlt: var(--mantine-color-gray-4);
+
+  /* === Deployed-app glass — dark variants === */
+  --other-deployedApp-glass-sidebarFill:
+    linear-gradient(174deg,
+      rgba(30, 30, 30, 0.3) 0%,
+      rgba(30, 30, 30, 0.45) 99.56%);
+  --other-deployedApp-glass-canvasFill:
+    linear-gradient(174deg,
+      rgba(30, 30, 30, 0.6) 0%,
+      rgba(30, 30, 30, 0.45) 99.56%);
+  --other-deployedApp-glass-pageHeaderFill:
+    linear-gradient(to bottom,
+      rgba(30, 30, 30, 0.85) 0%,
+      rgba(30, 30, 30, 0.84) 10%,
+      rgba(30, 30, 30, 0.81) 20%,
+      rgba(30, 30, 30, 0.76) 30%,
+      rgba(30, 30, 30, 0.69) 40%,
+      rgba(30, 30, 30, 0.60) 50%,
+      rgba(30, 30, 30, 0.49) 60%,
+      rgba(30, 30, 30, 0.37) 70%,
+      rgba(30, 30, 30, 0.24) 80%,
+      rgba(30, 30, 30, 0.12) 90%,
+      rgba(30, 30, 30, 0)    100%);
+
+  /* === Prototype-only extensions — dark overrides === */
+  --app-bg: linear-gradient(135deg, #1B1B1B 0%, #141414 40%, #0A0A0A 100%);
+  /* Shadow recipes deepen on dark; custom card/menu/toolbar shadows kept as-is
+     (they use low-alpha black which still reads on dark backgrounds). */
+}
+
+/* ================================================================
+ * TOPBAR ACTION-ICON BUTTONS
+ * .tb-ai-btn       — standalone AI sparkle button (purple gradient, brand border)
+ * .tb-aibtn        — individual topbar icon button (border-light + surface-normal-default)
+ * .tb-aibtn-grp    — joined pill group: shared inner borders, only outer corners rounded
+ * Used across: published-app, scenario-management, auto-scenarios.
+ * ================================================================ */
+
+.tb-ai-btn {
+  width: 32px; height: 32px;
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; padding: 0;
+  border: 1px solid rgba(109, 109, 109, 0.20);
+  border-radius: var(--mantine-radius-xs);
+  background:
+    linear-gradient(146.919deg, rgba(94, 94, 94, 0.10) 25.25%, rgba(109, 109, 109, 0.10) 92.665%),
+    linear-gradient(90deg, var(--mantine-color-white) 0%, var(--mantine-color-white) 100%);
+  color: #6D6D6D;
+  transition: filter 0.15s ease, border-color 0.15s ease;
+  font-family: inherit;
+}
+.tb-ai-btn:hover {
+  filter: brightness(0.97);
+  border-color: rgba(109, 109, 109, 0.32);
+  background:
+    linear-gradient(146.919deg, rgba(94, 94, 94, 0.16) 25.25%, rgba(109, 109, 109, 0.16) 92.665%),
+    linear-gradient(90deg, var(--mantine-color-white) 0%, var(--mantine-color-white) 100%);
+}
+
+.tb-aibtn {
+  width: 32px; height: 32px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--other-border-light);
+  border-radius: var(--mantine-radius-xs);
+  background: var(--other-surface-normal-default);
+  color: var(--other-text-helper);
+  cursor: pointer;
+  font-family: inherit;
+}
+.tb-aibtn:hover {
+  background: var(--other-surface-normal-hover);
+  color: var(--other-text-highlight);
+}
+
+.tb-aibtn-grp {
+  display: inline-flex;
+  align-items: center;
+}
+.tb-aibtn-grp .tb-aibtn {
+  border-radius: 0;
+}
+.tb-aibtn-grp .tb-aibtn:not(:first-child) {
+  border-left: none;
+}
+.tb-aibtn-grp .tb-aibtn:first-child {
+  border-top-left-radius: var(--mantine-radius-xs);
+  border-bottom-left-radius: var(--mantine-radius-xs);
+}
+.tb-aibtn-grp .tb-aibtn:last-child {
+  border-top-right-radius: var(--mantine-radius-xs);
+  border-bottom-right-radius: var(--mantine-radius-xs);
+}
+
+/* Dark-mode overrides */
+html[data-theme="dark"] .tb-ai-btn {
+  background:
+    linear-gradient(146.919deg, rgba(94, 94, 94, 0.18) 25.25%, rgba(109, 109, 109, 0.18) 92.665%),
+    linear-gradient(90deg, var(--other-surface-elevated-default) 0%, var(--other-surface-elevated-default) 100%);
+}
+html[data-theme="dark"] .tb-ai-btn:hover {
+  background:
+    linear-gradient(146.919deg, rgba(94, 94, 94, 0.26) 25.25%, rgba(109, 109, 109, 0.26) 92.665%),
+    linear-gradient(90deg, var(--other-surface-elevated-default) 0%, var(--other-surface-elevated-default) 100%);
+}
+html[data-theme="dark"] .tb-aibtn {
+  background: var(--other-surface-elevated-default);
+  border-color: var(--other-border-light);
+  color: var(--other-text-helper);
+}
+html[data-theme="dark"] .tb-aibtn:hover {
+  background: var(--other-surface-normal-active);
+  color: var(--other-text-highlight);
+}
+
+/* ================================================================
+ * APP-SHELL PANELS in dark mode: intentionally NO custom styling.
+ * .sidebar-nav / .sidebar / .main are flat surface tokens in light
+ * mode, so dark mode inherits the exact same flat surfaces - no
+ * gradient and no resting shadow. (A previous "frost-glass" block
+ * painted a glass gradient + shadow here to match a light-mode glass
+ * the prototypes used to have; that light glass was removed, so the
+ * dark glass is gone too - dark now matches light. Resting shadows
+ * belong on :hover only, e.g. .widget:hover.)
+ * ================================================================ */
+
+/* ================================================================
+ * APP HEADER — dark-mode divider softening
+ * `.app-header` uses `--other-border-default` for its bottom
+ * divider, which in dark mode resolves to #4D4D4D — a medium
+ * grey that reads as a bright stripe against the dark #1E1E1E
+ * page background. Drop to `--other-border-light` (#3C3C3C) in
+ * dark mode so the divider blends with the surrounding surface.
+ * ================================================================ */
+html[data-theme="dark"] .app-header {
+  border-bottom-color: var(--other-border-light);
+}
+
+/* ================================================================
+ * LYRIC MARK FILL — bind SVG paths inside the favicon/wordmark
+ * wrappers directly to a v2 token. Overrides any inline
+ * fill="currentColor" on the path elements so the mark color is
+ * explicit (not dependent on the wrapper having a `color` set).
+ *
+ * Use the [fill="currentColor"] attribute selector so we ONLY touch
+ * paths the author marked as themeable. Paths inside <mask>
+ * elements use fill="white" (mask semantics — white = visible) and
+ * MUST stay untouched, otherwise the mask hides everything in light
+ * mode.
+ * ================================================================ */
+.app-header-favicon svg path[fill="currentColor"],
+.app-header-favicon svg rect[fill="currentColor"],
+.tb-logo svg path[fill="currentColor"],
+.tb-logo svg rect[fill="currentColor"] {
+  fill: var(--other-text-highlight);
+}
+
+/* ================================================================
+ * BLACK & WHITE OVERRIDES
+ * Appended for the wireframe (grayscale-only) skill variant.
+ * Later declarations win, so these neutralise any colour that
+ * reaches the page through Mantine default palettes or per-colour
+ * variant tokens (e.g. <Badge color="red">).
+ * ================================================================ */
+:root {
+  /* Mantine default palettes we don't define -> gray ramp */
+  --mantine-color-orange-0: var(--mantine-color-gray-0);
+  --mantine-color-orange-1: var(--mantine-color-gray-1);
+  --mantine-color-orange-2: var(--mantine-color-gray-2);
+  --mantine-color-orange-3: var(--mantine-color-gray-3);
+  --mantine-color-orange-4: var(--mantine-color-gray-4);
+  --mantine-color-orange-5: var(--mantine-color-gray-5);
+  --mantine-color-orange-6: var(--mantine-color-gray-6);
+  --mantine-color-orange-7: var(--mantine-color-gray-7);
+  --mantine-color-orange-8: var(--mantine-color-gray-8);
+  --mantine-color-orange-9: var(--mantine-color-gray-9);
+  --mantine-color-violet-0: var(--mantine-color-gray-0);
+  --mantine-color-violet-1: var(--mantine-color-gray-1);
+  --mantine-color-violet-2: var(--mantine-color-gray-2);
+  --mantine-color-violet-3: var(--mantine-color-gray-3);
+  --mantine-color-violet-4: var(--mantine-color-gray-4);
+  --mantine-color-violet-5: var(--mantine-color-gray-5);
+  --mantine-color-violet-6: var(--mantine-color-gray-6);
+  --mantine-color-violet-7: var(--mantine-color-gray-7);
+  --mantine-color-violet-8: var(--mantine-color-gray-8);
+  --mantine-color-violet-9: var(--mantine-color-gray-9);
+  --mantine-color-grape-0: var(--mantine-color-gray-0);
+  --mantine-color-grape-1: var(--mantine-color-gray-1);
+  --mantine-color-grape-2: var(--mantine-color-gray-2);
+  --mantine-color-grape-3: var(--mantine-color-gray-3);
+  --mantine-color-grape-4: var(--mantine-color-gray-4);
+  --mantine-color-grape-5: var(--mantine-color-gray-5);
+  --mantine-color-grape-6: var(--mantine-color-gray-6);
+  --mantine-color-grape-7: var(--mantine-color-gray-7);
+  --mantine-color-grape-8: var(--mantine-color-gray-8);
+  --mantine-color-grape-9: var(--mantine-color-gray-9);
+  --mantine-color-pink-0: var(--mantine-color-gray-0);
+  --mantine-color-pink-1: var(--mantine-color-gray-1);
+  --mantine-color-pink-2: var(--mantine-color-gray-2);
+  --mantine-color-pink-3: var(--mantine-color-gray-3);
+  --mantine-color-pink-4: var(--mantine-color-gray-4);
+  --mantine-color-pink-5: var(--mantine-color-gray-5);
+  --mantine-color-pink-6: var(--mantine-color-gray-6);
+  --mantine-color-pink-7: var(--mantine-color-gray-7);
+  --mantine-color-pink-8: var(--mantine-color-gray-8);
+  --mantine-color-pink-9: var(--mantine-color-gray-9);
+  --mantine-color-indigo-0: var(--mantine-color-gray-0);
+  --mantine-color-indigo-1: var(--mantine-color-gray-1);
+  --mantine-color-indigo-2: var(--mantine-color-gray-2);
+  --mantine-color-indigo-3: var(--mantine-color-gray-3);
+  --mantine-color-indigo-4: var(--mantine-color-gray-4);
+  --mantine-color-indigo-5: var(--mantine-color-gray-5);
+  --mantine-color-indigo-6: var(--mantine-color-gray-6);
+  --mantine-color-indigo-7: var(--mantine-color-gray-7);
+  --mantine-color-indigo-8: var(--mantine-color-gray-8);
+  --mantine-color-indigo-9: var(--mantine-color-gray-9);
+  --mantine-color-cyan-0: var(--mantine-color-gray-0);
+  --mantine-color-cyan-1: var(--mantine-color-gray-1);
+  --mantine-color-cyan-2: var(--mantine-color-gray-2);
+  --mantine-color-cyan-3: var(--mantine-color-gray-3);
+  --mantine-color-cyan-4: var(--mantine-color-gray-4);
+  --mantine-color-cyan-5: var(--mantine-color-gray-5);
+  --mantine-color-cyan-6: var(--mantine-color-gray-6);
+  --mantine-color-cyan-7: var(--mantine-color-gray-7);
+  --mantine-color-cyan-8: var(--mantine-color-gray-8);
+  --mantine-color-cyan-9: var(--mantine-color-gray-9);
+  --mantine-color-teal-0: var(--mantine-color-gray-0);
+  --mantine-color-teal-1: var(--mantine-color-gray-1);
+  --mantine-color-teal-2: var(--mantine-color-gray-2);
+  --mantine-color-teal-3: var(--mantine-color-gray-3);
+  --mantine-color-teal-4: var(--mantine-color-gray-4);
+  --mantine-color-teal-5: var(--mantine-color-gray-5);
+  --mantine-color-teal-6: var(--mantine-color-gray-6);
+  --mantine-color-teal-7: var(--mantine-color-gray-7);
+  --mantine-color-teal-8: var(--mantine-color-gray-8);
+  --mantine-color-teal-9: var(--mantine-color-gray-9);
+  --mantine-color-lime-0: var(--mantine-color-gray-0);
+  --mantine-color-lime-1: var(--mantine-color-gray-1);
+  --mantine-color-lime-2: var(--mantine-color-gray-2);
+  --mantine-color-lime-3: var(--mantine-color-gray-3);
+  --mantine-color-lime-4: var(--mantine-color-gray-4);
+  --mantine-color-lime-5: var(--mantine-color-gray-5);
+  --mantine-color-lime-6: var(--mantine-color-gray-6);
+  --mantine-color-lime-7: var(--mantine-color-gray-7);
+  --mantine-color-lime-8: var(--mantine-color-gray-8);
+  --mantine-color-lime-9: var(--mantine-color-gray-9);
+
+  /* Per-colour VARIANT tokens -> neutral (primary=black, others=dark gray) */
+  --mantine-color-blue-filled: #000000;
+  --mantine-color-blue-filled-hover: #1A1A1A;
+  --mantine-color-blue-light: var(--mantine-color-gray-1);
+  --mantine-color-blue-light-hover: var(--mantine-color-gray-2);
+  --mantine-color-blue-light-color: #000000;
+  --mantine-color-blue-outline: var(--mantine-color-gray-6);
+  --mantine-color-blue-outline-hover: var(--mantine-color-gray-0);
+  --mantine-color-green-filled: var(--mantine-color-gray-8);
+  --mantine-color-green-filled-hover: var(--mantine-color-gray-9);
+  --mantine-color-green-light: var(--mantine-color-gray-1);
+  --mantine-color-green-light-hover: var(--mantine-color-gray-2);
+  --mantine-color-green-light-color: var(--mantine-color-gray-8);
+  --mantine-color-green-outline: var(--mantine-color-gray-6);
+  --mantine-color-green-outline-hover: var(--mantine-color-gray-0);
+  --mantine-color-purple-filled: var(--mantine-color-gray-8);
+  --mantine-color-purple-filled-hover: var(--mantine-color-gray-9);
+  --mantine-color-purple-light: var(--mantine-color-gray-1);
+  --mantine-color-purple-light-hover: var(--mantine-color-gray-2);
+  --mantine-color-purple-light-color: var(--mantine-color-gray-8);
+  --mantine-color-purple-outline: var(--mantine-color-gray-6);
+  --mantine-color-purple-outline-hover: var(--mantine-color-gray-0);
+  --mantine-color-mintGreen-filled: var(--mantine-color-gray-8);
+  --mantine-color-mintGreen-filled-hover: var(--mantine-color-gray-9);
+  --mantine-color-mintGreen-light: var(--mantine-color-gray-1);
+  --mantine-color-mintGreen-light-hover: var(--mantine-color-gray-2);
+  --mantine-color-mintGreen-light-color: var(--mantine-color-gray-8);
+  --mantine-color-mintGreen-outline: var(--mantine-color-gray-6);
+  --mantine-color-mintGreen-outline-hover: var(--mantine-color-gray-0);
+  --mantine-color-lavendar-filled: var(--mantine-color-gray-8);
+  --mantine-color-lavendar-filled-hover: var(--mantine-color-gray-9);
+  --mantine-color-lavendar-light: var(--mantine-color-gray-1);
+  --mantine-color-lavendar-light-hover: var(--mantine-color-gray-2);
+  --mantine-color-lavendar-light-color: var(--mantine-color-gray-8);
+  --mantine-color-lavendar-outline: var(--mantine-color-gray-6);
+  --mantine-color-lavendar-outline-hover: var(--mantine-color-gray-0);
+  --mantine-color-red-filled: var(--mantine-color-gray-8);
+  --mantine-color-red-filled-hover: var(--mantine-color-gray-9);
+  --mantine-color-red-light: var(--mantine-color-gray-1);
+  --mantine-color-red-light-hover: var(--mantine-color-gray-2);
+  --mantine-color-red-light-color: var(--mantine-color-gray-8);
+  --mantine-color-red-outline: var(--mantine-color-gray-6);
+  --mantine-color-red-outline-hover: var(--mantine-color-gray-0);
+  --mantine-color-yellow-filled: var(--mantine-color-gray-8);
+  --mantine-color-yellow-filled-hover: var(--mantine-color-gray-9);
+  --mantine-color-yellow-light: var(--mantine-color-gray-1);
+  --mantine-color-yellow-light-hover: var(--mantine-color-gray-2);
+  --mantine-color-yellow-light-color: var(--mantine-color-gray-8);
+  --mantine-color-yellow-outline: var(--mantine-color-gray-6);
+  --mantine-color-yellow-outline-hover: var(--mantine-color-gray-0);
+  --mantine-color-cobalt-filled: var(--mantine-color-gray-8);
+  --mantine-color-cobalt-filled-hover: var(--mantine-color-gray-9);
+  --mantine-color-cobalt-light: var(--mantine-color-gray-1);
+  --mantine-color-cobalt-light-hover: var(--mantine-color-gray-2);
+  --mantine-color-cobalt-light-color: var(--mantine-color-gray-8);
+  --mantine-color-cobalt-outline: var(--mantine-color-gray-6);
+  --mantine-color-cobalt-outline-hover: var(--mantine-color-gray-0);
+  --mantine-color-olive-filled: var(--mantine-color-gray-8);
+  --mantine-color-olive-filled-hover: var(--mantine-color-gray-9);
+  --mantine-color-olive-light: var(--mantine-color-gray-1);
+  --mantine-color-olive-light-hover: var(--mantine-color-gray-2);
+  --mantine-color-olive-light-color: var(--mantine-color-gray-8);
+  --mantine-color-olive-outline: var(--mantine-color-gray-6);
+  --mantine-color-olive-outline-hover: var(--mantine-color-gray-0);
+  --mantine-color-orangev2-filled: var(--mantine-color-gray-8);
+  --mantine-color-orangev2-filled-hover: var(--mantine-color-gray-9);
+  --mantine-color-orangev2-light: var(--mantine-color-gray-1);
+  --mantine-color-orangev2-light-hover: var(--mantine-color-gray-2);
+  --mantine-color-orangev2-light-color: var(--mantine-color-gray-8);
+  --mantine-color-orangev2-outline: var(--mantine-color-gray-6);
+  --mantine-color-orangev2-outline-hover: var(--mantine-color-gray-0);
+  --mantine-color-orange-filled: var(--mantine-color-gray-8);
+  --mantine-color-orange-filled-hover: var(--mantine-color-gray-9);
+  --mantine-color-orange-light: var(--mantine-color-gray-1);
+  --mantine-color-orange-light-hover: var(--mantine-color-gray-2);
+  --mantine-color-orange-light-color: var(--mantine-color-gray-8);
+  --mantine-color-orange-outline: var(--mantine-color-gray-6);
+  --mantine-color-orange-outline-hover: var(--mantine-color-gray-0);
+  --mantine-color-violet-filled: var(--mantine-color-gray-8);
+  --mantine-color-violet-filled-hover: var(--mantine-color-gray-9);
+  --mantine-color-violet-light: var(--mantine-color-gray-1);
+  --mantine-color-violet-light-hover: var(--mantine-color-gray-2);
+  --mantine-color-violet-light-color: var(--mantine-color-gray-8);
+  --mantine-color-violet-outline: var(--mantine-color-gray-6);
+  --mantine-color-violet-outline-hover: var(--mantine-color-gray-0);
+  --mantine-color-grape-filled: var(--mantine-color-gray-8);
+  --mantine-color-grape-filled-hover: var(--mantine-color-gray-9);
+  --mantine-color-grape-light: var(--mantine-color-gray-1);
+  --mantine-color-grape-light-hover: var(--mantine-color-gray-2);
+  --mantine-color-grape-light-color: var(--mantine-color-gray-8);
+  --mantine-color-grape-outline: var(--mantine-color-gray-6);
+  --mantine-color-grape-outline-hover: var(--mantine-color-gray-0);
+  --mantine-color-pink-filled: var(--mantine-color-gray-8);
+  --mantine-color-pink-filled-hover: var(--mantine-color-gray-9);
+  --mantine-color-pink-light: var(--mantine-color-gray-1);
+  --mantine-color-pink-light-hover: var(--mantine-color-gray-2);
+  --mantine-color-pink-light-color: var(--mantine-color-gray-8);
+  --mantine-color-pink-outline: var(--mantine-color-gray-6);
+  --mantine-color-pink-outline-hover: var(--mantine-color-gray-0);
+  --mantine-color-indigo-filled: var(--mantine-color-gray-8);
+  --mantine-color-indigo-filled-hover: var(--mantine-color-gray-9);
+  --mantine-color-indigo-light: var(--mantine-color-gray-1);
+  --mantine-color-indigo-light-hover: var(--mantine-color-gray-2);
+  --mantine-color-indigo-light-color: var(--mantine-color-gray-8);
+  --mantine-color-indigo-outline: var(--mantine-color-gray-6);
+  --mantine-color-indigo-outline-hover: var(--mantine-color-gray-0);
+  --mantine-color-cyan-filled: var(--mantine-color-gray-8);
+  --mantine-color-cyan-filled-hover: var(--mantine-color-gray-9);
+  --mantine-color-cyan-light: var(--mantine-color-gray-1);
+  --mantine-color-cyan-light-hover: var(--mantine-color-gray-2);
+  --mantine-color-cyan-light-color: var(--mantine-color-gray-8);
+  --mantine-color-cyan-outline: var(--mantine-color-gray-6);
+  --mantine-color-cyan-outline-hover: var(--mantine-color-gray-0);
+  --mantine-color-teal-filled: var(--mantine-color-gray-8);
+  --mantine-color-teal-filled-hover: var(--mantine-color-gray-9);
+  --mantine-color-teal-light: var(--mantine-color-gray-1);
+  --mantine-color-teal-light-hover: var(--mantine-color-gray-2);
+  --mantine-color-teal-light-color: var(--mantine-color-gray-8);
+  --mantine-color-teal-outline: var(--mantine-color-gray-6);
+  --mantine-color-teal-outline-hover: var(--mantine-color-gray-0);
+  --mantine-color-lime-filled: var(--mantine-color-gray-8);
+  --mantine-color-lime-filled-hover: var(--mantine-color-gray-9);
+  --mantine-color-lime-light: var(--mantine-color-gray-1);
+  --mantine-color-lime-light-hover: var(--mantine-color-gray-2);
+  --mantine-color-lime-light-color: var(--mantine-color-gray-8);
+  --mantine-color-lime-outline: var(--mantine-color-gray-6);
+  --mantine-color-lime-outline-hover: var(--mantine-color-gray-0);
+  --mantine-color-gray-filled: var(--mantine-color-gray-8);
+  --mantine-color-gray-filled-hover: var(--mantine-color-gray-9);
+  --mantine-color-gray-light: var(--mantine-color-gray-1);
+  --mantine-color-gray-light-hover: var(--mantine-color-gray-2);
+  --mantine-color-gray-light-color: var(--mantine-color-gray-8);
+  --mantine-color-gray-outline: var(--mantine-color-gray-6);
+  --mantine-color-gray-outline-hover: var(--mantine-color-gray-0);
+  --mantine-color-grey-filled: var(--mantine-color-gray-8);
+  --mantine-color-grey-filled-hover: var(--mantine-color-gray-9);
+  --mantine-color-grey-light: var(--mantine-color-gray-1);
+  --mantine-color-grey-light-hover: var(--mantine-color-gray-2);
+  --mantine-color-grey-light-color: var(--mantine-color-gray-8);
+  --mantine-color-grey-outline: var(--mantine-color-gray-6);
+  --mantine-color-grey-outline-hover: var(--mantine-color-gray-0);
+  --mantine-color-dark-filled: var(--mantine-color-gray-8);
+  --mantine-color-dark-filled-hover: var(--mantine-color-gray-9);
+  --mantine-color-dark-light: var(--mantine-color-gray-1);
+  --mantine-color-dark-light-hover: var(--mantine-color-gray-2);
+  --mantine-color-dark-light-color: var(--mantine-color-gray-8);
+  --mantine-color-dark-outline: var(--mantine-color-gray-6);
+  --mantine-color-dark-outline-hover: var(--mantine-color-gray-0);
+}

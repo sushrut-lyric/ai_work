@@ -1,4 +1,4 @@
-# Every pull request: lint, types, and the tests on a Postgres 16 service. No model call.
+# Every pull request: lint, types and tests on a Postgres 16 service, and the web build. No model call.
 name: ci
 
 on:
@@ -28,8 +28,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
       - run: uv sync --frozen
       - run: uv run ruff check api
       - run: uv run ruff format --check api
       - run: uv run mypy
       - run: uv run pytest
+      - run: npm ci
+        working-directory: web
+      - run: npm run build
+        working-directory: web

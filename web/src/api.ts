@@ -1,0 +1,48 @@
+// The one file that knows a URL. Every call the page makes to the server is a function here.
+import type { RowsView, Table, UploadResult } from "./types";
+
+export class SignedOut extends Error {}
+
+async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, { credentials: "same-origin", ...init });
+  if (response.status === 401) throw new SignedOut();
+  const text = await response.text();
+  let body: unknown = null;
+  try {
+    body = text ? JSON.parse(text) : null;
+  } catch {
+    throw new Error(`The server sent an answer the page cannot read (status ${response.status}).`);
+  }
+  if (!response.ok) {
+    const message = (body as { error?: { message?: string } } | null)?.error?.message;
+    throw new Error(message ?? `The server refused the request (status ${response.status}).`);
+  }
+  return body as T;
+}
+
+export const api = {
+  /** POST /api/login. Resolves to the reason when the passphrase is refused. */
+  async login(passphrase: string): Promise<string | null> {
+    const response = await fetch("/api/login", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ passphrase }),
+    });
+    if (response.ok) return null;
+    const body = (await response.json()) as { error?: { message?: string } };
+    return body.error?.message ?? "The passphrase was refused.";
+  },
+  /** GET /api/tables */
+  listTables: () => call<Table[]>("/api/tables"),
+  /** POST /api/tables: one result for each file, in the order sent. */
+  uploadTables(files: File[]): Promise<UploadResult[]> {
+    const form = new FormData();
+    files.forEach((file) => form.append("files", file));
+    return call<UploadResult[]>("/api/tables", { method: "POST", body: form });
+  },
+  /** DELETE /api/tables/{id} */
+  deleteTable: (id: string) => call<{ ok: boolean }>(`/api/tables/${id}`, { method: "DELETE" }),
+  /** GET /api/tables/{id}/rows */
+  rows: (id: string) => call<RowsView>(`/api/tables/${id}/rows?limit=100`),
+};

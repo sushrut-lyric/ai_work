@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 from api import db, health, passphrase, settings
 from api.errors import AppError, error_response, handle_app_error
+from api.tables.routes import router as tables_router
 
 WEB_DIST = Path(__file__).parent.parent / "web" / "dist"
 
@@ -24,6 +25,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.add_exception_handler(AppError, handle_app_error)
+app.include_router(tables_router)
 
 
 @app.middleware("http")

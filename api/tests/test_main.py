@@ -25,5 +25,5 @@ def test_the_right_passphrase_opens_the_api() -> None:
     session = TestClient(app)
     login = session.post("/api/login", json={"passphrase": "test-passphrase"})
     assert login.status_code == 200
-    # No /api/tables route exists in M0. A 404 instead of a 401 means the gate let it through.
-    assert session.get("/api/tables").status_code == 404
+    # No such route exists. A 404 instead of a 401 means the gate let it through.
+    assert session.get("/api/nothing-here").status_code == 404
