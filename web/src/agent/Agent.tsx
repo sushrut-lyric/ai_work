@@ -1,16 +1,36 @@
-// The agent panel on the left: what happened to your files, and the ask box. The agent itself arrives in M2.
+// The agent panel on the left: the chat, what the agent is doing, and the ask box.
 import { Button, Textarea, Tooltip } from "@mantine/core";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { plural } from "../base/format";
 import { I } from "../base/icons";
+import type { Busy, ChatItem } from "../types";
+import { Messages, type Said } from "./Messages";
 
-export type Said = { ok: number; bad: number };
+export type { Said };
 
-type Props = { open: boolean; onOpen: (open: boolean) => void; said: Said[]; tables: number; width: number };
+type Props = {
+  open: boolean;
+  onOpen: (open: boolean) => void;
+  said: Said[];
+  chat: ChatItem[];
+  busy: Busy | null;
+  tables: number;
+  width: number;
+  onAsk: (text: string) => Promise<boolean>;
+};
 
-export function Agent({ open, onOpen, said, tables, width }: Props) {
+export function Agent({ open, onOpen, said, chat, busy, tables, width, onAsk }: Props) {
   const [text, setText] = useState("");
+  const end = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [chat.length, busy?.status, open]);
+  const off = !tables || busy !== null;
+  const send = async () => {
+    const words = text.trim();
+    if (!words || off) return;
+    if (await onAsk(words)) setText("");
+  };
   if (!open) {
     return (
       <aside className="arail">
@@ -22,6 +42,8 @@ export function Agent({ open, onOpen, said, tables, width }: Props) {
       </aside>
     );
   }
+  const empty = !said.length && !chat.length;
+  const placeholder = !tables ? "Upload a table first" : busy ? "Working" : "Say what you need. Naming the columns you want helps";
   return (
     <aside id="agent" className="apanel" style={{ width }}>
       <div className="ap-h">
@@ -36,21 +58,13 @@ export function Agent({ open, onOpen, said, tables, width }: Props) {
       </div>
       <div className="ap-body">
         <div className="chat">
-          {!said.length && (
+          {empty && (
             <div className="k-meta" style={{ lineHeight: 1.5 }}>
-              Upload your tables, then say what you need. I write the steps and the checks, and run them.
-              You read them.
+              Upload your tables, then say what you need. I write the steps and run them. You read them.
             </div>
           )}
-          {said.map((m, i) => (
-            <div key={i} className="msg">
-              <div className="who">Agent</div>
-              <div>
-                {plural(m.ok, "table")} loaded
-                {m.bad ? `. ${plural(m.bad, "file")} could not be read: the reason is on the page.` : "."}
-              </div>
-            </div>
-          ))}
+          <Messages said={said} chat={chat} busy={busy} />
+          <span ref={end} />
         </div>
       </div>
       <div id="composer" className="composer">
@@ -59,15 +73,17 @@ export function Agent({ open, onOpen, said, tables, width }: Props) {
           autosize
           minRows={3}
           maxRows={8}
-          disabled={!tables}
+          disabled={off}
           value={text}
           onChange={(e) => setText(e.currentTarget.value)}
-          placeholder={tables ? "Say what you need. Naming the columns you want helps" : "Upload a table first"}
+          placeholder={placeholder}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send();
+          }}
         />
         <div className="cmp-foot">
-          {tables > 0 && <span className="k-meta">The agent arrives in the next milestone.</span>}
-          <Button id="send" size="compact-xs" variant="filled" color="dark" ml="auto" disabled>
-            Send
+          <Button id="send" size="compact-xs" variant="filled" color="dark" ml="auto" disabled={off || !text.trim()} onClick={() => void send()}>
+            {busy ? "Working" : "Send"}
           </Button>
         </div>
       </div>

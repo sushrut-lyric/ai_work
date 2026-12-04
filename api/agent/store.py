@@ -1,0 +1,97 @@
+# Every SQL statement on app.asks.
+from typing import Any
+
+import psycopg
+from psycopg.types.json import Jsonb
+
+from api.errors import AppError
+
+INTERRUPTED = {"changed": False, "reason": "The service restarted while this was building."}
+
+
+def create(
+    conn: psycopg.Connection[Any],
+    note_id: str,
+    text: str,
+    attached: list[Any],
+    model: str,
+    skill_version: str,
+) -> int:
+    try:
+        with conn.transaction():
+            row = conn.execute(
+                "insert into app.asks (note_id, text, attached, model, skill_version) "
+                "values (%s, %s, %s, %s, %s) returning id",
+                (note_id, text, Jsonb(attached), model, skill_version),
+            ).fetchone()
+    except psycopg.errors.UniqueViolation:
+        raise AppError(
+            "busy", "The agent is still working on your last ask. Wait for it."
+        ) from None
+    assert row is not None
+    return int(row[0])
+
+
+def get(conn: psycopg.Connection[Any], ask_id: int) -> dict[str, Any]:
+    row = conn.execute(
+        "select id, note_id, text, attached, status, events from app.asks where id = %s", (ask_id,)
+    ).fetchone()
+    assert row is not None
+    return dict(zip(("id", "note_id", "text", "attached", "status", "events"), row, strict=True))
+
+
+def running(conn: psycopg.Connection[Any], note_id: str) -> dict[str, Any] | None:
+    row = conn.execute(
+        "select id, text, events from app.asks where note_id = %s and status = 'running'",
+        (note_id,),
+    ).fetchone()
+    return dict(zip(("id", "text", "events"), row, strict=True)) if row else None
+
+
+def add_event(conn: psycopg.Connection[Any], ask_id: int, event: dict[str, Any]) -> None:
+    conn.execute(
+        "update app.asks set events = events || %s where id = %s", (Jsonb([event]), ask_id)
+    )
+
+
+def finish(
+    conn: psycopg.Connection[Any],
+    ask_id: int,
+    status: str,
+    reply: str,
+    result: dict[str, Any],
+    tokens: tuple[int, int],
+) -> None:
+    conn.execute(
+        "update app.asks set status = %s, reply = %s, result = %s, tokens_in = %s, "
+        "tokens_out = %s, finished_at = now() where id = %s",
+        (status, reply, Jsonb(result), tokens[0], tokens[1], ask_id),
+    )
+
+
+def finished(conn: psycopg.Connection[Any], note_id: str, limit: int) -> list[dict[str, Any]]:
+    """The last asks that finished, oldest first."""
+    rows = conn.execute(
+        "select text, reply, result from (select id, text, reply, result from app.asks "
+        "where note_id = %s and status <> 'running' order by id desc limit %s) q order by id",
+        (note_id, limit),
+    ).fetchall()
+    return [dict(zip(("text", "reply", "result"), r, strict=True)) for r in rows]
+
+
+def chat(conn: psycopg.Connection[Any], note_id: str) -> list[dict[str, Any]]:
+    rows = conn.execute(
+        "select id, text, status, reply, result from app.asks where note_id = %s order by id",
+        (note_id,),
+    ).fetchall()
+    keys = ("id", "text", "status", "reply", "result")
+    return [dict(zip(keys, r, strict=True)) for r in rows]
+
+
+def fail_running(conn: psycopg.Connection[Any]) -> None:
+    """At startup: an ask still running did not finish."""
+    conn.execute(
+        "update app.asks set status = 'failed', result = %s, finished_at = now() "
+        "where status = 'running'",
+        (Jsonb(INTERRUPTED),),
+    )

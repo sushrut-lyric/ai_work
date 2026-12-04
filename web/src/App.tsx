@@ -1,4 +1,4 @@
-// The page: header, agent, the note's page with its table cards, details, and the table under it.
+// The page: header, agent, the note's page with its cards, details, and the table under it.
 import { useState } from "react";
 
 import { Agent, type Said } from "./agent/Agent";
@@ -18,7 +18,7 @@ const AGENT_WIDTH = 340;
 
 export function App() {
   const server = useServer();
-  const { tables } = server;
+  const { tables, state: note } = server;
   const [sel, setSel] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(true);
   const [folded, setFolded] = useState(false);
@@ -45,7 +45,11 @@ export function App() {
       setTold(`Deleted ${table.name}. Upload the file again to bring it back.`);
     }
   };
-  const state = tables.length ? `${plural(tables.length, "table")}, nothing built` : "New note";
+  const state = note?.note
+    ? `Version ${note.version}${note.note.status === "building" ? ", building" : ""}`
+    : tables.length
+      ? `${plural(tables.length, "table")}, nothing built`
+      : "New note";
   const nameOf = (t: Table) => (names === "desc" ? t.name : t.table);
 
   return (
@@ -53,7 +57,7 @@ export function App() {
       <LyricHeader title="Studio" />
       <LyricSecondaryHeader
         workflowName="AI-first transform"
-        pageName="[NCT] Untitled transform"
+        pageName={`[NCT] ${note?.note?.title ?? "Untitled transform"}`}
         rightSection={
           <span id="state" className="k-meta">
             {state}
@@ -61,13 +65,23 @@ export function App() {
         }
       />
       <div className="app-body">
-        <Agent open={agentOpen} onOpen={setAgentOpen} said={said} tables={tables.length} width={AGENT_WIDTH} />
+        <Agent
+          open={agentOpen}
+          onOpen={setAgentOpen}
+          said={said}
+          chat={note?.chat ?? []}
+          busy={note?.busy ?? null}
+          tables={tables.length}
+          width={AGENT_WIDTH}
+          onAsk={server.ask}
+        />
         <div className="center">
           <div className="center-main">
             <div className="center-scroll" onClick={() => setSel(null)}>
               <div className="page4" onClick={(e) => e.stopPropagation()}>
-                <Title tables={tables.length} names={names} onNames={setNames} />
+                <Title tables={tables.length} note={note?.note ?? null} version={note?.version ?? null} names={names} onNames={setNames} />
                 <Page
+                  note={note?.note ?? null}
                   tables={tables}
                   rejected={server.rejected}
                   loading={server.loading}

@@ -1,0 +1,79 @@
+# The view rules, with no database: the sample note against the view recorded by evals/record.py.
+from typing import Any
+
+from api.notes.schema import Note
+from api.notes.view import build_view
+from api.tables.schema import Table
+from api.tests.reference import recorded, reference_note
+
+
+def run_from(view: dict[str, Any], tables: list[Table]) -> dict[str, Any]:
+    """The run rows the runner writes, rebuilt from a recorded view."""
+    table_of = {t.id: t.table for t in tables} | {s["id"]: s["table"] for s in view["steps"]}
+    steps = {
+        s["id"]: s["run"] | {"reads": [table_of[r] for r in s["reads"]]} for s in view["steps"]
+    }
+    checks = {
+        c["id"]: c["run"] | {"reads": [table_of[r] for r in c["reads"]]} for c in view["checks"]
+    }
+    return {"steps": steps, "checks": checks}
+
+
+def sample() -> tuple[Note, list[Table], dict[str, Any]]:
+    data = recorded()
+    tables = [Table.model_validate(t) for t in data["tables"]]
+    return Note.model_validate(reference_note()), tables, data["views"]["v1"]
+
+
+def test_the_view_matches_the_recorded_one() -> None:
+    note, tables, expected = sample()
+    got = build_view(note, run_from(expected, tables), tables)
+    for key in ("title", "status", "steps", "outputs", "checks", "groups", "edges", "inputs"):
+        assert got[key] == expected[key], key
+    assert got["assumptions"] == expected["assumptions"]
+
+
+def test_a_filter_says_how_many_rows_it_removed() -> None:
+    note, tables, expected = sample()
+    got = build_view(note, run_from(expected, tables), tables)
+    step = next(s for s in got["steps"] if s["id"] == "s2")
+    assert step["removed"] == 1184 - step["run"]["rows"] > 0
+
+
+def test_a_column_first_seen_is_where_it_appears() -> None:
+    note, tables, expected = sample()
+    got = build_view(note, run_from(expected, tables), tables)
+    seen = {c["name"]: c["first_seen"] for c in got["outputs"][0]["columns"]}
+    assert seen["asset"] == "s3"
+    assert seen["carrier"] == "t_ocean_freight_rates"
+    assert seen["cost_usd"] == "s5"
+
+
+def test_a_missing_asked_column_is_listed() -> None:
+    note, tables, expected = sample()
+    note.outputs[0].asked_columns.append("weight")
+    got = build_view(note, run_from(expected, tables), tables)
+    assert got["outputs"][0]["missing"] == ["weight"]
+
+
+def test_a_table_no_step_reads_is_not_used() -> None:
+    note, tables, expected = sample()
+    extra = tables[0].model_copy(update={"id": "t_extra", "table": "extra"})
+    got = build_view(note, run_from(expected, tables), [*tables, extra])
+    assert [i["used"] for i in got["inputs"]] == [True, True, True, False]
+
+
+def test_a_step_that_has_not_run_is_planned() -> None:
+    note, tables, _ = sample()
+    got = build_view(note, {}, tables)
+    assert {s["run"]["state"] for s in got["steps"]} == {"planned"}
+    assert got["outputs"][0]["missing"] == []
+    assert got["edges"][-1] == {"from": note.checks[-1].on, "to": note.checks[-1].id}
+
+
+def test_a_step_no_output_needs_goes_in_the_loose_group() -> None:
+    note, tables, expected = sample()
+    note.outputs[0].step = "s3"
+    got = build_view(note, run_from(expected, tables), tables)
+    assert got["groups"][-1]["id"] == "g0"
+    assert got["groups"][-1]["steps"] == ["s1", "s4", "s5"]

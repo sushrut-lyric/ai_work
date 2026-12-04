@@ -9,7 +9,11 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from api import db, health, passphrase, settings
+from api.agent import store as asks
+from api.agent.routes import router as notes_router
 from api.errors import AppError, error_response, handle_app_error
+from api.notes import store as notes
+from api.runs import schemas
 from api.tables.routes import router as tables_router
 
 WEB_DIST = Path(__file__).parent.parent / "web" / "dist"
@@ -19,13 +23,23 @@ WEB_DIST = Path(__file__).parent.parent / "web" / "dist"
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     db.open_pool()
     db.migrate()
+    _recover()
     yield
     db.close_pool()
+
+
+def _recover() -> None:
+    """Startup: the note exists, and anything that was running when the service stopped is over."""
+    with db.connection() as conn:
+        notes.ensure(conn, settings.NOTE_ID)
+        asks.fail_running(conn)
+    schemas.recover()
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.add_exception_handler(AppError, handle_app_error)
 app.include_router(tables_router)
+app.include_router(notes_router)
 
 
 @app.middleware("http")

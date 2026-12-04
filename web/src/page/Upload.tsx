@@ -1,6 +1,5 @@
 // Before there is a note: the tables on the left, and the empty columns the agent will fill.
 import { Button, Tooltip } from "@mantine/core";
-import { useRef } from "react";
 
 import { I } from "../base/icons";
 import type { Rejection, Table } from "../types";
@@ -15,26 +14,13 @@ type Props = {
   selected: string | null;
   showChecks: boolean;
   onOpen: (id: string) => void;
-  onFiles: (files: File[]) => void;
+  onChoose: () => void;
 };
 
-export function Upload({ tables, rejected, loading, loaded, names, selected, showChecks, onOpen, onFiles }: Props) {
-  const input = useRef<HTMLInputElement>(null);
-  const choose = () => input.current?.click();
+export function Upload({ tables, rejected, loading, loaded, names, selected, showChecks, onOpen, onChoose }: Props) {
   const first = !tables.length && !loading && loaded;
   return (
     <div className="g-grid up-grid">
-      <input
-        ref={input}
-        type="file"
-        multiple
-        accept=".csv,.xlsx,.xls"
-        hidden
-        onChange={(e) => {
-          onFiles(Array.from(e.currentTarget.files ?? []));
-          e.currentTarget.value = "";
-        }}
-      />
       <div className="g-imp" style={{ gridColumn: 1 }}>
         {tables.map((t) => (
           <Card key={t.id} table={t} names={names} selected={selected === t.id} onOpen={onOpen} />
@@ -51,7 +37,7 @@ export function Upload({ tables, rejected, loading, loaded, names, selected, sho
           </div>
         ))}
         {first ? (
-          <div id="upload" className="drop" onClick={choose}>
+          <div id="upload" className="drop" onClick={onChoose}>
             <span className="k-ic">
               <I n="upload" s={18} />
             </span>
@@ -74,7 +60,7 @@ export function Upload({ tables, rejected, loading, loaded, names, selected, sho
                 disabled={loading}
                 onClick={(e) => {
                   e.stopPropagation();
-                  choose();
+                  onChoose();
                 }}
               >
                 <I n="plus" s={12} />

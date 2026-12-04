@@ -1,25 +1,48 @@
 // The title of the note and what is in it. Before a note exists it counts the tables.
 import { SegmentedControl, Tooltip } from "@mantine/core";
 
-import { fmt } from "../base/format";
+import { fmt, plural } from "../base/format";
+import type { NoteView } from "../types";
 import type { Names } from "./Card";
 
-type Props = { tables: number; names: Names; onNames: (names: Names) => void };
+type Props = {
+  tables: number;
+  note: NoteView | null;
+  version: number | null;
+  names: Names;
+  onNames: (names: Names) => void;
+};
 
-export function Title({ tables, names, onNames }: Props) {
+function Facts({ tables, note, version }: Pick<Props, "tables" | "note" | "version">) {
+  if (note) {
+    const read = note.inputs.filter((t) => t.used).length;
+    const lead = note.status === "building" ? "Building. " : "";
+    return (
+      <>
+        {lead}
+        <b>{fmt(note.steps.length)}</b> {note.steps.length === 1 ? "step" : "steps"},{" "}
+        {plural(note.outputs.length, "output")}, from {plural(read, "table")}.
+        {version ? ` Version ${version}.` : ""}
+      </>
+    );
+  }
+  if (tables) {
+    return (
+      <>
+        <b>{fmt(tables)}</b> {tables === 1 ? "table" : "tables"}. Nothing is built yet.
+      </>
+    );
+  }
+  return <>A new note. Nothing here yet.</>;
+}
+
+export function Title({ tables, note, version, names, onNames }: Props) {
   return (
     <section id="title" className="k-title">
       <div style={{ minWidth: 0 }}>
-        <h1>Untitled transform</h1>
+        <h1>{note ? note.title : "Untitled transform"}</h1>
         <div className="k-facts">
-          {tables ? (
-            <>
-              <b>{fmt(tables)}</b> {tables === 1 ? "table" : "tables"}.
-              Nothing is built yet.
-            </>
-          ) : (
-            "A new note. Nothing here yet."
-          )}
+          <Facts tables={tables} note={note} version={version} />
         </div>
       </div>
       <div className="k-title-r">

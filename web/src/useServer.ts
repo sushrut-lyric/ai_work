@@ -2,7 +2,9 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { SignedOut, api } from "./api";
-import type { Rejection, Table } from "./types";
+import type { NoteState, Rejection, Table } from "./types";
+
+const POLL_MS = 1000; // while the agent works, the state is read this often
 
 export type Uploaded = { ok: number; bad: number };
 
@@ -13,6 +15,7 @@ export function useServer() {
   const [rejected, setRejected] = useState<Rejection[]>([]);
   const [signedOut, setSignedOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [state, setState] = useState<NoteState | null>(null);
 
   const guard = useCallback(async <T,>(work: () => Promise<T>): Promise<T | undefined> => {
     try {
@@ -30,9 +33,32 @@ export function useServer() {
     setLoaded(true);
   }, [guard]);
 
+  const refreshNote = useCallback(async () => {
+    const found = await guard(api.getNote);
+    if (found) setState(found);
+  }, [guard]);
+
   useEffect(() => {
     void refresh();
-  }, [refresh]);
+    void refreshNote();
+  }, [refresh, refreshNote]);
+
+  // One read at a time: the next one is asked for POLL_MS after the last answered, never on top of it.
+  const working = state?.busy != null;
+  useEffect(() => {
+    if (!working) return;
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = async () => {
+      await refreshNote();
+      if (alive) timer = setTimeout(() => void tick(), POLL_MS);
+    };
+    timer = setTimeout(() => void tick(), POLL_MS);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [working, refreshNote]);
 
   const upload = useCallback(
     async (files: File[]): Promise<Uploaded | undefined> => {
@@ -42,23 +68,32 @@ export function useServer() {
         setRejected(
           results.flatMap((r) => (r.ok ? [] : [{ file: r.file ?? "", reason: r.reason ?? "" }])),
         );
-        await refresh();
+        await Promise.all([refresh(), refreshNote()]);
       }
       setLoading(false);
       if (!results) return undefined;
       const ok = results.filter((r) => r.ok).length;
       return { ok, bad: results.length - ok };
     },
-    [guard, refresh],
+    [guard, refresh, refreshNote],
   );
 
   const remove = useCallback(
     async (id: string): Promise<boolean> => {
       const done = await guard(() => api.deleteTable(id));
-      if (done) await refresh();
+      if (done) await Promise.all([refresh(), refreshNote()]);
       return Boolean(done);
     },
-    [guard, refresh],
+    [guard, refresh, refreshNote],
+  );
+
+  const ask = useCallback(
+    async (text: string): Promise<boolean> => {
+      const started = await guard(() => api.ask(text));
+      await refreshNote();
+      return Boolean(started);
+    },
+    [guard, refreshNote],
   );
 
   return {
@@ -69,8 +104,10 @@ export function useServer() {
     signedOut,
     error,
     clearError: () => setError(null),
+    state,
     refresh,
     upload,
     remove,
+    ask,
   };
 }

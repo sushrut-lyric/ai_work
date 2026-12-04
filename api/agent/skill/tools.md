@@ -1,0 +1,11 @@
+## list_tables
+The uploaded tables: for each, its name, its row count and its columns with their types. Takes nothing. Changes nothing.
+
+## describe_table
+One table in detail: for each column the number of empty cells, the number of distinct values, the smallest and largest value and the most common values, and a few sample rows. Takes the name of the table. Changes nothing.
+
+## run_query
+Runs one read-only SELECT and gives back up to 50 rows and the total number of rows, or the database's error. It reads the uploaded tables and, once a note is built, the steps of the current version, by name. Use it to look at values before writing a step. Changes nothing.
+
+## save_note
+Saves the whole note: validates it, makes a new version, runs every step in Postgres, and answers with the problems, or the state and the rows of each step. If it is not ok, nothing is kept and you fix the note and call it again. Call it once per attempt, with the complete note.
