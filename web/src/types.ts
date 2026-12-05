@@ -53,6 +53,17 @@ export type OutputView = {
   run: { rows: number | null };
 };
 
+export type CheckState = "planned" | "running" | "passed" | "failed" | "error";
+
+export type CheckView = {
+  id: string;
+  on: string; // id of the step or output it guards
+  title: string;
+  sql: string;
+  reads: string[];
+  run: { state: CheckState; rows: number | null; ms: number | null; hash: string | null };
+};
+
 export type InputView = Table & { used: boolean };
 
 export type GroupView = {
@@ -72,6 +83,7 @@ export type NoteView = {
   inputs: InputView[];
   steps: StepView[];
   outputs: OutputView[];
+  checks: CheckView[];
   groups: GroupView[];
   edges: Edge[];
   assumptions: { text: string; step: string }[];
@@ -90,6 +102,11 @@ export type Result =
       steps: { id: string; state: string; rows: number | null }[];
       outputs: number;
       checks_failed: string[];
+      checks?: { // absent in a block written before M4
+        n: number;
+        failed: { id: string; title: string; rows: number }[];
+        errored: { id: string; title: string; error: string }[];
+      };
       assumptions: { text: string; step: string }[];
       diff: Changed | null; // null on a first build
       reran: number; // steps that ran again though the change did not touch them

@@ -22,6 +22,7 @@ type Got = { key: string; rows: RowsView | null };
 
 function ready(el: El): boolean {
   if (el.kind === "input") return true;
+  if (el.kind === "check") return el.x.run.state === "passed" || el.x.run.state === "failed";
   const state = (el.kind === "step" ? el.x : el.step).run.state;
   return state === "ran" || state === "reused";
 }
@@ -43,12 +44,15 @@ export function TableBelow({ el, name, stamp, folded, onFold }: Props) {
     };
   }, [key, can, el.id, el.kind]);
   if (!can) {
-    const running = (el.kind === "step" ? el.x : el.kind === "output" ? el.step : null)?.run.state === "running";
+    const running = (el.kind === "step" ? el.x : el.kind === "output" ? el.step : el.kind === "check" ? el.x : null)?.run.state === "running";
+    const broke = el.kind === "check" && el.x.run.state === "error";
     return (
       <div id="bottom" className="preview short">
         <div className="pv-h" style={{ gap: 16 }}>
           <b>{name}</b>
-          <span className="k-meta">{running ? "Running." : "Planned. No rows until it has run."}</span>
+          <span className="k-meta">
+            {broke ? "This check could not run, so no rows are shown. Its query is in Details." : running ? "Running." : "Planned. No rows until it has run."}
+          </span>
         </div>
       </div>
     );
@@ -58,10 +62,12 @@ export function TableBelow({ el, name, stamp, folded, onFold }: Props) {
     <div id="bottom" className={"preview" + (folded ? " min short" : "")} style={folded ? undefined : { height: 236 }}>
       <div className="pv-h" style={{ gap: 16 }} onClick={() => folded && onFold(false)}>
         <b>{name}</b>
+        {el.kind === "check" && <span className="k-meta">Rows that break it</span>}
         {data?.rows && (
           <span className="k-meta num">
-            {plural(data.rows.total, "row")} · {plural(data.rows.columns.length, "column")} · showing the first{" "}
-            {fmt(Math.min(SHOWN, data.rows.total))}
+            {el.kind === "check" && data.rows.total === 0
+              ? "No rows. The check passed."
+              : `${plural(data.rows.total, "row")} · ${plural(data.rows.columns.length, "column")} · showing the first ${fmt(Math.min(SHOWN, data.rows.total))}`}
           </span>
         )}
         <Tooltip label={folded ? "Open the table" : "Fold the table"} withArrow openDelay={300}>
@@ -87,6 +93,10 @@ export function TableBelow({ el, name, stamp, folded, onFold }: Props) {
           ) : !data.rows ? (
             <div className="k-meta" style={{ padding: "8px 0" }}>
               The rows could not be read. Click the card again to retry.
+            </div>
+          ) : el.kind === "check" && data.rows.total === 0 ? (
+            <div className="k-meta" style={{ padding: "8px 0" }}>
+              No row breaks this check.
             </div>
           ) : (
             <table className="pv">

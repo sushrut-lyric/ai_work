@@ -1,6 +1,6 @@
 // The agent panel on the left: the chat, what the agent is doing, and the ask box.
 import { Button, Textarea, Tooltip } from "@mantine/core";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 import { I } from "../base/icons";
 import type { Busy, ChatItem } from "../types";
@@ -18,13 +18,14 @@ type Props = {
   width: number;
   version: number | null;
   canUndo: boolean;
+  text: string;
+  onText: (text: string) => void;
   onAsk: (text: string) => Promise<boolean>;
   onSee: (id: string) => void;
   onUndo: () => void;
 };
 
-export function Agent({ open, onOpen, said, chat, busy, tables, width, version, canUndo, onAsk, onSee, onUndo }: Props) {
-  const [text, setText] = useState("");
+export function Agent({ open, onOpen, said, chat, busy, tables, width, version, canUndo, text, onText, onAsk, onSee, onUndo }: Props) {
   const end = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
@@ -33,7 +34,7 @@ export function Agent({ open, onOpen, said, chat, busy, tables, width, version, 
   const send = async () => {
     const words = text.trim();
     if (!words || off) return;
-    if (await onAsk(words)) setText("");
+    if (await onAsk(words)) onText("");
   };
   if (!open) {
     return (
@@ -85,7 +86,7 @@ export function Agent({ open, onOpen, said, chat, busy, tables, width, version, 
           maxRows={8}
           disabled={off}
           value={text}
-          onChange={(e) => setText(e.currentTarget.value)}
+          onChange={(e) => onText(e.currentTarget.value)}
           placeholder={placeholder}
           onKeyDown={(e) => {
             if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send();
