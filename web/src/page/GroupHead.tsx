@@ -6,7 +6,7 @@ import { At, MarkCounts } from "../base/marks";
 import type { CheckView, GroupView, NoteView } from "../types";
 import { checkTally } from "./CheckCard";
 import { find, label } from "./elements";
-import type { Look } from "./look";
+import { LOOSE, type Look } from "./look";
 import { TAGS } from "./tags";
 
 type Props = {
@@ -48,7 +48,7 @@ export function Head({ note, group, look, shut, onToggle }: Pick<Props, "note" |
         <Editable
           id={"name-" + group.id}
           value={group.name}
-          can={look.edit !== null}
+          can={look.edit !== null && group.id !== LOOSE}
           hint="Click to rename the group. A name changes no result"
           onSave={(name) => look.edit?.rename(group.id, name, group.name)}
         />

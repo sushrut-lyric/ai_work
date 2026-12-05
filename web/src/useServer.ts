@@ -167,7 +167,14 @@ export function useServer() {
     deleteNote,
     rename: (id: string, name: string) => change(() => api.rename(id, name)),
     removeCheck: (id: string) => change(() => api.removeCheck(id)),
-    buildPlan: () => change(api.buildPlan),
+    buildPlan: async () => {
+      const timer = setInterval(() => void refreshNote(), POLL_MS); // the steps show as they run
+      try {
+        return await change(api.buildPlan);
+      } finally {
+        clearInterval(timer);
+      }
+    },
     discardPlan: () => change(api.discardPlan),
     loaded,
     loading,

@@ -4,7 +4,7 @@ import type { Attached, GroupView, NoteView } from "../types";
 import { Card } from "./Card";
 import { CheckCard } from "./CheckCard";
 import { checksAt, Folded, Head } from "./GroupHead";
-import type { Look } from "./look";
+import { LOOSE, type Look } from "./look";
 import { OutputCard, StepCard } from "./StepCard";
 
 type Props = {
@@ -25,7 +25,7 @@ export function Group({ note, group, look, shut, onToggle, showChecks }: Props) 
   const inputs = note.inputs.filter((t) => group.inputs.includes(t.id));
   const refs = group.refs.flatMap((id) => note.steps.filter((s) => s.id === id));
   const groupOf = (id: string) => note.groups.find((g) => g.steps.includes(id))?.name ?? "";
-  const edit = look.edit;
+  const edit = group.id === LOOSE ? null : look.edit; // the steps no output needs have no group to add to
   const atGroup: Attached = { key: group.id, type: "group", id: group.id, label: `Group: ${group.name}` };
   return (
     <div id={"g-" + group.id} className="g-block open">

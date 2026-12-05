@@ -33,6 +33,7 @@ export function useEdit({ server, note, canEdit, names, prefill, onGone }: Props
   const rename = async (id: string, name: string, was: string) => {
     const done = await server.rename(id, name);
     if (done) say(`Renamed to "${name}"`, () => void server.rename(id, was));
+    return Boolean(done);
   };
   const removeCheck = async (id: string, title: string) => {
     onGone();
@@ -71,7 +72,7 @@ export function useEdit({ server, note, canEdit, names, prefill, onGone }: Props
   };
 
   const edit: EditLook | null = canEdit
-    ? { prefill, menuFor, rename: (id, name, was) => void rename(id, name, was), menu, setMenu }
+    ? { prefill, menuFor, rename, menu, setMenu }
     : null;
   const decide = async (accept: boolean) => {
     const version = await (accept ? server.accept() : server.reject());

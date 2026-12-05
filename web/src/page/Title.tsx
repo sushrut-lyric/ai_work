@@ -17,7 +17,7 @@ type Props = {
   onNames: (names: Names) => void;
   allOpen: boolean;
   onExpandAll: () => void;
-  onRename: ((name: string) => void) | null; // null while a name cannot be changed
+  onRename: ((name: string) => Promise<boolean>) | null; // null while a name cannot be changed
   notesMenu: ReactNode;
 };
 

@@ -4,15 +4,20 @@ import { useState } from "react";
 
 import { I } from "./icons";
 
-type Props = { value: string; can: boolean; onSave: (name: string) => void; id?: string; cls?: string; hint?: string };
+type Props = { value: string; can: boolean; onSave: (name: string) => Promise<unknown> | undefined; id?: string; cls?: string; hint?: string };
 
 export function Editable({ value, can, onSave, id, cls, hint }: Props) {
   const [typed, setTyped] = useState<string | null>(null);
-  if (!can) return <>{value}</>;
+  const [sent, setSent] = useState<string | null>(null); // shown until the save and the read after it answer
+  const shown = sent ?? value;
+  if (!can) return <>{shown}</>;
   const done = (save: boolean) => {
     const name = (typed ?? value).trim();
     setTyped(null);
-    if (save && name && name !== value) onSave(name);
+    if (save && name && name !== value) {
+      setSent(name);
+      void onSave(name)?.finally(() => setSent(null)); // by then the read has the name, or the old one if refused
+    }
   };
   if (typed !== null)
     return (
@@ -41,7 +46,7 @@ export function Editable({ value, can, onSave, id, cls, hint }: Props) {
           setTyped(value);
         }}
       >
-        {value}
+        {shown}
         <span className="pen">
           <I n="edit" s={11} />
         </span>

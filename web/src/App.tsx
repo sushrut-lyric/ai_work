@@ -169,7 +169,7 @@ export function App() {
                           onNames={view.setNames}
                           allOpen={allOpen}
                           onExpandAll={() => view.setShut(allOpen && note ? note.groups.map((g) => g.id) : [])}
-                          onRename={ed.edit ? (name) => ed.edit?.rename("note", name, note?.title ?? "") : null}
+                          onRename={ed.edit ? (name) => ed.edit!.rename("note", name, note?.title ?? "") : null}
                           notesMenu={notesMenu}
                         />
                         <Page

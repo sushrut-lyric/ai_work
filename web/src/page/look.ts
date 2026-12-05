@@ -6,6 +6,9 @@ import type { Path } from "./path";
 /** @ on cards: what is attached now, how to attach or take out one, and the item for a card. */
 export type AtLook = { keys: string[]; toggle: (item: Attached) => void; refOf: (id: string) => Attached };
 
+/** The group of steps no output needs (api/notes/view.py). It has no name to change and no slots. */
+export const LOOSE = "g0";
+
 /** One item of a card's menu. An item marked agent pre-fills an ask; the rest happen at once. */
 export type MenuItem = { t: string; do: () => void; off?: string | null; agent?: boolean } | "-";
 
@@ -13,7 +16,7 @@ export type MenuItem = { t: string; do: () => void; off?: string | null; agent?:
 export type EditLook = {
   prefill: (text: string, at: Attached[]) => void;
   menuFor: (id: string) => MenuItem[];
-  rename: (id: string, name: string, was: string) => void;
+  rename: (id: string, name: string, was: string) => Promise<boolean>;
   menu: string | null; // the menu open now
   setMenu: (id: string | null) => void;
 };
