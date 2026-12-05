@@ -3,7 +3,7 @@ import { Tooltip } from "@mantine/core";
 
 import { fmt, plural } from "../base/format";
 import { I } from "../base/icons";
-import { find, groupOf, label, otherName, type El, type Names } from "../page/elements";
+import { find, groupOf, label, otherName, stateOf, type El, type Names } from "../page/elements";
 import { TAGS } from "../page/tags";
 import type { NoteView, Table } from "../types";
 import { checkFact } from "../page/CheckCard";
@@ -38,8 +38,7 @@ function Facts({ el }: { el: El }) {
 }
 
 export function Details({ el, note, names, view, onClose, onDelete }: Props) {
-  const state =
-    el.kind === "input" ? "ran" : el.kind === "check" ? el.x.run.state : el.kind === "step" ? el.x.run.state : el.step.run.state;
+  const state = stateOf(el);
   const waiting = state === "planned" || state === "running";
   const group = note ? groupOf(note, el) : null;
   const tag = el.kind === "step" ? TAGS[el.x.tag] : el.kind === "output" ? "Output" : el.kind === "check" ? "Check" : "Input";

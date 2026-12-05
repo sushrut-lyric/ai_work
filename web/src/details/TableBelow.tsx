@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { fmt, plural } from "../base/format";
 import { I } from "../base/icons";
-import type { El } from "../page/elements";
+import { stateOf, type El } from "../page/elements";
 import type { RowsView } from "../types";
 
 const SHOWN = 100;
@@ -21,10 +21,8 @@ type Props = {
 type Got = { key: string; rows: RowsView | null };
 
 function ready(el: El): boolean {
-  if (el.kind === "input") return true;
-  if (el.kind === "check") return el.x.run.state === "passed" || el.x.run.state === "failed";
-  const state = (el.kind === "step" ? el.x : el.step).run.state;
-  return state === "ran" || state === "reused";
+  const state = stateOf(el);
+  return el.kind === "check" ? state === "passed" || state === "failed" : state === "ran" || state === "reused";
 }
 
 export function TableBelow({ el, name, stamp, folded, onFold }: Props) {
@@ -44,8 +42,8 @@ export function TableBelow({ el, name, stamp, folded, onFold }: Props) {
     };
   }, [key, can, el.id, el.kind]);
   if (!can) {
-    const running = (el.kind === "step" ? el.x : el.kind === "output" ? el.step : el.kind === "check" ? el.x : null)?.run.state === "running";
-    const broke = el.kind === "check" && el.x.run.state === "error";
+    const running = stateOf(el) === "running";
+    const broke = el.kind === "check" && stateOf(el) === "error";
     return (
       <div id="bottom" className="preview short">
         <div className="pv-h" style={{ gap: 16 }}>

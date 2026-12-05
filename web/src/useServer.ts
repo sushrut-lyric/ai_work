@@ -6,7 +6,7 @@ import type { NoteState, Rejection, Table } from "./types";
 
 const POLL_MS = 1000; // while the agent works, the state is read this often
 
-export type Uploaded = { ok: number; bad: number };
+type Uploaded = { ok: number; bad: number };
 
 export function useServer() {
   const [tables, setTables] = useState<Table[]>([]);
