@@ -1,5 +1,5 @@
 // The shapes the API sends. Keep in step with api/tables/schema.py.
-export type Column = { name: string; label: string; type: string };
+type Column = { name: string; label: string; type: string };
 
 export type Table = {
   id: string;
@@ -28,8 +28,8 @@ export type Rejection = { file: string; reason: string };
 
 // The note and the chat. Keep in step with api/notes/view.py, api/notes/schema.py and api/agent/.
 export type Tag = "clean" | "filter" | "join" | "union" | "aggregate" | "calculate";
-export type StepState = "planned" | "running" | "ran" | "reused" | "failed";
-export type Part = { line: string | null; sql: string };
+type StepState = "planned" | "running" | "ran" | "reused" | "failed";
+type Part = { line: string | null; sql: string };
 
 export type StepView = {
   id: string;
@@ -53,7 +53,7 @@ export type OutputView = {
   run: { rows: number | null };
 };
 
-export type CheckState = "planned" | "running" | "passed" | "failed" | "error";
+type CheckState = "planned" | "running" | "passed" | "failed" | "error";
 
 export type CheckView = {
   id: string;

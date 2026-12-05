@@ -46,3 +46,9 @@ export function groupOf(note: NoteView, el: El): GroupView | null {
   const step = el.kind === "step" ? el.id : el.x.step;
   return note.groups.find((g) => g.steps.includes(step)) ?? null;
 }
+
+/** Where a card stands in the run. An input is there already, an output stands where its step does. */
+export function stateOf(el: El): StepView["run"]["state"] | CheckView["run"]["state"] {
+  if (el.kind === "input") return "ran";
+  return el.kind === "output" ? el.step.run.state : el.x.run.state;
+}

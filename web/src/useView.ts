@@ -5,7 +5,7 @@ import type { Names } from "./page/elements";
 
 const NAMES_KEY = "poc-names"; // Show is kept in the browser
 
-export type Mode = "flow" | "code";
+type Mode = "flow" | "code";
 
 function savedNames(): Names {
   try {
