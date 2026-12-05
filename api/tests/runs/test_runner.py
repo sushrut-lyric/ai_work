@@ -5,6 +5,7 @@ import psycopg
 import pytest
 
 from api import db
+from api.notes import store as notes
 from api.notes.schema import Note
 from api.runs import runner, schemas, store
 from api.tables.schema import Table
@@ -186,15 +187,24 @@ def test_a_scratch_schema_sees_inputs_and_the_steps_of_a_run(workspace: list[Tab
 
 
 def test_only_the_last_good_runs_are_kept(workspace: list[Table]) -> None:
+    """The runs of the current version, the one before it and the draft, as a note keeps them."""
     note = two_steps(workspace)
     ids = []
     previous = None
-    for n in (1, 2, 3):
+    for status in ("current", "current", "current", "draft"):
+        with db.connection() as conn:
+            notes.ensure(conn, NOTE_ID)
+            n = notes.create_version(conn, NOTE_ID, note, None)
         run = runner.run_version(NOTE_ID, n, note, workspace, previous)
+        with db.connection() as conn:
+            if status == "current":
+                notes.make_current(conn, NOTE_ID, n)
+                previous = run.run_id
+            else:
+                notes.set_status(conn, NOTE_ID, n, status)
         ids.append(run.run_id)
-        previous = run.run_id
     schemas.prune(NOTE_ID)
-    assert [schema_exists(i) for i in ids] == [False, True, True]
+    assert [schema_exists(i) for i in ids] == [False, True, True, True]
 
 
 def test_a_run_still_running_at_startup_is_interrupted_and_its_schema_dropped(
