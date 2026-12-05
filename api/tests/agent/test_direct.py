@@ -88,7 +88,8 @@ def test_removing_a_check_makes_a_version_where_no_step_runs_and_undo_brings_it_
 ) -> None:
     before = build(client, workspace)
     gone = client.delete(f"/api/notes/{NOTE}/checks/c1")
-    assert gone.status_code == 200 and gone.json()["version"] == before["version"] + 1
+    assert gone.status_code == 200, gone.text
+    assert gone.json()["version"] == before["version"] + 1
     state = client.get(f"/api/notes/{NOTE}").json()
     assert state["note"]["checks"] == [] and state["draft"] is None
     assert [s["run"]["state"] for s in state["note"]["steps"]] == ["reused", "reused"]
