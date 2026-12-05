@@ -31,6 +31,37 @@ function Cards({ word, cards, onSee }: { word: string; cards: CardRef[]; onSee?:
   );
 }
 
+function Checks({ checks, onSee }: { checks: NonNullable<Done["checks"]>; onSee: (id: string) => void }) {
+  if (checks.n === 0) return null;
+  const link = (c: { id: string; title: string }) => (
+    <button key={c.id} className="k-link" onClick={() => onSee(c.id)}>
+      {c.title}
+    </button>
+  );
+  const list = (cards: { id: string; title: string }[]) =>
+    cards.map((c, i) => (
+      <Fragment key={c.id}>
+        {i > 0 && ", "}
+        {link(c)}
+      </Fragment>
+    ));
+  const passed = checks.n - checks.failed.length - checks.errored.length;
+  return (
+    <>
+      <div>
+        {plural(checks.n, "check")}:{" "}
+        {checks.failed.length || checks.errored.length ? `${passed} passed, ${checks.failed.length} failed` : "all passed"}
+        {checks.failed.length > 0 && <>: {list(checks.failed)}</>}.
+      </div>
+      {checks.errored.length > 0 && (
+        <div>
+          Could not run: {list(checks.errored)}. The card says why.
+        </div>
+      )}
+    </>
+  );
+}
+
 function Changes({ done, onSee }: { done: Done; onSee: (id: string) => void }) {
   const { diff, reran } = done;
   if (!diff) return null;
@@ -57,6 +88,7 @@ function Block({ result, undo, moves }: { result: Result; undo: boolean; moves: 
         {plural(result.steps.length, "step")}, {plural(result.outputs, "output")}.
       </div>
       <Changes done={result} onSee={moves.onSee} />
+      {result.checks && <Checks checks={result.checks} onSee={moves.onSee} />}
       {result.assumptions.length > 0 && <div className="k-meta" style={{ marginTop: 6 }}>I assumed:</div>}
       {result.assumptions.map((a, i) => (
         <div key={i} className="asm">

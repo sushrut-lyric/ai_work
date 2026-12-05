@@ -21,6 +21,7 @@ type Props = {
   showChecks: boolean;
   onShowChecks: (show: boolean) => void;
   onFiles: (files: File[]) => void;
+  onAddCheck: () => void;
 };
 
 const COLUMNS: [string, string, number][] = [
@@ -29,10 +30,10 @@ const COLUMNS: [string, string, number][] = [
   ["save", "Outputs", 5],
 ];
 
-export function Page({ note, onShowChecks, onFiles, ...rest }: Props) {
+export function Page({ note, onShowChecks, onFiles, onAddCheck, ...rest }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const choose = () => input.current?.click();
-  const checks = rest.showChecks && !note; // the Checks column arrives in M4
+  const checks = rest.showChecks;
   const drop = (e: DragEvent) => {
     e.preventDefault();
     if (e.dataTransfer.files.length) onFiles(Array.from(e.dataTransfer.files));
@@ -63,8 +64,7 @@ export function Page({ note, onShowChecks, onFiles, ...rest }: Props) {
             {label}
           </div>
         ))}
-        {!note &&
-          (checks ? (
+        {checks ? (
             <div id="checks-head" className="c tc-h" style={{ gridColumn: 7 }}>
               <span className="k-ic">
                 <I n="validate" s={14} />
@@ -84,7 +84,7 @@ export function Page({ note, onShowChecks, onFiles, ...rest }: Props) {
                 <I n="eyeOpen" s={13} />
               </button>
             </Tooltip>
-          ))}
+          )}
       </div>
       {note ? (
         <Built
@@ -94,6 +94,8 @@ export function Page({ note, onShowChecks, onFiles, ...rest }: Props) {
           onToggle={rest.onToggle}
           loading={rest.loading}
           onAdd={choose}
+          showChecks={checks}
+          onAddCheck={onAddCheck}
         />
       ) : (
         <Upload

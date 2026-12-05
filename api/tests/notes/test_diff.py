@@ -1,14 +1,20 @@
 # Which cards a new version added, changed or removed.
 from api.notes.diff import cards_changed
-from api.notes.schema import Note, Output, Part, Step
+from api.notes.schema import Check, Note, Output, Part, Step
 
 
 def step(sid: str, sql: str = "select 1", title: str = "A step", tag: str = "filter") -> Step:
     return Step(id=sid, table=f"t_{sid}", title=title, tag=tag, parts=[Part(line=None, sql=sql)])  # type: ignore[arg-type]
 
 
-def note(steps: list[Step], outputs: list[Output] | None = None) -> Note:
-    return Note(title="n", steps=steps, outputs=outputs or [], checks=[], assumptions=[])
+def note(
+    steps: list[Step], outputs: list[Output] | None = None, checks: list[Check] | None = None
+) -> Note:
+    return Note(title="n", steps=steps, outputs=outputs or [], checks=checks or [], assumptions=[])
+
+
+def check(cid: str, sql: str = "select 1", title: str = "A rule", on: str = "s1") -> Check:
+    return Check(id=cid, on=on, title=title, sql=sql)
 
 
 def output(oid: str, on: str, name: str = "Out") -> Output:
@@ -39,3 +45,19 @@ def test_a_title_a_tag_or_a_table_change_is_a_change() -> None:
 def test_the_same_note_changes_nothing() -> None:
     same = note([step("s1")], [output("o1", "s1")])
     assert cards_changed(same, same) == {"added": [], "modified": [], "removed": []}
+
+
+def test_a_check_added_changed_or_removed_is_found_like_a_step() -> None:
+    old = note([step("s1")], checks=[check("c1"), check("c2")])
+    new = note([step("s1")], checks=[check("c1", sql="select 2"), check("c3")])
+    assert cards_changed(old, new) == {
+        "added": [{"id": "c3", "title": "A rule"}],
+        "modified": [{"id": "c1", "title": "A rule"}],
+        "removed": [{"id": "c2", "title": "A rule"}],
+    }
+
+
+def test_spaces_in_a_check_are_not_a_change() -> None:
+    old = note([step("s1")], checks=[check("c1", sql="select  1\nfrom x")])
+    new = note([step("s1")], checks=[check("c1", sql="select 1 from x")])
+    assert cards_changed(old, new) == {"added": [], "modified": [], "removed": []}

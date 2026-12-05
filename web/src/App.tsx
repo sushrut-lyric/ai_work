@@ -27,6 +27,7 @@ export function App() {
   const note = state?.note ?? null;
   const [agentOpen, setAgentOpen] = useState(true);
   const [showChecks, setShowChecks] = useState(true);
+  const [text, setText] = useState(""); // what is typed in the ask box, which a slot can start for the builder
   const [said, setSaid] = useState<Said[]>([]);
   const [told, setTold] = useState<string | null>(null);
 
@@ -105,6 +106,8 @@ export function App() {
           width={AGENT_WIDTH}
           version={state?.version ?? null}
           canUndo={state?.can_undo ?? false}
+          text={text}
+          onText={setText}
           onAsk={server.ask}
           onSee={open}
           onUndo={undo}
@@ -138,6 +141,10 @@ export function App() {
                       showChecks={showChecks}
                       onShowChecks={setShowChecks}
                       onFiles={upload}
+                      onAddCheck={() => {
+                        setText("Add a check: ");
+                        setAgentOpen(true);
+                      }}
                     />
                   </div>
                 </div>

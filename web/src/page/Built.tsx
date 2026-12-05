@@ -15,14 +15,25 @@ type Props = {
   onToggle: (group: string) => void;
   loading: boolean;
   onAdd: () => void;
+  showChecks: boolean;
+  onAddCheck: () => void;
 };
 
-export function Built({ note, look, shut, onToggle, loading, onAdd }: Props) {
+export function Built({ note, look, shut, onToggle, loading, onAdd, showChecks, onAddCheck }: Props) {
   const spare = note.inputs.filter((t) => !t.used);
   return (
     <div id="groups">
       {note.groups.map((g) => (
-        <Group key={g.id} note={note} group={g} look={look} shut={shut.includes(g.id)} onToggle={() => onToggle(g.id)} />
+        <Group
+          key={g.id}
+          note={note}
+          group={g}
+          look={look}
+          shut={shut.includes(g.id)}
+          onToggle={() => onToggle(g.id)}
+          showChecks={showChecks}
+          onAddCheck={onAddCheck}
+        />
       ))}
       <div id="g-spare" className="px-spareblock">
         {spare.length > 0 && (

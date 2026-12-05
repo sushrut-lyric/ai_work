@@ -10,19 +10,37 @@ from api.agent.ask import replay
 from api.main import app
 from api.runs import store as runs
 from api.tables.schema import Table
-from api.tests.agent.ask.test_loop import note_args, turn, use
+from api.tests.agent.ask.test_loop import a_check, note_args, turn, use
 from api.tests.agent.test_routes import NOTE, wait_until_idle
 
 pytestmark = pytest.mark.usefixtures("database")
 
 
+CHECKS = [
+    a_check("c1", "s1", "select * from big where customer is null"),
+    a_check("c2", "o1", "select * from with_city where city is null"),
+    a_check("c3", "s1", "select nope from big"),
+]
+
+
 @pytest.fixture
 def built(workspace: list[Table], monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    yield from build(workspace, monkeypatch, [])
+
+
+@pytest.fixture
+def checked(workspace: list[Table], monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    yield from build(workspace, monkeypatch, CHECKS)
+
+
+def build(
+    workspace: list[Table], monkeypatch: pytest.MonkeyPatch, checks: list[dict[str, str]]
+) -> Iterator[TestClient]:
     monkeypatch.setattr(settings, "NOTE_ID", NOTE)
     client = TestClient(app)
     assert client.post("/api/login", json={"passphrase": "test-passphrase"}).status_code == 200
     script: list[dict[str, Any] | Exception] = [
-        turn(use("save_note", note_args(workspace))),
+        turn(use("save_note", note_args(workspace, checks=checks))),
         turn({"type": "text", "text": "Done."}),
     ]
     replay.scripted.load(script)
@@ -81,3 +99,32 @@ def test_before_any_note_there_is_nothing_to_read(
     client.post("/api/login", json={"passphrase": "test-passphrase"})
     assert client.get(f"/api/notes/{NOTE}/rows/s1").status_code == 404
     assert client.get(f"/api/notes/{NOTE}/code").status_code == 404
+
+
+def test_the_rows_that_break_a_failed_check_come_with_the_runs_count(checked: TestClient) -> None:
+    body: dict[str, Any] = checked.get(f"/api/notes/{NOTE}/rows/c1").json()
+    assert body["total"] == 1
+    assert [c["name"] for c in body["columns"]] == ["id", "customer", "amount"]
+    assert body["rows"] == [["4", None, "40"]]
+
+
+def test_a_passed_check_has_no_rows_that_break_it(checked: TestClient) -> None:
+    body = checked.get(f"/api/notes/{NOTE}/rows/c2").json()
+    assert body["total"] == 0 and body["rows"] == []
+
+
+def test_a_check_that_could_not_run_says_why_and_the_note_is_still_built(
+    checked: TestClient,
+) -> None:
+    refused = checked.get(f"/api/notes/{NOTE}/rows/c3")
+    assert refused.status_code == 404 and "could not run" in refused.json()["error"]["message"]
+    assert "nope" in refused.json()["error"]["message"]
+    state = checked.get(f"/api/notes/{NOTE}").json()
+    assert state["note"]["status"] == "current"
+    states = {c["id"]: c["run"]["state"] for c in state["note"]["checks"]}
+    assert states == {"c1": "failed", "c2": "passed", "c3": "error"}
+
+
+def test_the_limit_cuts_the_rows_of_a_check_and_not_its_total(checked: TestClient) -> None:
+    body = checked.get(f"/api/notes/{NOTE}/rows/c1?limit=1").json()
+    assert body["total"] == 1 and len(body["rows"]) == 1

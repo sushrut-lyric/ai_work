@@ -28,7 +28,9 @@ def turn(*blocks: dict[str, Any]) -> dict[str, Any]:
     return {"content": list(blocks), "stop_reason": "end_turn" if done else "tool_use"}
 
 
-def note_args(tables: list[Table], second: str | None = None) -> dict[str, Any]:
+def note_args(
+    tables: list[Table], second: str | None = None, checks: list[dict[str, str]] | None = None
+) -> dict[str, Any]:
     orders, customers = (t.table for t in tables)
     steps = [
         ("s1", "big", f"select * from {orders} where amount >= 20"),
@@ -51,7 +53,7 @@ def note_args(tables: list[Table], second: str | None = None) -> dict[str, Any]:
             for i, t, q in steps
         ],
         "outputs": [{"id": "o1", "step": "s2", "name": "n", "group": "g", "asked_columns": []}],
-        "checks": [],
+        "checks": checks or [],
         "assumptions": [{"text": "Big is 20 or more.", "step": "s1"}],
     }
 
@@ -252,3 +254,34 @@ def test_a_model_that_only_opens_files_is_stopped(workspace: list[Table]) -> Non
     opens = [turn(use("read_skill", {"path": "workflows/build.md"}, f"r{i}")) for i in range(8)]
     done = ask("go", *opens)
     assert done["status"] == "failed" and "opening files" in done["result"]["reason"]
+
+
+def a_check(cid: str, on: str, query: str) -> dict[str, str]:
+    return {"id": cid, "on": on, "title": f"Rule {cid}", "sql": query}
+
+
+def test_a_check_only_ask_keeps_every_step_and_adds_the_check(workspace: list[Table]) -> None:
+    ask("one", turn(use("save_note", note_args(workspace))), turn(text("first")))
+    rule = a_check("c1", "s1", "select * from big where customer is null")
+    done = ask(
+        "Add a check: no blank customer",
+        turn(use("save_note", note_args(workspace, checks=[rule]))),
+        turn(text("Added.")),
+    )
+    block = done["result"]
+    assert block["version"] == 2 and block["reran"] == 0
+    assert [s["state"] for s in block["steps"]] == ["reused", "reused"]
+    assert block["diff"]["added"] == [{"id": "c1", "title": "Rule c1"}]
+    assert block["checks"] == {
+        "n": 1,
+        "failed": [{"id": "c1", "title": "Rule c1", "rows": 1}],
+        "errored": [],
+    }
+
+
+def test_the_model_is_told_how_each_check_ended(workspace: list[Table]) -> None:
+    rule = a_check("c1", "s1", "select * from big where customer is null")
+    ask("one", turn(use("save_note", note_args(workspace, checks=[rule]))), turn(text("first")))
+    ask("two", turn(text("Nothing to do.")))
+    context = replay.scripted.calls[0]["messages"][0]["content"][0]["text"]
+    assert '"checks_of_each":{"c1":{"state":"failed","rows":1,"error":null}}' in context

@@ -26,13 +26,18 @@ def begin(ask_id: int) -> tuple[Context, Messages]:
         profiles = tables.profiles(conn)
         current = notes.current(conn, note_id)
         run_id = runs.run_of_current(conn, note_id)
-        ran = runs.state_of(conn, run_id)["steps"] if run_id else {}
+        ran_all = runs.state_of(conn, run_id) if run_id else {"steps": {}, "checks": {}}
+        ran = ran_all["steps"]
     schema = f"ask_{ask_id}"
     visible = schemas.make_scratch(schema, found, run_id)
     names = [t.table for t in found] + visible
     ctx = Context(note_id, ask_id, found, profiles, schema, names)
     ctx.before = current[1] if current else None
     rows = {sid: s["rows"] for sid, s in ran.items()}
-    body = prompt.context(ctx, ctx.before, history, rows)
+    ended = {
+        cid: {"state": c["state"], "rows": c["rows"], "error": c["error"]}
+        for cid, c in ran_all["checks"].items()
+    }
+    body = prompt.context(ctx, ctx.before, history, rows, ended)
     content = [{"type": "text", "text": body}, {"type": "text", "text": ask["text"]}]
     return ctx, [{"role": "user", "content": content}]

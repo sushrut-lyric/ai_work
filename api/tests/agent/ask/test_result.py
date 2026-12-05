@@ -12,6 +12,10 @@ def save(ok: bool, **more: object) -> dict[str, object]:
         "assumptions": [],
         "outputs": 1,
         "diff": None,
+        "check_titles": [
+            {"id": "c1", "title": "No duplicates"},
+            {"id": "c2", "title": "Has a rate"},
+        ],
     }
     return base | more
 
@@ -36,6 +40,11 @@ def test_a_good_save_gives_the_version_steps_and_assumptions() -> None:
             {"id": "s2", "state": "reused", "rows": 3},
         ],
         "checks_failed": ["c1"],
+        "checks": {
+            "n": 1,
+            "failed": [{"id": "c1", "title": "No duplicates", "rows": 2}],
+            "errored": [],
+        },
         "assumptions": [{"text": "Latest quarter", "step": "s1"}],
         "diff": None,
         "reran": 1,
@@ -78,3 +87,20 @@ def test_the_one_line_for_the_chat_reminder() -> None:
         "Saved version 3 with 2 steps."
     )
     assert one_line("x", {"changed": False, "reason": "no"}) == "Changed nothing."
+
+
+def test_a_check_that_could_not_run_is_named_apart_from_one_that_failed() -> None:
+    both = save(
+        True,
+        checks=[
+            {"id": "c1", "state": "passed", "rows": 0, "error": None},
+            {"id": "c2", "state": "error", "rows": None, "error": "column nope does not exist"},
+        ],
+    )
+    block = result_of([both], None)
+    assert block["checks"] == {
+        "n": 2,
+        "failed": [],
+        "errored": [{"id": "c2", "title": "Has a rate", "error": "column nope does not exist"}],
+    }
+    assert block["checks_failed"] == ["c2"]

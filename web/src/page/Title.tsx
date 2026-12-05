@@ -3,6 +3,7 @@ import { SegmentedControl, Tooltip } from "@mantine/core";
 
 import { fmt, plural } from "../base/format";
 import type { NoteView } from "../types";
+import { checkTally } from "./CheckCard";
 import type { Names } from "./elements";
 
 type Props = {
@@ -18,12 +19,14 @@ type Props = {
 function Facts({ tables, note, version }: Pick<Props, "tables" | "note" | "version">) {
   if (note) {
     const read = note.inputs.filter((t) => t.used).length;
+    const tally = checkTally(note.checks);
     const lead = note.status === "building" ? "Building. " : "";
     return (
       <>
         {lead}
         <b>{fmt(note.steps.length)}</b> {note.steps.length === 1 ? "step" : "steps"},{" "}
         {plural(note.outputs.length, "output")}, from {plural(read, "table")}.
+        {note.checks.length > 0 && ` ${plural(note.checks.length, "check")}${tally === "all passed" ? "" : `, ${tally}`}.`}
         {version ? ` Version ${version}.` : ""}
       </>
     );

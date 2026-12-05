@@ -1,4 +1,4 @@
-# What a built note can show: the rows of a step or an output, and the code of each output.
+# What a built note can show: the rows of a step, an output or a check, and the code of each output.
 from typing import Any
 
 from fastapi import APIRouter, Query
@@ -31,9 +31,13 @@ def element_rows(
         found = shown.of(conn, note_id)
         if found is None or found.run_id is None:
             raise AppError("not_found", NO_NOTE)
+        ran_all = store.state_of(conn, found.run_id)
+        check = next((c for c in found.note.checks if c.id == element), None)
+        if check:
+            return rows.of_check(found.run_id, ran_all["checks"].get(check.id), check, limit)
         # An output is the table of its step
         step = next((o.step for o in found.note.outputs if o.id == element), element)
-        ran = store.state_of(conn, found.run_id)["steps"].get(step)
+        ran = ran_all["steps"].get(step)
         if ran is None or ran["state"] not in ("ran", "reused"):
             raise AppError("not_found", NO_ROWS)
         return rows.read(conn, found.run_id, ran, limit)

@@ -17,6 +17,7 @@ def context(
     note: Note | None,
     history: list[dict[str, Any]],
     rows: dict[str, int | None] | None = None,
+    checks: dict[str, dict[str, Any]] | None = None,
 ) -> str:
     """The state, the tables with their profiles, the note with its rows, and the last asks."""
     tables = [
@@ -36,6 +37,7 @@ def context(
         "tables": tables,
         "note": note.model_dump() if note else None,
         "rows_of_each_step": rows or {},
+        "checks_of_each": checks or {},
         "earlier": earlier,
     }
     return json.dumps(body, default=str, separators=(",", ":"))
