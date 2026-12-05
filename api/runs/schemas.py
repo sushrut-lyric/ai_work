@@ -16,13 +16,18 @@ def make(conn: psycopg.Connection[Any], schema: str, tables: list[Table]) -> Non
     conn.execute(sql.SQL("create schema {}").format(name))
     conn.execute(sql.SQL("grant usage, create on schema {} to {}").format(name, runner))
     for table in tables:
-        view = sql.Identifier(schema, table.table)
-        conn.execute(
-            sql.SQL("create view {} as select * from {}").format(
-                view, sql.Identifier("raw", table.table)
-            )
-        )
-        conn.execute(sql.SQL("grant select on {} to {}").format(view, runner))
+        make_view(conn, schema, table.table)
+
+
+def make_view(conn: psycopg.Connection[Any], schema: str, table: str) -> None:
+    """One input in a run schema: a view onto its raw table that the runner may read."""
+    view = sql.Identifier(schema, table)
+    conn.execute(
+        sql.SQL("create view {} as select * from {}").format(view, sql.Identifier("raw", table))
+    )
+    conn.execute(
+        sql.SQL("grant select on {} to {}").format(view, sql.Identifier(settings.RUNNER_ROLE))
+    )
 
 
 def copyable(conn: psycopg.Connection[Any], previous_run: int | None) -> dict[str, str]:
@@ -72,6 +77,13 @@ def prune(note_id: str) -> None:
     with db.connection() as conn:
         ids = store.stale_run_ids(conn, note_id)
     drop([f"r_{i}" for i in ids])
+
+
+def drop_unread_inputs() -> None:
+    """Frees the tables old runs viewed without reading, so a table no step reads can be deleted."""
+    with db.connection() as conn:
+        for schema, view in store.unread_input_views(conn):
+            conn.execute(sql.SQL("drop view {}").format(sql.Identifier(schema, view)))
 
 
 def recover() -> None:
