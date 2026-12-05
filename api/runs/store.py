@@ -177,6 +177,24 @@ def stale_run_ids(conn: psycopg.Connection[Any], note_id: str) -> list[int]:
     return [int(r[0]) for r in found]
 
 
+def unread_input_views(conn: psycopg.Connection[Any]) -> list[tuple[str, str]]:
+    """Views in run schemas onto uploaded tables that no step or check of that run reads.
+
+    Runs made before 5 Dec viewed every table. Step copies are tables, so only inputs are views.
+    """
+    found = conn.execute(
+        "select n.nspname, c.relname from pg_class c "
+        "join pg_namespace n on n.oid = c.relnamespace "
+        "join app.runs r on n.nspname = 'r_' || r.id "
+        "where c.relkind = 'v' and c.relname in (select name from app.tables) "
+        "and not exists (select 1 from app.run_steps s "
+        "where s.run_id = r.id and (s.reads ? c.relname or s.table_name = c.relname)) "
+        "and not exists (select 1 from app.run_checks k "
+        "where k.run_id = r.id and k.reads ? c.relname)"
+    ).fetchall()
+    return [(schema, view) for schema, view in found]
+
+
 def interrupt_running(conn: psycopg.Connection[Any]) -> list[int]:
     """At startup: a run still marked running did not finish. Returns the ids to clean up."""
     found = conn.execute(

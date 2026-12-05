@@ -36,6 +36,7 @@ def _recover() -> None:
         notes.ensure(conn, settings.NOTE_ID)
         asks.fail_running(conn)
     schemas.recover()
+    schemas.drop_unread_inputs()
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)

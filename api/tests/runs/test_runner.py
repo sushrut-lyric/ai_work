@@ -230,3 +230,16 @@ def test_a_table_no_step_reads_can_be_deleted_while_runs_are_kept(workspace: lis
         tables.delete(conn, {"id": customers.id, "name": customers.table})
     with pytest.raises(psycopg.errors.DependentObjectsStillExist), db.connection() as conn:
         tables.delete(conn, {"id": orders.id, "name": orders.table})
+
+
+def test_views_old_runs_made_on_tables_they_never_read_are_dropped(workspace: list[Table]) -> None:
+    orders, customers = workspace
+    note = make_note(("big", f"select * from {orders.table} where amount >= 20"))
+    run = runner.run_version(NOTE_ID, 1, note, workspace, None)
+    with db.connection() as conn:  # what a run made before it viewed only the tables it reads
+        schemas.make_view(conn, f"r_{run.run_id}", customers.table)
+    schemas.drop_unread_inputs()
+    with db.connection() as conn:
+        tables.delete(conn, {"id": customers.id, "name": customers.table})
+    with pytest.raises(psycopg.errors.DependentObjectsStillExist), db.connection() as conn:
+        tables.delete(conn, {"id": orders.id, "name": orders.table})
