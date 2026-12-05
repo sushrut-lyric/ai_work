@@ -1,6 +1,9 @@
 // The title of the note and what is in it. Before a note exists it counts the tables.
 import { SegmentedControl, Tooltip } from "@mantine/core";
 
+import type { ReactNode } from "react";
+
+import { Editable } from "../base/Editable";
 import { fmt, plural } from "../base/format";
 import type { NoteView } from "../types";
 import { checkTally } from "./CheckCard";
@@ -14,20 +17,22 @@ type Props = {
   onNames: (names: Names) => void;
   allOpen: boolean;
   onExpandAll: () => void;
+  onRename: ((name: string) => Promise<boolean>) | null; // null while a name cannot be changed
+  notesMenu: ReactNode;
 };
 
 function Facts({ tables, note, version }: Pick<Props, "tables" | "note" | "version">) {
   if (note) {
     const read = note.inputs.filter((t) => t.used).length;
     const tally = checkTally(note.checks);
-    const lead = note.status === "building" ? "Building. " : "";
+    const lead = note.status === "building" ? "Building. " : note.status === "plan" ? "A plan. Nothing has run. " : "";
     return (
       <>
         {lead}
         <b>{fmt(note.steps.length)}</b> {note.steps.length === 1 ? "step" : "steps"},{" "}
         {plural(note.outputs.length, "output")}, from {plural(read, "table")}.
         {note.checks.length > 0 && ` ${plural(note.checks.length, "check")}${tally === "all passed" ? "" : `, ${tally}`}.`}
-        {version ? ` Version ${version}.` : ""}
+        {version && note.status !== "plan" ? ` Version ${version}.` : ""}
       </>
     );
   }
@@ -41,11 +46,11 @@ function Facts({ tables, note, version }: Pick<Props, "tables" | "note" | "versi
   return <>A new note. Nothing here yet.</>;
 }
 
-export function Title({ tables, note, version, names, onNames, allOpen, onExpandAll }: Props) {
+export function Title({ tables, note, version, names, onNames, allOpen, onExpandAll, onRename, notesMenu }: Props) {
   return (
     <section id="title" className="k-title">
       <div style={{ minWidth: 0 }}>
-        <h1>{note ? note.title : "Untitled transform"}</h1>
+        <h1>{note ? <Editable id="note-title" value={note.title} can={onRename !== null} onSave={(name) => onRename?.(name)} /> : "Untitled transform"}</h1>
         <div className="k-facts">
           <Facts tables={tables} note={note} version={version} />
         </div>
@@ -56,6 +61,7 @@ export function Title({ tables, note, version, names, onNames, allOpen, onExpand
             {allOpen ? "Collapse all" : "Expand all"}
           </button>
         )}
+        {notesMenu}
         <Tooltip
           label="What a card is called: what it does, or the table it makes. Nothing else changes"
           withArrow
@@ -77,4 +83,12 @@ export function Title({ tables, note, version, names, onNames, allOpen, onExpand
       </div>
     </section>
   );
+}
+
+/** The few words at the right of the header: where the note stands. */
+export function stateWord(loaded: boolean, note: NoteView | null, version: number | null, tables: number): string {
+  if (!loaded) return "Loading";
+  if (note?.status === "plan") return "A plan, nothing run";
+  if (note) return `Version ${version}${note.status === "building" ? ", building" : note.status === "draft" ? ", a draft waits" : ""}`;
+  return tables ? `${plural(tables, "table")}, nothing built` : "New note";
 }

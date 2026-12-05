@@ -1,8 +1,8 @@
 // All server state in one hook. Every read replaces the state whole; nothing is patched in place.
 import { useCallback, useEffect, useState } from "react";
 
-import { SignedOut, api } from "./api";
-import type { Attached, NoteState, Rejection, Table } from "./types";
+import { SignedOut, api, openNote } from "./api";
+import type { Attached, NoteItem, NoteState, Rejection, Table } from "./types";
 
 const POLL_MS = 1000; // while the agent works, the state is read this often
 
@@ -16,6 +16,7 @@ export function useServer() {
   const [signedOut, setSignedOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [state, setState] = useState<NoteState | null>(null);
+  const [notes, setNotes] = useState<NoteItem[]>([]);
 
   const guard = useCallback(async <T,>(work: () => Promise<T>): Promise<T | undefined> => {
     try {
@@ -30,7 +31,6 @@ export function useServer() {
   const refresh = useCallback(async () => {
     const found = await guard(api.listTables);
     if (found) setTables(found);
-    setLoaded(true);
   }, [guard]);
 
   const refreshNote = useCallback(async () => {
@@ -38,10 +38,23 @@ export function useServer() {
     if (found) setState(found);
   }, [guard]);
 
+  const refreshNotes = useCallback(async () => {
+    const found = await guard(api.listNotes);
+    if (found) setNotes(found);
+    return found;
+  }, [guard]);
+
+  /** The note this browser opened last, or the first one if that note was deleted elsewhere. */
+  const firstNote = useCallback(async () => {
+    const found = await refreshNotes();
+    if (found?.length && !found.some((n) => n.id === openNote.current())) openNote.to(found[0].id);
+    await refreshNote();
+  }, [refreshNotes, refreshNote]);
+
+  // Until both first reads answer the page says it is loading: an empty note would look like lost work.
   useEffect(() => {
-    void refresh();
-    void refreshNote();
-  }, [refresh, refreshNote]);
+    void Promise.all([refresh(), firstNote()]).then(() => setLoaded(true));
+  }, [refresh, firstNote]);
 
   // One read at a time: the next one is asked for POLL_MS after the last answered, never on top of it.
   const working = state?.busy != null;
@@ -88,8 +101,8 @@ export function useServer() {
   );
 
   const ask = useCallback(
-    async (text: string, attached: Attached[] = []): Promise<boolean> => {
-      const started = await guard(() => api.ask(text, attached));
+    async (text: string, attached: Attached[] = [], planFirst = false): Promise<boolean> => {
+      const started = await guard(() => api.ask(text, attached, planFirst));
       await refreshNote();
       return Boolean(started);
     },
@@ -111,8 +124,58 @@ export function useServer() {
     [guard, refreshNote],
   );
 
+  /** A call that changes the note, then one read of it. Resolves to the answer, or undefined. */
+  const change = useCallback(
+    async <T,>(work: () => Promise<T>): Promise<T | undefined> => {
+      const done = await guard(work);
+      await refreshNote();
+      return done;
+    },
+    [guard, refreshNote],
+  );
+
+  const switchTo = useCallback(
+    async (id: string) => {
+      openNote.to(id);
+      setLoaded(false);
+      setState(null);
+      await Promise.all([refreshNote(), refreshNotes()]);
+      setLoaded(true);
+    },
+    [refreshNote, refreshNotes],
+  );
+
+  const newNote = useCallback(async () => {
+    const made = await guard(api.newNote);
+    if (made) await switchTo(made.id);
+  }, [guard, switchTo]);
+
+  const deleteNote = useCallback(async (): Promise<boolean> => {
+    const done = await guard(() => api.deleteNote(openNote.current()));
+    if (!done) return false;
+    const left = await refreshNotes();
+    if (left?.length) await switchTo(left[0].id);
+    return true;
+  }, [guard, refreshNotes, switchTo]);
+
   return {
     tables,
+    notes,
+    refreshNotes,
+    newNote,
+    openNote: switchTo,
+    deleteNote,
+    rename: (id: string, name: string) => change(() => api.rename(id, name)),
+    removeCheck: (id: string) => change(() => api.removeCheck(id)),
+    buildPlan: async () => {
+      const timer = setInterval(() => void refreshNote(), POLL_MS); // the steps show as they run
+      try {
+        return await change(api.buildPlan);
+      } finally {
+        clearInterval(timer);
+      }
+    },
+    discardPlan: () => change(api.discardPlan),
     loaded,
     loading,
     rejected,

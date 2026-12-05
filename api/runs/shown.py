@@ -14,7 +14,7 @@ class Shown:
     version: int
     note: Note
     run_id: int | None
-    status: str  # "building", "current" or "draft"
+    status: str  # "building", "current", "draft" or "plan"
 
 
 @dataclass
@@ -41,14 +41,15 @@ def _run(found: Found, version: int, ok: bool = False, kept: bool = False) -> in
 
 
 def pick(found: Found) -> Shown | None:
-    """The version being built if there is one, else the current one."""
+    """The version being built if there is one, else the current one, else the plan."""
     built = _latest(found, "building")
     if built:
         return Shown(built[0], built[1], _run(found, built[0]), "building")
     current = _latest(found, "current")
     if current:
         return Shown(current[0], current[1], _run(found, current[0], ok=True), "current")
-    return None
+    plan = _latest(found, "plan")
+    return Shown(plan[0], plan[1], None, "plan") if plan else None
 
 
 def pick_draft(found: Found) -> Shown | None:

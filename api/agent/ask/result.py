@@ -12,6 +12,7 @@ def result_of(saves: list[dict[str, Any]], stopped: str | None) -> Result:
         return {
             "changed": True,
             "draft": last.get("draft", False),
+            "plan": last.get("plan", False),  # kept as a plan: nothing ran
             "version": last["version"],
             "steps": [
                 {"id": s["id"], "state": s["state"], "rows": s["rows"]} for s in last["steps"]
@@ -67,6 +68,8 @@ def _why_not(saves: list[dict[str, Any]]) -> str:
 
 def one_line(reply: str | None, result: Result | None) -> str:
     """What an earlier ask did, in a line, for the model's reminder of the chat."""
+    if result and result.get("changed") and result.get("plan"):
+        return f"Kept a plan, version {result['version']}, with {len(result['steps'])} steps."
     if result and result.get("changed") and result.get("draft"):
         return f"Made a draft, version {result['version']}, with {len(result['steps'])} steps."
     if result and result.get("changed"):

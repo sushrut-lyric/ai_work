@@ -202,3 +202,20 @@ def interrupt_running(conn: psycopg.Connection[Any]) -> list[int]:
         "where status = 'running' returning id"
     ).fetchall()
     return [int(r[0]) for r in found]
+
+
+def delete_of(conn: psycopg.Connection[Any], note_id: str) -> list[str]:
+    """The runs of a note being deleted, and the schemas left to drop."""
+    found = conn.execute("delete from app.runs where note_id = %s returning id", (note_id,))
+    return [f"r_{r[0]}" for r in found.fetchall()]
+
+
+def notes_reading(conn: psycopg.Connection[Any], table: str) -> list[str]:
+    """The notes whose kept runs read a table: what holds it when it cannot be deleted."""
+    found = conn.execute(
+        "select distinct r.note_id from app.runs r "
+        "join pg_namespace s on s.nspname = 'r_' || r.id "
+        "join pg_class c on c.relnamespace = s.oid and c.relname = %s and c.relkind = 'v'",
+        (table,),
+    ).fetchall()
+    return [str(r[0]) for r in found]

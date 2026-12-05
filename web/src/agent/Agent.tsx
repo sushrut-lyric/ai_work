@@ -1,10 +1,12 @@
 // The agent panel on the left: the chat, what the agent is doing, and the ask box.
-import { Button, Textarea, Tooltip } from "@mantine/core";
+import { Button, Switch, Textarea, Tooltip } from "@mantine/core";
 import { useEffect, useRef } from "react";
 
 import { I } from "../base/icons";
+import { Splitter } from "../base/Splitter";
 import type { Attached, Busy, ChatItem, NoteView } from "../types";
 import { Messages, type Said } from "./Messages";
+import { PlanTray } from "./PlanTray";
 import { Tray } from "./Tray";
 
 export type { Said };
@@ -28,11 +30,28 @@ type Props = {
   att: Attached[];
   onToggleAtt: (item: Attached) => void;
   onDecide: (accept: boolean) => Promise<void>;
+  plan: NoteView | null; // a plan that waits: nothing has run
+  onPlan: (build: boolean) => Promise<void>;
+  planFirst: boolean | null; // null once a note exists: the switch is only for the first build
+  onPlanFirst: (on: boolean) => void;
+  onWide: () => void;
+  onDrag: (x: number) => void;
+  onReset: () => void;
+  onAssume: ((text: string, step: string) => void) | null; // Change on an assumption
 };
+
+const ADD_OUTPUT = /^add an output:?\s*$/i;
+const OUTPUT_CHIPS: [string, string][] = [
+  ["Paste its columns", "Add an output with these columns: "],
+  ["Match a table", "Add an output with the same columns as the table "],
+  ["Describe it", "Add an output: for each port and container size, the cheapest carrier and its cost."],
+];
+
+export const WIDE = 500; // at this width or more the button makes the agent narrower
 
 export function Agent(props: Props) {
   const { open, onOpen, said, chat, busy, tables, width, version, canUndo, text, onText, onAsk, onSee, onUndo } = props;
-  const { draft, att, onToggleAtt, onDecide } = props;
+  const { draft, att, onToggleAtt, onDecide, plan, onPlan, planFirst, onPlanFirst, onWide, onAssume, onDrag, onReset } = props;
   const end = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
@@ -64,19 +83,27 @@ export function Agent(props: Props) {
     ? "Upload a table first"
     : busy
       ? "Working"
-      : draft
+      : plan
+        ? "Say what to change in the plan"
+        : draft
         ? "Say what to change in the draft"
         : version
         ? "Ask about this note, or say what to change"
         : "Say what you need. Naming the columns you want helps";
   return (
     <aside id="agent" className="apanel" style={{ width }}>
+      <Splitter side="agent" onDrag={onDrag} onReset={onReset} />
       <div className="ap-h">
         <span className="k-h2" style={{ margin: 0 }}>
           Agent
         </span>
+        <Tooltip label={width >= WIDE ? "Narrower" : "Wider"} withArrow openDelay={300}>
+          <button id="agent-wide" className="iconbtn sm" style={{ marginLeft: "auto" }} onClick={onWide}>
+            <I n={width >= WIDE ? "narrower" : "wider"} s={15} />
+          </button>
+        </Tooltip>
         <Tooltip label="Fold the agent" withArrow openDelay={300}>
-          <button id="agent-fold" className="iconbtn sm" style={{ marginLeft: "auto" }} onClick={() => onOpen(false)}>
+          <button id="agent-fold" className="iconbtn sm" onClick={() => onOpen(false)}>
             <I n="panelClose" s={16} />
           </button>
         </Tooltip>
@@ -88,11 +115,12 @@ export function Agent(props: Props) {
               Upload your tables, then say what you need. I write the steps and run them. You read them.
             </div>
           )}
-          <Messages said={said} chat={chat} busy={busy} version={version} canUndo={canUndo} onSee={onSee} onUndo={onUndo} />
+          <Messages said={said} chat={chat} busy={busy} version={version} canUndo={canUndo} onSee={onSee} onUndo={onUndo} onAssume={onAssume} />
           <span ref={end} />
         </div>
       </div>
       {draft && <Tray draft={draft} busy={busy !== null} onSee={onSee} onDecide={onDecide} />}
+      {plan && <PlanTray plan={plan} busy={busy !== null} onPlan={onPlan} />}
       <div id="composer" className="composer">
         {att.length > 0 && (
           <div id="att" className="att in">
@@ -100,6 +128,15 @@ export function Agent(props: Props) {
               <button key={a.key} className="ba-chip" onClick={() => onToggleAtt(a)}>
                 {a.label}
                 <I n="close" s={8} />
+              </button>
+            ))}
+          </div>
+        )}
+        {!busy && ADD_OUTPUT.test(text.trim()) && (
+          <div className="qp">
+            {OUTPUT_CHIPS.map(([chip, words]) => (
+              <button key={chip} className="chipbtn" onClick={() => onText(words)}>
+                {chip}
               </button>
             ))}
           </div>
@@ -118,6 +155,9 @@ export function Agent(props: Props) {
           }}
         />
         <div className="cmp-foot">
+          {planFirst !== null && tables > 0 && (
+            <Switch id="plan-first" size="xs" label="Plan first" checked={planFirst} onChange={(e) => onPlanFirst(e.currentTarget.checked)} />
+          )}
           <Button id="send" size="compact-xs" variant="filled" color="dark" ml="auto" disabled={off || !text.trim()} onClick={() => void send()}>
             {busy ? "Working" : "Send"}
           </Button>

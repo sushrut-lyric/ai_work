@@ -32,14 +32,16 @@ def begin(ask_id: int) -> tuple[Context, Messages]:
         ran_all = runs.state_of(conn, run_id) if run_id else {"steps": {}, "checks": {}}
         ran = ran_all["steps"]
         draft = notes.building(conn, note_id, "draft")
+        plan = None if current else notes.building(conn, note_id, "plan")
         draft_run = runs.kept_run_of(conn, note_id, draft[0]) if draft else None
         draft_ran = runs.state_of(conn, draft_run) if draft_run else None
     schema = f"ask_{ask_id}"
     visible = schemas.make_scratch(schema, found, draft_run or run_id)
     names = [t.table for t in found] + visible
     ctx = Context(note_id, ask_id, found, profiles, schema, names)
-    ctx.before = current[1] if current else None
-    ctx.state = "draft" if draft else "built" if current else "none"
+    ctx.before = current[1] if current else plan[1] if plan else None
+    planning = plan is not None or (ask["plan_first"] and current is None)
+    ctx.state = "draft" if draft else "built" if current else "plan" if planning else "none"
     rows = {sid: s["rows"] for sid, s in ran.items()}
     ended = {
         cid: {"state": c["state"], "rows": c["rows"], "error": c["error"]}

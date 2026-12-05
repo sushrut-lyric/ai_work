@@ -29,6 +29,11 @@ const ICONS: Record<string, Icon> = {
   modified: ({ size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M21.25 12C21.25 17.1086 17.1086 21.25 12 21.25C6.89137 21.25 2.75 17.1086 2.75 12C2.75 6.89137 6.89137 2.75 12 2.75C17.1086 2.75 21.25 6.89137 21.25 12Z" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/><path d="M12 12V11.99M12.25 12C12.25 12.1381 12.1381 12.25 12 12.25C11.8619 12.25 11.75 12.1381 11.75 12C11.75 11.8619 11.8619 11.75 12 11.75C12.1381 11.75 12.25 11.8619 12.25 12Z" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/></svg>,
   deleted: ({ size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M16.2426 12.0005H7.75736M21.25 12C21.25 17.1086 17.1086 21.25 12 21.25C6.89137 21.25 2.75 17.1086 2.75 12C2.75 6.89137 6.89137 2.75 12 2.75C17.1086 2.75 21.25 6.89137 21.25 12Z" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square"/></svg>,
   tick: ({ size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M5 13.5L9.2 18L19 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square"/></svg>,
+  // Not in design/src (its I draws nothing for these): drawn in the same line style.
+  edit: ({ size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M14.5 5.5L18.5 9.5M4.75 19.25L5.5 15L16 4.5L19.5 8L9 18.5L4.75 19.25Z" stroke="currentColor" strokeLinecap="square"/></svg>,
+  more: ({ size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M5.5 12H6.5M11.5 12H12.5M17.5 12H18.5" stroke="currentColor" strokeWidth="2" strokeLinecap="square"/></svg>,
+  wider: ({ size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M7 8.5L3.5 12L7 15.5M17 8.5L20.5 12L17 15.5M4 12H20" stroke="currentColor" strokeLinecap="square"/></svg>,
+  narrower: ({ size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M5.5 8.5L9 12L5.5 15.5M18.5 8.5L15 12L18.5 15.5M3 12H9M15 12H21" stroke="currentColor" strokeLinecap="square"/></svg>,
 };
 
 export function I({ n, s = 14 }: { n: string; s?: number }): ReactElement | null {

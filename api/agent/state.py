@@ -7,6 +7,7 @@ from api.agent import store
 from api.notes.view import build_view
 from api.runs import shown as shown_runs
 from api.runs import store as runs
+from api.runs import validate
 from api.tables import intake
 from api.tables import store as tables_store
 
@@ -28,6 +29,8 @@ def note_state(conn: psycopg.Connection[Any], note_id: str) -> dict[str, Any]:
     ids = [i for i in (run_id, draft_run, drafting) if i is not None]
     states = runs.states_of(conn, ids) if ids else {}
     run = states.get(run_id, {}) if run_id else {}
+    if shown and shown.status == "plan":
+        run = validate.planned(shown.note, [t.table for t in tables])
     draft = None
     if shown and waiting and draft_run is not None:
         base = (shown.note, run)

@@ -44,7 +44,9 @@ def page(base_url: str) -> Iterator[Page]:
     wipe()
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        opened = browser.new_page(viewport={"width": 1500, "height": 900})
+        # Wide enough for the agent, the page and Details at once: narrower, the agent folds while
+        # Details is open (design/src/g_app.jsx), and Accept and Reject fold with it.
+        opened = browser.new_page(viewport={"width": 1600, "height": 900})
         opened.set_default_timeout(WAIT_MS)
         expect.set_options(timeout=WAIT_MS)
         opened.goto(base_url)
@@ -62,7 +64,7 @@ def page(base_url: str) -> Iterator[Page]:
 
 def test_at_a_step_then_a_change_comes_back_as_a_draft(page: Page) -> None:
     page.hover('[data-el="s2"]')
-    page.locator('[data-el="s2"] button.ask').click()
+    page.locator('[data-el="s2"] button.ask:not(.more)').click()
     expect(page.locator("#att")).to_contain_text("Step:")
     turns("change_note", q3_change(), "Changed the quarter to 2026Q3. It waits as a draft.")
     ask(page, CHANGE)

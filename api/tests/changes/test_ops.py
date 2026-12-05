@@ -85,3 +85,9 @@ def test_a_change_missing_a_list_is_refused_with_where() -> None:
     parsed, problems = parse({"say": "x"})
     assert parsed is None
     assert problems[0]["where"] == "put_steps"
+
+
+def test_deleting_a_check_alone_changes_only_checks() -> None:
+    gone = sample().checks[0].id
+    got = change(delete_checks=[gone])
+    assert gone not in [c.id for c in got.checks] and only_checks(sample(), got)

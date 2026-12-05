@@ -33,7 +33,7 @@ def context(
     ]
     earlier = [{"asked": h["text"], "said": h["reply"], "did": h["did"]} for h in history]
     body = {
-        "state": ctx.state if note else "none",
+        "state": ctx.state,  # none, plan, built or draft
         "tables": tables,
         "note": note.model_dump() if note else None,
         "rows_of_each_step": rows or {},

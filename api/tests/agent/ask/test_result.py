@@ -34,6 +34,7 @@ def test_a_good_save_gives_the_version_steps_and_assumptions() -> None:
     assert block == {
         "changed": True,
         "draft": False,
+        "plan": False,
         "version": 2,
         "outputs": 1,
         "steps": [
@@ -105,3 +106,10 @@ def test_a_check_that_could_not_run_is_named_apart_from_one_that_failed() -> Non
         "errored": [{"id": "c2", "title": "Has a rate", "error": "column nope does not exist"}],
     }
     assert block["checks_failed"] == ["c2"]
+
+
+def test_a_plan_says_it_was_kept_and_nothing_ran() -> None:
+    kept = save(True, plan=True, steps=[{"id": "s1", "state": "planned", "rows": None}])
+    block = result_of([kept], None)
+    assert block["plan"] is True and block["draft"] is False
+    assert one_line(None, block) == "Kept a plan, version 2, with 1 steps."

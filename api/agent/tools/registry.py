@@ -20,6 +20,7 @@ HANDLERS: dict[str, Callable[[Context, Reply], Reply]] = {
 READING = ("read_skill", "list_tables", "describe_table", "run_query")
 BY_STATE = {  # POC-PLAN.md 5.7: which tools the state of the note offers
     "none": (*READING, "save_note"),
+    "plan": (*READING, "save_note"),  # save_note keeps a plan and runs nothing
     "built": (*READING, "change_note"),
     "draft": (*READING, "change_note"),
 }
@@ -45,7 +46,7 @@ def _read_skill_schema() -> Reply:
 
 
 def offered(state: str = "none") -> list[Reply]:
-    """The tools for the state of the note: none, built or draft."""
+    """The tools for the state of the note: none, plan, built or draft."""
     words = skill_files.tool_descriptions()
     schemas = {
         "read_skill": _read_skill_schema(),

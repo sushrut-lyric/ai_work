@@ -10,11 +10,13 @@ from pydantic import BaseModel
 
 from api import db, health, passphrase, settings
 from api.agent import store as asks
-from api.agent.routes import debug as debug_router
-from api.agent.routes import router as notes_router
+from api.agent.log_routes import debug as debug_router
+from api.agent.routes import router as note_router
 from api.errors import AppError, error_response, handle_app_error
 from api.notes import store as notes
+from api.notes.routes import router as notes_router
 from api.runs import schemas
+from api.runs.routes import held as held_router
 from api.runs.routes import router as runs_router
 from api.tables.routes import router as tables_router
 
@@ -42,7 +44,9 @@ def _recover() -> None:
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.add_exception_handler(AppError, handle_app_error)
 app.include_router(tables_router)
+app.include_router(held_router)
 app.include_router(notes_router)
+app.include_router(note_router)
 app.include_router(debug_router)
 app.include_router(runs_router)
 

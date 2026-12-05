@@ -1,7 +1,32 @@
 // The one file that knows a URL. Every call the page makes to the server is a function here.
-import type { Attached, CodeBlock, NoteState, RowsView, Table, UploadResult } from "./types";
+import type { Attached, CodeBlock, NoteItem, NoteState, RowsView, Table, UploadResult } from "./types";
 
-const NOTE = "n1"; // one workspace, one note
+const OPEN_KEY = "poc-note"; // the note this browser opened last
+const FIRST_NOTE = "n1";
+let NOTE = readOpen();
+
+function readOpen(): string {
+  try {
+    return window.localStorage.getItem(OPEN_KEY) ?? FIRST_NOTE;
+  } catch {
+    return FIRST_NOTE;
+  }
+}
+
+/** The note every call below is about. Remembered in this browser. */
+export const openNote = {
+  current: () => NOTE,
+  to(id: string): void {
+    NOTE = id;
+    try {
+      window.localStorage.setItem(OPEN_KEY, id);
+    } catch {
+      // a browser that keeps nothing opens the first note next time
+    }
+  },
+};
+
+const JSON_HEADERS = { "Content-Type": "application/json" };
 
 export class SignedOut extends Error {}
 
@@ -56,14 +81,29 @@ export const api = {
   /** GET /api/notes/{id}: the whole state of the note, and what the agent is doing. */
   getNote: () => call<NoteState>(`/api/notes/${NOTE}`),
   /** POST /api/notes/{id}/asks: starts an ask and answers at once. */
-  ask: (text: string, attached: Attached[]) =>
+  ask: (text: string, attached: Attached[], planFirst = false) =>
     call<{ ask_id: number }>(`/api/notes/${NOTE}/asks`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text, attached, plan_first: false }),
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ text, attached, plan_first: planFirst }),
     }),
   /** POST /api/notes/{id}/draft/accept: the draft becomes current. It has run, so nothing runs. */
   acceptDraft: () => call<{ version: number }>(`/api/notes/${NOTE}/draft/accept`, { method: "POST" }),
   /** POST /api/notes/{id}/draft/reject: the draft and its tables are dropped. */
   rejectDraft: () => call<{ version: number }>(`/api/notes/${NOTE}/draft/reject`, { method: "POST" }),
+  /** POST /api/notes/{id}/plan/build: the plan runs and becomes current. */
+  buildPlan: () => call<{ version: number }>(`/api/notes/${NOTE}/plan/build`, { method: "POST" }),
+  /** POST /api/notes/{id}/plan/discard: the plan is dropped. Nothing had run. */
+  discardPlan: () => call<{ ok: boolean }>(`/api/notes/${NOTE}/plan/discard`, { method: "POST" }),
+  /** PATCH /api/notes/{id}/names: a title or a group name. Nothing runs. Answers with the name it replaced. */
+  rename: (id: string, name: string) =>
+    call<{ was: string }>(`/api/notes/${NOTE}/names`, { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify({ id, name }) }),
+  /** DELETE /api/notes/{id}/checks/{check}: a new version without the check, current at once. Nothing runs. */
+  removeCheck: (check: string) => call<{ version: number }>(`/api/notes/${NOTE}/checks/${check}`, { method: "DELETE" }),
+  /** GET /api/notes: the notes of the workspace. */
+  listNotes: () => call<NoteItem[]>("/api/notes"),
+  /** POST /api/notes: a new empty note. */
+  newNote: () => call<NoteItem>("/api/notes", { method: "POST" }),
+  /** DELETE /api/notes/{id}: the note, its versions, runs and chat. Refused for the only note. */
+  deleteNote: (id: string) => call<{ ok: boolean }>(`/api/notes/${id}`, { method: "DELETE" }),
 };
