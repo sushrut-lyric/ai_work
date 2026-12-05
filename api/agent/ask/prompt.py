@@ -54,10 +54,22 @@ def with_draft(body: str, draft: Note, ran: dict[str, Any]) -> str:
     return json.dumps(found, default=str, separators=(",", ":"))
 
 
-def with_attached(body: str, items: list[dict[str, Any]], note: Note | None) -> str:
-    """What the builder pointed at with @, as id and SQL, so the agent knows which is meant."""
+def with_attached(
+    body: str,
+    items: list[dict[str, Any]],
+    note: Note | None,
+    groups: list[dict[str, Any]] | None = None,
+) -> str:
+    """What the builder pointed at with @, as id and SQL, so the agent knows which is meant.
+
+    A group is given as the steps, outputs and tables the page draws in it (the view's groups).
+    """
     found = json.loads(body)
-    found["attached"] = [_resolve(i, note) for i in items if isinstance(i, dict)]
+    found["attached"] = [
+        _group(i, note, groups or []) if i.get("type") == "group" else _resolve(i, note)
+        for i in items
+        if isinstance(i, dict)
+    ]
     return json.dumps(found, default=str, separators=(",", ":"))
 
 
@@ -84,6 +96,19 @@ def _resolve(item: dict[str, Any], note: Note | None) -> dict[str, Any]:
         return said | {"title": check.title, "sql": check.sql}
     if output:
         return said | {"name": output.name, "step": output.step}
-    if kind == "group":
-        return said | {"name": item.get("label")}
     return said
+
+
+def _group(item: dict[str, Any], note: Note | None, groups: list[dict[str, Any]]) -> dict[str, Any]:
+    said: dict[str, Any] = {"type": "group", "id": item.get("id")}
+    group = next((g for g in groups if g["id"] == item.get("id")), None)
+    if note is None or group is None:
+        return said | {"name": item.get("label")}
+    steps = {s.id: s.title for s in note.steps}
+    outputs = {o.id: o.name for o in note.outputs}
+    return said | {
+        "name": group["name"],
+        "steps": [{"id": i, "title": steps.get(i)} for i in group["steps"]],
+        "outputs": [{"id": i, "name": outputs.get(i)} for i in group["outputs"]],
+        "tables": group["inputs"],
+    }

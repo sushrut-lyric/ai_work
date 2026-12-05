@@ -6,10 +6,13 @@ from api.agent import store
 from api.agent.ask import prompt, result
 from api.agent.tools.context import Context
 from api.notes import store as notes
+from api.notes.schema import Note
+from api.notes.view import build_view
 from api.runs import schemas
 from api.runs import store as runs
 from api.tables import intake
 from api.tables import store as tables
+from api.tables.schema import Table
 
 Messages = list[dict[str, Any]]
 
@@ -46,6 +49,18 @@ def begin(ask_id: int) -> tuple[Context, Messages]:
     if draft and draft_ran:
         body = prompt.with_draft(body, draft[1], draft_ran)
     if ask["attached"]:
-        body = prompt.with_attached(body, ask["attached"], draft[1] if draft else ctx.before)
+        # What the page shows: the draft if one waits, else the current version
+        shown, shown_ran = (draft[1], draft_ran) if draft and draft_ran else (ctx.before, ran_all)
+        groups = _groups(shown, shown_ran, found) if shown else []
+        body = prompt.with_attached(body, ask["attached"], shown, groups)
     content = [{"type": "text", "text": body}, {"type": "text", "text": ask["text"]}]
     return ctx, [{"role": "user", "content": content}]
+
+
+def _groups(note: Note, ran: dict[str, Any], found: list[Table]) -> list[dict[str, Any]]:
+    """The groups the page draws, with their tables by the name the context uses."""
+    named = {t.id: t.table for t in found}
+    return [
+        g | {"inputs": [named.get(i, i) for i in g["inputs"]]}
+        for g in build_view(note, ran, found)["groups"]
+    ]

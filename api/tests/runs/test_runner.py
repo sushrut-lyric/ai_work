@@ -8,6 +8,7 @@ from api import db
 from api.notes import store as notes
 from api.notes.schema import Note
 from api.runs import runner, schemas, store
+from api.tables import store as tables
 from api.tables.schema import Table
 from api.tests.workspace import NOTE_ID
 
@@ -219,3 +220,13 @@ def test_a_run_still_running_at_startup_is_interrupted_and_its_schema_dropped(
     with db.connection() as conn:
         row = conn.execute("select status from app.runs where id = %s", (run_id,)).fetchone()
     assert row == ("interrupted",)
+
+
+def test_a_table_no_step_reads_can_be_deleted_while_runs_are_kept(workspace: list[Table]) -> None:
+    orders, customers = workspace
+    note = make_note(("big", f"select * from {orders.table} where amount >= 20"))
+    assert runner.run_version(NOTE_ID, 1, note, workspace, None).ok
+    with db.connection() as conn:
+        tables.delete(conn, {"id": customers.id, "name": customers.table})
+    with pytest.raises(psycopg.errors.DependentObjectsStillExist), db.connection() as conn:
+        tables.delete(conn, {"id": orders.id, "name": orders.table})

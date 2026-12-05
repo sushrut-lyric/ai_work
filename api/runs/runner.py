@@ -58,7 +58,9 @@ def run_version(
             [(c.id, reads) for c, reads in checks],
         )
         schema = f"r_{run_id}"
-        schemas.make(conn, schema, tables)
+        # Only what the note reads: a view holds its table, and an unread table can be deleted
+        read = {t for _, reads in plan + checks for t in reads}
+        schemas.make(conn, schema, [t for t in tables if t.table in read])
         copies = schemas.copyable(conn, previous_run)
     error = _run_steps(run_id, schema, plan, hashes, copies)
     if error is None:
