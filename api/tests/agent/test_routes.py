@@ -96,3 +96,18 @@ def test_with_no_note_yet_the_state_is_empty(client: TestClient) -> None:
     state = client.get(f"/api/notes/{NOTE}").json()
     assert state["note"] is None and state["version"] is None and state["busy"] is None
     assert state["chat"] == [] and state["can_undo"] is False
+
+
+def test_the_log_of_an_ask_is_a_page_behind_the_passphrase(
+    client: TestClient, workspace: list[Table]
+) -> None:
+    replay.scripted.load(
+        [turn(use("save_note", note_args(workspace))), turn({"type": "text", "text": "Built."})]
+    )
+    ask_id = client.post(f"/api/notes/{NOTE}/asks", json={"text": "Big orders"}).json()["ask_id"]
+    wait_until_idle(client)
+    page = client.get(f"/debug/asks/{ask_id}")
+    assert page.status_code == 200 and "text/html" in page.headers["content-type"]
+    assert "Tool save_note" in page.text and "Big orders" in page.text
+    assert client.get("/debug/asks/999999999").status_code == 404
+    assert TestClient(app).get(f"/debug/asks/{ask_id}").status_code == 401

@@ -5,7 +5,7 @@ import anthropic
 import httpx2
 import pytest
 
-from api import db
+from api import db, settings
 from api.agent import store
 from api.agent.ask import loop, replay
 from api.agent.tools import registry
@@ -181,7 +181,7 @@ def test_a_model_that_does_not_answer_fails_the_ask_with_a_reason(workspace: lis
     request = httpx2.Request("POST", "http://model")
     done = ask("go", anthropic.APITimeoutError(request=request))
     assert done["status"] == "failed"
-    assert done["result"]["reason"] == "The model did not answer: APITimeoutError."
+    assert done["result"]["reason"] == "The model did not answer: APITimeoutError. Try again."
 
 
 def test_a_crash_in_a_tool_ends_the_ask_failed_and_is_raised(
@@ -285,3 +285,40 @@ def test_the_model_is_told_how_each_check_ended(workspace: list[Table]) -> None:
     ask("two", turn(text("Nothing to do.")))
     context = replay.scripted.calls[0]["messages"][0]["content"][0]["text"]
     assert '"checks_of_each":{"c1":{"state":"failed","rows":1,"error":null}}' in context
+
+
+def test_an_ask_past_its_seconds_fails_and_the_last_good_version_stays(
+    workspace: list[Table], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ask("one", turn(use("save_note", note_args(workspace))), turn(text("first")))
+    monkeypatch.setattr(settings, "ASK_SECONDS", 0)
+    done = ask("two", turn(text("never asked")))
+    assert done["status"] == "failed" and done["result"]["changed"] is False
+    assert done["result"]["reason"].endswith("Try again.")
+    assert current_version() == 1
+    assert len(replay.scripted.calls) == 0
+
+
+def test_an_ask_past_its_tokens_stops_before_the_next_round(workspace: list[Table]) -> None:
+    heavy = turn(use("list_tables", {}))
+    heavy["usage"] = {"input_tokens": settings.ASK_TOKEN_CEILING + 1}
+    done = ask("go", heavy, turn(text("never asked")))
+    assert done["status"] == "failed" and "tokens" in done["result"]["reason"]
+    assert len(replay.scripted.calls) == 1 and current_version() is None
+
+
+def test_a_note_cut_off_by_the_model_limit_is_not_kept(workspace: list[Table]) -> None:
+    cut = {"content": [text("The note starts")], "stop_reason": "max_tokens"}
+    ask("one", turn(use("save_note", note_args(workspace))), turn(text("first")))
+    done = ask("two", cut)
+    assert done["status"] == "failed" and "ran out of room" in done["result"]["reason"]
+    assert done["result"]["reason"].endswith("Try again.") and current_version() == 1
+
+
+def test_a_step_with_no_rows_is_built_and_says_zero(workspace: list[Table]) -> None:
+    none = "select b.id, c.city from big b join zz_runner_customers c using (customer) where false"
+    done = ask(
+        "go", turn(use("save_note", note_args(workspace, second=none))), turn(text("Built."))
+    )
+    assert done["status"] == "done" and done["result"]["changed"] is True
+    assert [s["rows"] for s in done["result"]["steps"]] == [3, 0]

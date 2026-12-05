@@ -3,10 +3,11 @@ import threading
 from typing import Annotated, Any
 
 from fastapi import APIRouter
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, StringConstraints
 
 from api import db, settings
-from api.agent import state, store
+from api.agent import log_page, state, store
 from api.agent.ask import loop
 from api.agent.tools import skill_files
 from api.errors import AppError
@@ -15,6 +16,7 @@ from api.runs.shown import previous
 from api.tables import store as tables
 
 router = APIRouter(prefix="/api/notes")
+debug = APIRouter(prefix="/debug")
 NOT_FOUND = "That note is not here."
 
 
@@ -61,3 +63,13 @@ def undo(note_id: str) -> dict[str, int]:
             raise AppError("not_found", "There is no earlier version to go back to.")
         notes.make_current(conn, note_id, n)
     return {"version": n}
+
+
+@debug.get("/asks/{ask_id}", response_class=HTMLResponse)
+def ask_log(ask_id: int) -> str:
+    """What the agent did about one ask, for the person looking into a bad answer."""
+    with db.connection() as conn:
+        found = store.record(conn, ask_id)
+    if found is None:
+        raise AppError("not_found", "That ask is not here.")
+    return log_page.render(found)

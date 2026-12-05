@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from api import db
 from api.main import app
+from api.tables import store
 
 pytestmark = pytest.mark.usefixtures("database")
 GOOD = "zz route test good.csv"
@@ -112,3 +113,14 @@ def test_the_table_limit_refuses_the_extra_file_and_says_why(
     monkeypatch.setattr(settings, "MAX_TABLES", used[0])
     refused = upload(client, (OTHER, b"a\n1\n"))
     assert refused[0]["ok"] is False and "limit" in str(refused[0]["reason"])
+
+
+def test_an_upload_is_refused_with_its_reason_when_the_database_is_nearly_full(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    before = [t["id"] for t in client.get("/api/tables").json()]
+    monkeypatch.setattr(store, "database_fill", lambda _conn: 0.7)
+    results = upload(client, (GOOD, b"Carrier,Cost\nA,1\n"))
+    assert results[0]["ok"] is False
+    assert "70% full" in str(results[0]["reason"]) and "try again" in str(results[0]["reason"])
+    assert [t["id"] for t in client.get("/api/tables").json()] == before

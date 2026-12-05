@@ -40,6 +40,18 @@ def get(conn: psycopg.Connection[Any], ask_id: int) -> dict[str, Any]:
     return dict(zip(("id", "note_id", "text", "attached", "status", "events"), row, strict=True))
 
 
+def record(conn: psycopg.Connection[Any], ask_id: int) -> dict[str, Any] | None:
+    """Everything kept about one ask, for its log page. None when there is no such ask."""
+    keys = (
+        "id note_id text status reply result events model skill_version "
+        "tokens_in tokens_out started_at finished_at"
+    ).split()
+    row = conn.execute(
+        f"select {', '.join(keys)} from app.asks where id = %s", (ask_id,)
+    ).fetchone()
+    return dict(zip(keys, row, strict=True)) if row else None
+
+
 def running(conn: psycopg.Connection[Any], note_id: str) -> dict[str, Any] | None:
     row = conn.execute(
         "select id, text, events from app.asks where note_id = %s and status = 'running'",

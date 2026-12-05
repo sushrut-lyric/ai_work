@@ -1,0 +1,150 @@
+{
+ "title": "Ocean carriers, priced",
+ "steps": [
+  {
+   "id": "s1",
+   "table": "sailings_clean",
+   "title": "Fix carrier and port spellings",
+   "tag": "clean",
+   "parts": [
+    {
+     "line": null,
+     "sql": "SELECT"
+    },
+    {
+     "line": "Rename two carriers to the names the rates use",
+     "sql": "  CASE carrier WHEN 'CMDU' THEN 'CMA_CGM' WHEN 'MAEU' THEN 'Maersk' ELSE carrier END AS carrier,"
+    },
+    {
+     "line": "Rename three loading ports to the codes the rates use",
+     "sql": "  CASE pol WHEN 'KHKOS' THEN 'KHSHV' WHEN 'IDSEM' THEN 'IDSRG' WHEN 'CNQIN' THEN 'CNTAO' ELSE pol END AS pol,"
+    },
+    {
+     "line": null,
+     "sql": "  pod, planned_fob_date\nFROM sailing_schedule"
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "table": "rates_this_quarter",
+   "title": "Keep this quarter's dry rates",
+   "tag": "filter",
+   "parts": [
+    {
+     "line": null,
+     "sql": "SELECT *\nFROM ocean_freight_rates"
+    },
+    {
+     "line": "Keep rates for the quarter 2026Q2",
+     "sql": "WHERE atd_quarter = '2026Q2'"
+    },
+    {
+     "line": "Keep dry containers only",
+     "sql": "  AND cargo_type = 'DRY'"
+    },
+    {
+     "line": "Drop rows with no carrier",
+     "sql": "  AND carrier IS NOT NULL"
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "table": "rates_by_container",
+   "title": "Match rates to containers",
+   "tag": "join",
+   "parts": [
+    {
+     "line": null,
+     "sql": "SELECT r.carrier, r.pol, r.container_size, r.ocean_p2p, c.asset_id AS asset\nFROM rates_this_quarter r"
+    },
+    {
+     "line": "Give each rate every container of its size and cargo type",
+     "sql": "JOIN container_options c\n  ON c.container_size = r.container_size\n AND c.packaging_type = r.cargo_type"
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "table": "carriers_that_sail",
+   "title": "Keep carriers that actually sail",
+   "tag": "filter",
+   "parts": [
+    {
+     "line": null,
+     "sql": "SELECT r.*\nFROM rates_by_container r"
+    },
+    {
+     "line": "Keep a carrier only where the schedule shows it sailing from that port",
+     "sql": "WHERE EXISTS (\n  SELECT 1 FROM sailings_clean s\n  WHERE s.pol = r.pol AND s.carrier = r.carrier)"
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "table": "ocean_carriers_priced",
+   "title": "Price each carrier",
+   "tag": "calculate",
+   "parts": [
+    {
+     "line": null,
+     "sql": "SELECT carrier, container_size, asset, pol AS port,"
+    },
+    {
+     "line": "Turn the ocean rate from pounds into dollars at 1.33",
+     "sql": "  round(ocean_p2p * 1.33, 2) AS cost_usd\nFROM carriers_that_sail"
+    }
+   ]
+  }
+ ],
+ "outputs": [
+  {
+   "id": "o1",
+   "step": "s5",
+   "name": "Ocean carriers, priced",
+   "group": "Ocean carriers",
+   "asked_columns": [
+    "carrier",
+    "container_size",
+    "asset",
+    "port",
+    "cost_usd"
+   ]
+  }
+ ],
+ "checks": [
+  {
+   "id": "c1",
+   "on": "o1",
+   "title": "One row per carrier, container and port",
+   "sql": "SELECT carrier, asset, port, count(*) AS copies\nFROM ocean_carriers_priced\nGROUP BY carrier, asset, port\nHAVING count(*) > 1"
+  },
+  {
+   "id": "c2",
+   "on": "o1",
+   "title": "Every cost is above zero",
+   "sql": "SELECT *\nFROM ocean_carriers_priced\nWHERE cost_usd IS NULL OR cost_usd <= 0"
+  },
+  {
+   "id": "c3",
+   "on": "s4",
+   "title": "Every sailing in the schedule has a rate",
+   "sql": "SELECT s.carrier, s.pol, count(*) AS sailings\nFROM sailings_clean s\nWHERE NOT EXISTS (\n  SELECT 1 FROM rates_this_quarter r\n  WHERE r.carrier = s.carrier AND r.pol = s.pol)\nGROUP BY s.carrier, s.pol"
+  }
+ ],
+ "assumptions": [
+  {
+   "text": "This quarter is 2026Q2: the sailings run April to June",
+   "step": "s2"
+  },
+  {
+   "text": "A carrier with a rate but no sailing from that port is dropped",
+   "step": "s4"
+  },
+  {
+   "text": "Pounds become dollars at 1.33. You did not give a rate",
+   "step": "s5"
+  }
+ ]
+}

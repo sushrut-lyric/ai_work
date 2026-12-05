@@ -1,6 +1,7 @@
 # What the model is told and offered: the skill files, the version, the tools, the context.
 import json
 
+from api import settings
 from api.agent.ask import prompt
 from api.agent.tools import registry, skill_files
 from api.agent.tools.context import Context
@@ -75,3 +76,15 @@ def test_the_context_says_how_each_check_ended() -> None:
     body = json.loads(prompt.context(ctx, None, [], None, ended))
     assert body["checks_of_each"] == ended
     assert json.loads(prompt.context(ctx, None, []))["checks_of_each"] == {}
+
+
+def test_a_table_of_sixty_columns_is_profiled_for_forty_and_names_the_rest() -> None:
+    columns = [Column(name=f"c{i}", label=f"C{i}", type="text") for i in range(60)]
+    wide = Table(
+        id="t_w", table="wide", name="Wide", file="w.csv", rows=1, columns=columns, hash="h"
+    )
+    ctx = Context("n1", 1, [wide], {}, "ask_1", ["wide"])
+    body = json.loads(prompt.context(ctx, None, []))
+    shown = body["tables"][0]
+    assert len(shown["columns"]) == settings.PROFILE_COLUMNS == 40
+    assert shown["more_columns"] == 20
