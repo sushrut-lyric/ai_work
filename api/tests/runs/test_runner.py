@@ -243,3 +243,24 @@ def test_views_old_runs_made_on_tables_they_never_read_are_dropped(workspace: li
         tables.delete(conn, {"id": customers.id, "name": customers.table})
     with pytest.raises(psycopg.errors.DependentObjectsStillExist), db.connection() as conn:
         tables.delete(conn, {"id": orders.id, "name": orders.table})
+
+
+def test_a_question_after_a_change_that_renames_a_column_reads_the_new_name(
+    workspace: list[Table],
+) -> None:
+    """Eval C8: a draft renamed a column, and the ask's views onto the steps could not follow."""
+    orders = workspace[0].table
+    first = runner.run_version(
+        NOTE_ID, 1, make_note(("big", f"select id from {orders}")), workspace, None
+    )
+    renamed = make_note(("big", f"select id as order_id from {orders}"))
+    second = runner.run_version(NOTE_ID, 2, renamed, workspace, first.run_id)
+    scratch = "a_test_rename"
+    try:
+        assert schemas.make_scratch(scratch, workspace, first.run_id) == ["big"]
+        schemas.expose(scratch, second.run_id, ["big"])
+        with db.as_runner(scratch) as conn:
+            found = conn.execute("select * from big limit 0")
+            assert [c.name for c in found.description or []] == ["order_id"]
+    finally:
+        schemas.drop([scratch])
