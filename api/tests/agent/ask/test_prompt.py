@@ -67,3 +67,11 @@ def test_a_table_with_no_profile_still_lists_its_columns() -> None:
     ctx = Context("n1", 1, [a_table()], {}, "ask_1", ["rates"])
     body = json.loads(prompt.context(ctx, None, []))
     assert body["tables"][0]["columns"] == [{"name": "carrier", "type": "text"}]
+
+
+def test_the_context_says_how_each_check_ended() -> None:
+    ctx = Context("n1", 1, [a_table()], {}, "ask_1", ["rates"])
+    ended = {"c1": {"state": "failed", "rows": 3, "error": None}}
+    body = json.loads(prompt.context(ctx, None, [], None, ended))
+    assert body["checks_of_each"] == ended
+    assert json.loads(prompt.context(ctx, None, []))["checks_of_each"] == {}

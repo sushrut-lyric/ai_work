@@ -69,5 +69,9 @@ def _record(ctx: Context, reply: Reply, note: Note | None) -> Reply:
     assumptions = [a.model_dump() for a in note.assumptions] if note and reply["ok"] else []
     outputs = len(note.outputs) if note else 0
     changed = diff.cards_changed(ctx.before, note) if note and reply["ok"] else None
-    ctx.saves.append(reply | {"assumptions": assumptions, "outputs": outputs, "diff": changed})
+    titles = [{"id": c.id, "title": c.title} for c in note.checks] if note else []
+    ctx.saves.append(
+        reply
+        | {"assumptions": assumptions, "outputs": outputs, "diff": changed, "check_titles": titles}
+    )
     return reply

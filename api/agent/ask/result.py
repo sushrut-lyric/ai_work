@@ -17,11 +17,31 @@ def result_of(saves: list[dict[str, Any]], stopped: str | None) -> Result:
             ],
             "outputs": last["outputs"],
             "checks_failed": [c["id"] for c in last["checks"] if c["state"] != "passed"],
+            "checks": _checks(last),
             "assumptions": last["assumptions"],
             "diff": last["diff"],
             "reran": _reran(last),
         }
     return {"changed": False, "reason": stopped or _why_not(saves)}
+
+
+def _checks(save: dict[str, Any]) -> dict[str, Any]:
+    """How many checks, which have rows that break them, which could not run."""
+    got = save["checks"]
+    title = {t["id"]: t["title"] for t in save["check_titles"]}
+    return {
+        "n": len(got),
+        "failed": [
+            {"id": c["id"], "title": title[c["id"]], "rows": c["rows"]}
+            for c in got
+            if c["state"] == "failed"
+        ],
+        "errored": [
+            {"id": c["id"], "title": title[c["id"]], "error": c["error"]}
+            for c in got
+            if c["state"] == "error"
+        ],
+    }
 
 
 def _reran(save: dict[str, Any]) -> int:
