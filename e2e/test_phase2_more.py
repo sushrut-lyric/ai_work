@@ -109,7 +109,8 @@ def test_f11_f12_a_new_note_planned_first_then_built_then_deleted(page: Page) ->
     page.locator("#notes-btn").click()
     page.locator("#new-note").click()
     expect(page.locator("#state")).to_contain_text("4 tables, nothing built")
-    page.get_by_label("Plan first").check()
+    page.get_by_text("Plan first", exact=True).click()  # the switch draws over a hidden checkbox
+    expect(page.locator("#plan-first")).to_be_checked()
     turns("save_note", NOTE, "Here is the plan.")
     ask(page, "Price each ocean carrier.")
     expect(page.locator("#build-it")).to_be_visible(timeout=BUILD_MS)

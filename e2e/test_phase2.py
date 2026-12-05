@@ -44,7 +44,9 @@ def page(base_url: str) -> Iterator[Page]:
     wipe()
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        opened = browser.new_page(viewport={"width": 1500, "height": 900})
+        # Wide enough for the agent, the page and Details at once: narrower, the agent folds while
+        # Details is open (design/src/g_app.jsx), and Accept and Reject fold with it.
+        opened = browser.new_page(viewport={"width": 1600, "height": 900})
         opened.set_default_timeout(WAIT_MS)
         expect.set_options(timeout=WAIT_MS)
         opened.goto(base_url)
