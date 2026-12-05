@@ -2,7 +2,7 @@
 import threading
 from typing import Annotated, Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, BackgroundTasks
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, StringConstraints
 
@@ -69,16 +69,20 @@ def undo(note_id: str) -> dict[str, int]:
 
 
 @router.post("/{note_id}/draft/accept")
-def accept_draft(note_id: str) -> dict[str, int]:
+def accept_draft(note_id: str, after: BackgroundTasks) -> dict[str, int]:
     """The draft becomes the current version. It has run already, so nothing runs again."""
     _idle(note_id)
-    return {"version": drafts.accept(note_id)}
+    version = drafts.accept(note_id)
+    after.add_task(drafts.tidy, note_id)
+    return {"version": version}
 
 
 @router.post("/{note_id}/draft/reject")
-def reject_draft(note_id: str) -> dict[str, int]:
+def reject_draft(note_id: str, after: BackgroundTasks) -> dict[str, int]:
     _idle(note_id)
-    return {"version": drafts.reject(note_id)}
+    version = drafts.reject(note_id)
+    after.add_task(drafts.tidy, note_id)
+    return {"version": version}
 
 
 def _idle(note_id: str) -> None:

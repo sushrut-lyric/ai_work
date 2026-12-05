@@ -92,16 +92,20 @@ def finished(conn: psycopg.Connection[Any], note_id: str, limit: int) -> list[di
 
 
 def chat(conn: psycopg.Connection[Any], note_id: str) -> list[dict[str, Any]]:
-    """Each ask, and for one that made a draft, what became of it: the status of its version."""
+    """Each ask, and for one that made a draft, what became of it: the status of its version.
+
+    The events of an ask still running come too, so the page's state needs no second query.
+    """
     rows = conn.execute(
         "select a.id, a.text, a.attached, a.status, a.reply, a.result, "
-        "case when (a.result ->> 'draft')::boolean then v.status end "
+        "case when (a.result ->> 'draft')::boolean then v.status end, "
+        "case when a.status = 'running' then a.events end "
         "from app.asks a left join app.versions v "
         "on v.note_id = a.note_id and v.n = (a.result ->> 'version')::int "
         "where a.note_id = %s order by a.id",
         (note_id,),
     ).fetchall()
-    keys = ("id", "text", "attached", "status", "reply", "result", "draft")
+    keys = ("id", "text", "attached", "status", "reply", "result", "draft", "events")
     return [dict(zip(keys, r, strict=True)) for r in rows]
 
 

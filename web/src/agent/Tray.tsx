@@ -33,10 +33,20 @@ function linesOf(d: NoteView): Line[] {
   return lines;
 }
 
-type Props = { draft: NoteView; busy: boolean; onSee: (id: string) => void; onDecide: (accept: boolean) => void };
+type Props = { draft: NoteView; busy: boolean; onSee: (id: string) => void; onDecide: (accept: boolean) => Promise<void> };
 
 export function Tray({ draft, busy, onSee, onDecide }: Props) {
   const [open, setOpen] = useState(true);
+  // One decision at a time: the buttons wait for the answer, so a second click cannot land on nothing.
+  const [deciding, setDeciding] = useState(false);
+  const decide = async (accept: boolean) => {
+    setDeciding(true);
+    try {
+      await onDecide(accept);
+    } finally {
+      setDeciding(false);
+    }
+  };
   const cards = [...draft.steps, ...draft.outputs, ...draft.checks].filter((x) => x.mark);
   const counts = draft.counts ?? { added: 0, modified: 0, deleted: 0, affected: 0 };
   return (
@@ -48,10 +58,10 @@ export function Tray({ draft, busy, onSee, onDecide }: Props) {
         </button>
         <MarkCounts c={counts} />
         <span className="tr-a">
-          <Button id="reject" size="compact-xs" variant="default" disabled={busy} onClick={() => onDecide(false)}>
+          <Button id="reject" size="compact-xs" variant="default" disabled={busy || deciding} onClick={() => void decide(false)}>
             Reject
           </Button>
-          <Button id="accept" size="compact-xs" variant="filled" color="dark" disabled={busy} onClick={() => onDecide(true)}>
+          <Button id="accept" size="compact-xs" variant="filled" color="dark" disabled={busy || deciding} loading={deciding} onClick={() => void decide(true)}>
             Accept
           </Button>
         </span>

@@ -28,7 +28,8 @@ def element_rows(
 ) -> Rows:
     _known(note_id)
     with db.connection() as conn:
-        found = _holding(shown.draft(conn, note_id), element) or shown.of(conn, note_id)
+        both = shown.load(conn, note_id)
+        found = _holding(shown.pick_draft(both), element) or shown.pick(both)
         if found is None or found.run_id is None:
             raise AppError("not_found", NO_NOTE)
         ran_all = store.state_of(conn, found.run_id)

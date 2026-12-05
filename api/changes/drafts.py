@@ -59,23 +59,32 @@ def make(note_id: str, ask_id: int | None, note: Note, tables: list[Table]) -> M
 
 
 def accept(note_id: str) -> int:
-    """The draft becomes current. It has already run, so nothing runs again."""
-    with db.connection() as conn:
-        waiting = notes.building(conn, note_id, "draft")
-        if waiting is None:
-            raise AppError("not_found", NO_DRAFT)
-        notes.make_current(conn, note_id, waiting[0])
-    schemas.prune(note_id)
-    return waiting[0]
+    """The draft becomes current. It has already run, so nothing runs again.
+
+    The tables of runs no longer kept are dropped by `tidy`, after the builder has the answer.
+    """
+    return _decide(note_id, "current")
 
 
 def reject(note_id: str) -> int:
-    """The draft is dropped with its tables. The current version is as it was."""
+    """The draft is set aside. The current version is as it was. `tidy` drops its tables."""
+    return _decide(note_id, "rejected")
+
+
+def tidy(note_id: str) -> None:
+    """Drops the schemas of runs no longer kept. Slow on a far database, so it runs last."""
+    schemas.prune(note_id)
+
+
+def _decide(note_id: str, status: str) -> int:
     with db.connection() as conn:
         waiting = notes.building(conn, note_id, "draft")
         if waiting is None:
             raise AppError("not_found", NO_DRAFT)
-        _drop(conn, note_id, waiting[0], "rejected")
+        if status == "current":
+            notes.make_current(conn, note_id, waiting[0])
+        else:
+            notes.set_status(conn, note_id, waiting[0], status)
     return waiting[0]
 
 

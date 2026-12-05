@@ -4,6 +4,7 @@ services:
     name: nct-ai-first-poc
     runtime: python
     plan: free
+    region: virginia  # beside the database (Neon, us-east-1): each trip to it is about 1 ms, not 70
     branch: main
     autoDeployTrigger: commit
     buildCommand: pip install uv && uv sync --frozen --no-dev && cd web && npm ci && npm run build

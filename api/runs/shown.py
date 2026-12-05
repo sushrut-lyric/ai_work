@@ -17,28 +17,74 @@ class Shown:
     status: str  # "building", "current" or "draft"
 
 
-def of(conn: psycopg.Connection[Any], note_id: str) -> Shown | None:
-    """The version being built if there is one, else the current one."""
-    built = notes.building(conn, note_id)
-    if built:
-        return Shown(built[0], built[1], store.run_of_building(conn, note_id), "building")
-    current = notes.current(conn, note_id)
-    if current:
-        return Shown(current[0], current[1], store.run_of_current(conn, note_id), "current")
+@dataclass
+class Found:
+    """The note's versions and runs, read in two queries. Everything below picks from these."""
+
+    versions: list[tuple[int, str, Note | None]]  # newest first
+    runs: list[dict[str, Any]]  # newest first
+
+
+def load(conn: psycopg.Connection[Any], note_id: str) -> Found:
+    return Found(notes.versions(conn, note_id), store.runs_of(conn, note_id))
+
+
+def _latest(found: Found, status: str) -> tuple[int, Note] | None:
+    return next(((n, doc) for n, s, doc in found.versions if s == status and doc), None)
+
+
+def _run(found: Found, version: int, ok: bool = False, kept: bool = False) -> int | None:
+    for r in found.runs:
+        if r["version"] == version and (not ok or r["status"] == "ok") and (not kept or r["kept"]):
+            return int(r["id"])
     return None
+
+
+def pick(found: Found) -> Shown | None:
+    """The version being built if there is one, else the current one."""
+    built = _latest(found, "building")
+    if built:
+        return Shown(built[0], built[1], _run(found, built[0]), "building")
+    current = _latest(found, "current")
+    if current:
+        return Shown(current[0], current[1], _run(found, current[0], ok=True), "current")
+    return None
+
+
+def pick_draft(found: Found) -> Shown | None:
+    """The draft that waits, with its run, if there is one."""
+    waiting = _latest(found, "draft")
+    if waiting is None:
+        return None
+    return Shown(waiting[0], waiting[1], _run(found, waiting[0], ok=True, kept=True), "draft")
+
+
+def drafting_run(found: Found) -> int | None:
+    """The run of a draft being made right now, if there is one."""
+    making = _latest(found, "drafting")
+    return _run(found, making[0]) if making else None
+
+
+def pick_previous(found: Found) -> int | None:
+    """The newest older version whose run is still kept: the one Undo goes back to."""
+    current = _latest(found, "current")
+    if current is None:
+        return None
+    older = [n for n, s, _ in found.versions if s == "old" and n < current[0]]
+    return next((n for n in older if _run(found, n, ok=True, kept=True) is not None), None)
+
+
+def inputs_of(found: Found, run_id: int | None) -> dict[str, str]:
+    return next((dict(r["inputs"]) for r in found.runs if r["id"] == run_id), {})
+
+
+def of(conn: psycopg.Connection[Any], note_id: str) -> Shown | None:
+    return pick(load(conn, note_id))
 
 
 def draft(conn: psycopg.Connection[Any], note_id: str) -> Shown | None:
-    """The draft that waits, with its run, if there is one."""
-    waiting = notes.building(conn, note_id, "draft")
-    if waiting is None:
-        return None
-    return Shown(waiting[0], waiting[1], store.kept_run_of(conn, note_id, waiting[0]), "draft")
+    return pick_draft(load(conn, note_id))
 
 
 def previous(conn: psycopg.Connection[Any], note_id: str) -> int | None:
-    """The newest older version whose run is still kept: the one Undo goes back to."""
-    for n in notes.older(conn, note_id):
-        if store.kept_run_of(conn, note_id, n) is not None:
-            return n
-    return None
+    return pick_previous(load(conn, note_id))

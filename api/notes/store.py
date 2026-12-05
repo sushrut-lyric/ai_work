@@ -40,14 +40,15 @@ def create_version(
 
 
 def make_current(conn: psycopg.Connection[Any], note_id: str, n: int) -> None:
+    """One statement, so it is one trip to the database."""
     conn.execute(
-        "update app.versions set status = 'old' where note_id = %s and status = 'current'",
-        (note_id,),
+        "with was as (update app.versions set status = 'old' "
+        "where note_id = %(note)s and status = 'current' and n <> %(n)s), "
+        "now as (update app.versions set status = 'current' "
+        "where note_id = %(note)s and n = %(n)s) "
+        "update app.notes set current_version = %(n)s where id = %(note)s",
+        {"note": note_id, "n": n},
     )
-    conn.execute(
-        "update app.versions set status = 'current' where note_id = %s and n = %s", (note_id, n)
-    )
-    conn.execute("update app.notes set current_version = %s where id = %s", (n, note_id))
 
 
 def set_status(conn: psycopg.Connection[Any], note_id: str, n: int, status: str) -> None:
@@ -68,14 +69,15 @@ def building(
     return (row[0], Note.model_validate(row[1])) if row else None
 
 
-def older(conn: psycopg.Connection[Any], note_id: str) -> list[int]:
-    """Version numbers below the current one that were once good, newest first."""
+def versions(conn: psycopg.Connection[Any], note_id: str) -> list[tuple[int, str, Note | None]]:
+    """Each version that can still be shown, newest first. The note only where the page needs it."""
     found = conn.execute(
-        "select v.n from app.versions v join app.notes n on n.id = v.note_id "
-        "where v.note_id = %s and v.status = 'old' and v.n < n.current_version order by v.n desc",
+        "select n, status, case when status in ('building', 'current', 'draft', 'drafting') "
+        "then doc end from app.versions where note_id = %s "
+        "and status in ('building', 'current', 'old', 'draft', 'drafting') order by n desc",
         (note_id,),
     ).fetchall()
-    return [int(r[0]) for r in found]
+    return [(int(n), status, Note.model_validate(doc) if doc else None) for n, status, doc in found]
 
 
 def fail_building(conn: psycopg.Connection[Any]) -> None:

@@ -27,7 +27,7 @@ type Props = {
   draft: NoteView | null;
   att: Attached[];
   onToggleAtt: (item: Attached) => void;
-  onDecide: (accept: boolean) => void;
+  onDecide: (accept: boolean) => Promise<void>;
 };
 
 export function Agent(props: Props) {
