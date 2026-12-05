@@ -1,6 +1,6 @@
 # Answer a question
 
-The state is `built` and the builder asks about the note or its data: why rows drop at a step, where a column comes from, how many rows have a property. A question changes nothing. You do not call `save_note`.
+The state is `built` or `draft` and the builder asks about the note or its data: why rows drop at a step, where a column comes from, how many rows have a property. A question changes nothing. You do not call `change_note`.
 
 ## 1 Understand
 
@@ -14,7 +14,7 @@ Decide which numbers you need, before you query. For "why do rows drop at a step
 
 ## 3 Do
 
-Call `run_query` for each number. It reads the uploaded tables and the steps of the current version, by their table names. One query can answer more than one number.
+Call `run_query` for each number. It reads the uploaded tables and the steps of the current version, or of the draft when one waits, by their table names. One query can answer more than one number.
 
 ## 4 Verify
 
@@ -22,4 +22,4 @@ Every number in your answer is in a tool result of this ask or in the rows the m
 
 ## 5 Report
 
-Fill the answer shape in `references/templates/template_reply.md`. Do not say the note changed, and do not offer to rebuild unless the builder asked for a change.
+Fill the answer shape in `references/templates/template_reply.md`. Do not say the note changed, and do not offer to change it unless the builder asked for a change.

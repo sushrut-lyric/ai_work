@@ -1,6 +1,6 @@
 # Build a note
 
-You are asked to make a note from the builder's words: a first build, or, when the state is `built` and they want something different, a rebuild that becomes a new version. Follow the five steps in order.
+The state is `none`: you are asked to make the first note from the builder's words. Follow the five steps in order.
 
 ## 1 Understand
 
@@ -9,8 +9,6 @@ You are asked to make a note from the builder's words: a first build, or, when t
 3. **A column the builder names for the output keeps all its values.** If the data has several values for it (several assets, ports, sizes, carriers), keep them all, unless the builder said to narrow it. Do not collapse it to one value with a filter, or with a join that picks one match.
 4. When a join, a filter or a conversion depends on the values, open `references/mechanics/mechanics_look_at_data.md` and look at them before you write the step.
 5. If the tables cannot answer the ask, go to step 5 with what is missing. Build nothing.
-
-When a note already exists: the builder wants a change. Keep the `id` and the `table` of every step you do not change, and its SQL exactly as it is, so the server reuses its result. A new step gets a new id.
 
 ## 2 Plan
 
@@ -35,12 +33,3 @@ Open `references/mechanics/mechanics_save_note.md`, then call `save_note` once w
 
 Fill `references/templates/template_reply.md` (the build reply), including what the checks cover and which failed. If you could not build what was asked, say what is missing instead.
 
-## When the builder asks for a check only
-
-The ask is "Add a check: ..." and the state is `built`. Do steps 1 to 5 in short:
-
-1. Find the step or output the rule is about. If the tables cannot answer it, say what is missing.
-2. Copy every step exactly as it is in the message: the same `id`, `table`, title, tag and SQL parts. Copy the outputs, the assumptions and the checks that are there. Change nothing else, so the server reuses every step and none runs again.
-3. Add one check, with the next free id, as `mechanics_checks.md` says.
-4. Call `save_note`. Read the state of the new check.
-5. Reply in one or two sentences: what the check says in the builder's words, and whether it passed or how many rows broke it.

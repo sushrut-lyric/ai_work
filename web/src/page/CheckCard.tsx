@@ -1,7 +1,8 @@
 // One card for a check: its rule in words, then Passed, Failed with its row count, or Could not run.
-import { plural } from "../base/format";
+import { fmt, plural } from "../base/format";
 import { Warn } from "../base/parts";
 import type { CheckView } from "../types";
+import { CardMarks } from "./CardMarks";
 import { classes, handlers, type Look } from "./look";
 
 /** The one line of facts, on the card and in Details. */
@@ -24,13 +25,19 @@ export function CheckCard({ check, look }: { check: CheckView; look: Look }) {
   const { state } = check.run;
   const base = "tcase" + (state === "planned" ? " plan" : state === "running" ? " run" : "");
   return (
-    <div data-el={check.id} className={classes(look, check.id, base, false)} {...handlers(look, check.id)}>
+    <div data-el={check.id} className={classes(look, check.id, base, false, check.mark)} {...handlers(look, check.id)}>
       <div className="r1">
         <span className="t">{check.title}</span>
-        <span className="mk">{(state === "failed" || state === "error") && <Warn />}</span>
+        <span className="mk">
+          <CardMarks look={look} id={check.id} mark={check.mark} ready={state !== "planned" && check.mark !== "deleted"} />
+          {(state === "failed" || state === "error") && <Warn />}
+        </span>
       </div>
       <div className="r2">
-        <span className="k-meta num">{checkFact(check.run)}</span>
+        <span className="k-meta num">
+          {checkFact(check.run)}
+          {look.draft && check.was && (check.was.state !== state ? ` · was ${check.was.state}` : ` · was ${fmt(check.was.rows ?? 0)}`)}
+        </span>
       </div>
     </div>
   );

@@ -1,0 +1,86 @@
+# The draft: a changed note that has run and waits. Made, replaced, accepted or rejected here.
+from dataclasses import dataclass
+from typing import Any
+
+import psycopg
+
+from api import db
+from api.changes.ops import only_checks
+from api.errors import AppError
+from api.notes import store as notes
+from api.notes.schema import Note
+from api.runs import runner, schemas
+from api.runs import store as runs
+from api.tables.schema import Table
+
+NO_DRAFT = "There is no draft to decide on."
+
+
+@dataclass
+class Made:
+    version: int
+    run_id: int
+    ok: bool
+    draft: bool  # False when only checks changed and the version became current at once
+
+
+def base(conn: psycopg.Connection[Any], note_id: str) -> tuple[int, Note] | None:
+    """What a change applies to: the draft if one waits, else the current version."""
+    return notes.building(conn, note_id, "draft") or notes.current(conn, note_id)
+
+
+def make(note_id: str, ask_id: int | None, note: Note, tables: list[Table]) -> Made:
+    """Runs the changed note, copying every step whose SQL and inputs did not change.
+
+    A change to checks alone, with no draft waiting, becomes current at once: no data changes.
+    """
+    with db.connection() as conn:
+        current = notes.current(conn, note_id)
+        waiting = notes.building(conn, note_id, "draft")
+        if current is None:
+            raise AppError("not_found", "There is no note to change yet.")
+        direct = waiting is None and only_checks(current[1], note)
+        copy_from = runs.kept_run_of(conn, note_id, waiting[0]) if waiting else None
+        copy_from = copy_from or runs.run_of_current(conn, note_id)
+        status = "building" if direct else "drafting"
+        version = notes.create_version(conn, note_id, note, ask_id, status)
+    ran = runner.run_version(note_id, version, note, tables, copy_from)
+    with db.connection() as conn:
+        if not ran.ok:
+            notes.set_status(conn, note_id, version, "failed")
+        elif direct:
+            notes.make_current(conn, note_id, version)
+        else:
+            if waiting:
+                _drop(conn, note_id, waiting[0], "replaced")
+            notes.set_status(conn, note_id, version, "draft")
+    schemas.prune(note_id)
+    return Made(version, ran.run_id, ran.ok, not direct)
+
+
+def accept(note_id: str) -> int:
+    """The draft becomes current. It has already run, so nothing runs again."""
+    with db.connection() as conn:
+        waiting = notes.building(conn, note_id, "draft")
+        if waiting is None:
+            raise AppError("not_found", NO_DRAFT)
+        notes.make_current(conn, note_id, waiting[0])
+    schemas.prune(note_id)
+    return waiting[0]
+
+
+def reject(note_id: str) -> int:
+    """The draft is dropped with its tables. The current version is as it was."""
+    with db.connection() as conn:
+        waiting = notes.building(conn, note_id, "draft")
+        if waiting is None:
+            raise AppError("not_found", NO_DRAFT)
+        _drop(conn, note_id, waiting[0], "rejected")
+    return waiting[0]
+
+
+def _drop(conn: psycopg.Connection[Any], note_id: str, version: int, status: str) -> None:
+    run_id = runs.kept_run_of(conn, note_id, version)
+    notes.set_status(conn, note_id, version, status)
+    if run_id is not None:
+        schemas.drop([f"r_{run_id}"])

@@ -3,6 +3,7 @@ import { Tooltip } from "@mantine/core";
 
 import { fmt, plural } from "../base/format";
 import type { OutputView, StepView } from "../types";
+import { CardMarks, wasRows } from "./CardMarks";
 import { classes, handlers, type Look } from "./look";
 import { TAG_HELP, TAGS } from "./tags";
 
@@ -19,16 +20,18 @@ export function StepCard({ step, look, ref }: { step: StepView; look: Look; ref?
   const base = state === "planned" ? "plan" : state === "running" ? "run" : "";
   const el = (ref ? "ref:" : "") + step.id;
   return (
-    <div data-el={el} className={classes(look, step.id, base, ref !== undefined)} {...handlers(look, step.id)}>
+    <div data-el={el} className={classes(look, step.id, base, ref !== undefined, step.mark)} {...handlers(look, step.id)}>
       <div className="r1">
         <span className="t">{look.names === "desc" ? step.title : step.table}</span>
-        <span className="mk" />
+        <span className="mk">{ref === undefined && <CardMarks look={look} id={step.id} mark={step.mark} ready={state !== "planned" && step.mark !== "deleted"} />}</span>
       </div>
       <div className="r2">
         <Tooltip label={TAG_HELP[step.tag]} withArrow openDelay={300}>
           <span className={"k-tag" + (state === "planned" ? " solo" : "")}>{TAGS[step.tag]}</span>
         </Tooltip>
-        <span className="k-meta num">{ref !== undefined ? `from ${ref}` : facts(state, rows, step.removed)}</span>
+        <span className="k-meta num">
+          {ref !== undefined ? `from ${ref}` : facts(state, rows, step.removed) + wasRows(look, step.was, rows, fmt)}
+        </span>
       </div>
     </div>
   );
@@ -38,13 +41,15 @@ export function OutputCard({ output, step, look }: { output: OutputView; step: S
   const rows = output.run.rows;
   const waiting = rows === null || step.run.state === "planned" || step.run.state === "running";
   return (
-    <div data-el={output.id} className={classes(look, output.id, "out" + (waiting ? " plan" : ""), false)} {...handlers(look, output.id)}>
+    <div data-el={output.id} className={classes(look, output.id, "out" + (waiting ? " plan" : ""), false, output.mark)} {...handlers(look, output.id)}>
       <div className="r1">
         <span className="t">{look.names === "desc" ? output.name : step.table}</span>
-        <span className="mk" />
+        <span className="mk">
+          <CardMarks look={look} id={output.id} mark={output.mark} ready={!waiting && output.mark !== "deleted"} />
+        </span>
       </div>
       <div className="r2">
-        <span className="k-meta num">{waiting ? "" : plural(rows, "row")}</span>
+        <span className="k-meta num">{waiting ? "" : plural(rows, "row") + wasRows(look, output.was, rows, fmt)}</span>
       </div>
     </div>
   );

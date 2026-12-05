@@ -28,7 +28,7 @@ def element_rows(
 ) -> Rows:
     _known(note_id)
     with db.connection() as conn:
-        found = shown.of(conn, note_id)
+        found = _holding(shown.draft(conn, note_id), element) or shown.of(conn, note_id)
         if found is None or found.run_id is None:
             raise AppError("not_found", NO_NOTE)
         ran_all = store.state_of(conn, found.run_id)
@@ -57,6 +57,15 @@ def code(note_id: str) -> list[dict[str, Any]]:
         {"output": o.id, "table": _table_of(found.note, o.step)} | query_of(found.note, o.id, reads)
         for o in found.note.outputs
     ]
+
+
+def _holding(found: shown.Shown | None, element: str) -> shown.Shown | None:
+    """The draft, when it has this card. A card the draft deleted is read from the current run."""
+    if found is None or found.run_id is None:
+        return None
+    note = found.note
+    ids = {s.id for s in note.steps} | {o.id for o in note.outputs} | {c.id for c in note.checks}
+    return found if element in ids else None
 
 
 def _table_of(note: Note, step_id: str) -> str:

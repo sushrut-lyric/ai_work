@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { SignedOut, api } from "./api";
-import type { NoteState, Rejection, Table } from "./types";
+import type { Attached, NoteState, Rejection, Table } from "./types";
 
 const POLL_MS = 1000; // while the agent works, the state is read this often
 
@@ -88,8 +88,8 @@ export function useServer() {
   );
 
   const ask = useCallback(
-    async (text: string): Promise<boolean> => {
-      const started = await guard(() => api.ask(text));
+    async (text: string, attached: Attached[] = []): Promise<boolean> => {
+      const started = await guard(() => api.ask(text, attached));
       await refreshNote();
       return Boolean(started);
     },
@@ -101,6 +101,15 @@ export function useServer() {
     await refreshNote();
     return done?.version;
   }, [guard, refreshNote]);
+
+  const decide = useCallback(
+    async (accept: boolean): Promise<number | undefined> => {
+      const done = await guard(accept ? api.acceptDraft : api.rejectDraft);
+      await refreshNote();
+      return done?.version;
+    },
+    [guard, refreshNote],
+  );
 
   return {
     tables,
@@ -116,5 +125,7 @@ export function useServer() {
     remove,
     ask,
     undo,
+    accept: () => decide(true),
+    reject: () => decide(false),
   };
 }

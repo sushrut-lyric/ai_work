@@ -58,6 +58,24 @@ def note_args(
     }
 
 
+def change_args(
+    tables: list[Table], second: str | None = None, checks: list[dict[str, str]] | None = None
+) -> dict[str, Any]:
+    """change_note: put step s2 with this SQL, and these checks. Every other list is empty."""
+    built = note_args(tables, second)
+    puts = [{"step": built["steps"][1], "after": "s1"}] if second else []
+    return {
+        "say": "Changed it.",
+        "put_steps": puts,
+        "delete_steps": [],
+        "put_outputs": [],
+        "delete_outputs": [],
+        "put_checks": checks or [],
+        "delete_checks": [],
+        "put_assumptions": [],
+    }
+
+
 def ask(words: str, *script: dict[str, Any] | Exception) -> dict[str, Any]:
     replay.scripted.load(list(script))
     with db.connection() as conn:
@@ -168,13 +186,43 @@ def test_describe_table_gives_a_profile_and_sample_rows(workspace: list[Table]) 
     assert "There is no table nothing" in tool_events[1]["result"]["error"]
 
 
-def test_asking_again_reuses_the_steps_that_did_not_change(workspace: list[Table]) -> None:
+def test_a_change_runs_only_what_changed_and_waits_as_a_draft(workspace: list[Table]) -> None:
     ask("one", turn(use("save_note", note_args(workspace))), turn(text("first")))
-    done = ask("two", turn(use("save_note", note_args(workspace))), turn(text("second")))
-    assert done["result"]["version"] == 2
-    assert [s["state"] for s in done["result"]["steps"]] == ["reused", "reused"]
+    oslo = (
+        f"select b.id, c.city from big b join {workspace[1].table} c "
+        "using (customer) where c.city = 'Oslo'"
+    )
+    done = ask("two", turn(use("change_note", change_args(workspace, oslo))), turn(text("second")))
+    block = done["result"]
+    assert block["draft"] is True and block["version"] == 2 and done["draft"] == "draft"
+    assert [s["state"] for s in block["steps"]] == ["reused", "ran"]
+    assert current_version() == 1
+    change = [e for e in done["events"] if e["kind"] == "tool"][0]["result"]
+    assert change["marks"] == {"added": [], "modified": ["s2"], "deleted": [], "affected": []}
     context = replay.scripted.calls[0]["messages"][0]["content"][0]["text"]
     assert '"title":"Big orders"' in context and '"asked":"one"' in context
+
+
+def test_with_a_note_built_save_note_is_not_offered(workspace: list[Table]) -> None:
+    ask("one", turn(use("save_note", note_args(workspace))), turn(text("first")))
+    done = ask("two", turn(use("save_note", note_args(workspace))), turn(text("no")))
+    refused = [e for e in done["events"] if e["kind"] == "tool"][0]["result"]
+    assert "no tool save_note" in refused["error"] and current_version() == 1
+    names = [t["name"] for t in replay.scripted.calls[0]["tools"]]
+    assert "change_note" in names and "save_note" not in names
+
+
+def test_three_failed_repairs_keep_no_draft(workspace: list[Table]) -> None:
+    ask("one", turn(use("save_note", note_args(workspace))), turn(text("first")))
+    broken = change_args(workspace, "select nope from big")
+    tries = [turn(use("change_note", broken, f"tu_{i}")) for i in range(4)]
+    done = ask("two", *tries)
+    assert done["status"] == "failed" and done["result"]["changed"] is False
+    with db.connection() as conn:
+        found = conn.execute(
+            "select count(*) from app.versions where note_id = %s and status = 'draft'", (NOTE,)
+        ).fetchone()
+    assert found is not None and found[0] == 0 and current_version() == 1
 
 
 def test_a_model_that_does_not_answer_fails_the_ask_with_a_reason(workspace: list[Table]) -> None:
@@ -260,16 +308,17 @@ def a_check(cid: str, on: str, query: str) -> dict[str, str]:
     return {"id": cid, "on": on, "title": f"Rule {cid}", "sql": query}
 
 
-def test_a_check_only_ask_keeps_every_step_and_adds_the_check(workspace: list[Table]) -> None:
+def test_a_check_only_ask_keeps_every_step_and_is_current_at_once(workspace: list[Table]) -> None:
     ask("one", turn(use("save_note", note_args(workspace))), turn(text("first")))
     rule = a_check("c1", "s1", "select * from big where customer is null")
     done = ask(
         "Add a check: no blank customer",
-        turn(use("save_note", note_args(workspace, checks=[rule]))),
+        turn(use("change_note", change_args(workspace, checks=[rule]))),
         turn(text("Added.")),
     )
     block = done["result"]
-    assert block["version"] == 2 and block["reran"] == 0
+    assert block["version"] == 2 and block["reran"] == 0 and block["draft"] is False
+    assert current_version() == 2
     assert [s["state"] for s in block["steps"]] == ["reused", "reused"]
     assert block["diff"]["added"] == [{"id": "c1", "title": "Rule c1"}]
     assert block["checks"] == {

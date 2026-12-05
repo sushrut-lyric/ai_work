@@ -61,3 +61,25 @@ def test_spaces_in_a_check_are_not_a_change() -> None:
     old = note([step("s1")], checks=[check("c1", sql="select  1\nfrom x")])
     new = note([step("s1")], checks=[check("c1", sql="select 1 from x")])
     assert cards_changed(old, new) == {"added": [], "modified": [], "removed": []}
+
+
+def test_parts_diff_marks_each_line_same_modified_added_or_deleted() -> None:
+    from api.notes.diff import parts_diff
+
+    was = [
+        Part(line=None, sql="SELECT *"),
+        Part(line="Q2", sql="WHERE q = 2"),
+        Part(line="Dry", sql="AND dry"),
+    ]
+    now = [
+        Part(line=None, sql="SELECT *"),
+        Part(line="Q3", sql="WHERE q = 3"),
+        Part(line="Port", sql="AND port"),
+    ]
+    got = parts_diff(was, now)
+    assert [p["mark"] for p in got] == ["same", "modified", "modified"]
+    assert got[1]["was_sql"] == "WHERE q = 2" and got[1]["was_line"] == "Q2"
+    extra = parts_diff(was[:1], was)
+    assert [p["mark"] for p in extra] == ["same", "added", "added"]
+    fewer = parts_diff(was, was[:2])
+    assert [p["mark"] for p in fewer] == ["same", "same", "deleted"]

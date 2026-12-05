@@ -14,7 +14,7 @@ class Shown:
     version: int
     note: Note
     run_id: int | None
-    status: str  # "building" or "current"
+    status: str  # "building", "current" or "draft"
 
 
 def of(conn: psycopg.Connection[Any], note_id: str) -> Shown | None:
@@ -26,6 +26,14 @@ def of(conn: psycopg.Connection[Any], note_id: str) -> Shown | None:
     if current:
         return Shown(current[0], current[1], store.run_of_current(conn, note_id), "current")
     return None
+
+
+def draft(conn: psycopg.Connection[Any], note_id: str) -> Shown | None:
+    """The draft that waits, with its run, if there is one."""
+    waiting = notes.building(conn, note_id, "draft")
+    if waiting is None:
+        return None
+    return Shown(waiting[0], waiting[1], store.kept_run_of(conn, note_id, waiting[0]), "draft")
 
 
 def previous(conn: psycopg.Connection[Any], note_id: str) -> int | None:

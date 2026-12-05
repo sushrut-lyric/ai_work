@@ -40,7 +40,7 @@ def _converse(ctx: Context, messages: Messages) -> str | None:
             return f"The ask used up its {settings.ASK_SECONDS} seconds or its tokens. Try again."
         try:
             asked = time.monotonic()
-            reply = _call(messages, min(left, settings.ASK_CALL_TIMEOUT_S))
+            reply = _call(messages, min(left, settings.ASK_CALL_TIMEOUT_S), ctx.state)
         except anthropic.APIError as failure:
             return f"The model did not answer: {type(failure).__name__}. Try again."
         _take_note_of(ctx, reply, int((time.monotonic() - asked) * 1000))
@@ -60,12 +60,12 @@ def _converse(ctx: Context, messages: Messages) -> str | None:
     return f"The agent used all {settings.TOOL_ROUNDS} rounds without finishing."
 
 
-def _call(messages: Messages, timeout: float) -> Any:
+def _call(messages: Messages, timeout: float, state: str) -> Any:
     arguments: dict[str, Any] = {
         "model": settings.MODEL,
         "max_tokens": settings.ASK_MAX_TOKENS,
         "system": prompt.system(),
-        "tools": registry.offered(),
+        "tools": registry.offered(state),
         "messages": messages,
         "timeout": timeout,
     }

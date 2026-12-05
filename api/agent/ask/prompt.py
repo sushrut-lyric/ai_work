@@ -5,7 +5,7 @@ from typing import Any
 from api import settings
 from api.agent.tools import skill_files
 from api.agent.tools.context import Context
-from api.notes.schema import Note
+from api.notes.schema import Note, step_sql
 
 
 def system() -> str:
@@ -33,7 +33,7 @@ def context(
     ]
     earlier = [{"asked": h["text"], "said": h["reply"], "did": h["did"]} for h in history]
     body = {
-        "state": "built" if note else "none",
+        "state": ctx.state if note else "none",
         "tables": tables,
         "note": note.model_dump() if note else None,
         "rows_of_each_step": rows or {},
@@ -41,3 +41,49 @@ def context(
         "earlier": earlier,
     }
     return json.dumps(body, default=str, separators=(",", ":"))
+
+
+def with_draft(body: str, draft: Note, ran: dict[str, Any]) -> str:
+    """The draft that waits, with its rows: a change ask revises it."""
+    found = json.loads(body)
+    found["draft"] = draft.model_dump()
+    found["rows_of_each_draft_step"] = {sid: s["rows"] for sid, s in ran["steps"].items()}
+    found["checks_of_each_draft"] = {
+        cid: {"state": c["state"], "rows": c["rows"]} for cid, c in ran["checks"].items()
+    }
+    return json.dumps(found, default=str, separators=(",", ":"))
+
+
+def with_attached(body: str, items: list[dict[str, Any]], note: Note | None) -> str:
+    """What the builder pointed at with @, as id and SQL, so the agent knows which is meant."""
+    found = json.loads(body)
+    found["attached"] = [_resolve(i, note) for i in items if isinstance(i, dict)]
+    return json.dumps(found, default=str, separators=(",", ":"))
+
+
+def _resolve(item: dict[str, Any], note: Note | None) -> dict[str, Any]:
+    kind, card = item.get("type"), item.get("id")
+    said: dict[str, Any] = {"type": kind, "id": card}
+    if note is None:
+        return said
+    step = next((s for s in note.steps if s.id == card), None)
+    check = next((c for c in note.checks if c.id == card), None)
+    output = next((o for o in note.outputs if o.id == card), None)
+    if kind == "line" and step:
+        n = int(str(item.get("key", "")).rsplit(":", 1)[-1] or 0)
+        lined = [p for p in step.parts if p.line]
+        part = lined[n - 1] if 0 < n <= len(lined) else None
+        return said | {
+            "step": step.title,
+            "line": part.line if part else None,
+            "sql": part.sql if part else None,
+        }
+    if step:
+        return said | {"title": step.title, "table": step.table, "sql": step_sql(step)}
+    if check:
+        return said | {"title": check.title, "sql": check.sql}
+    if output:
+        return said | {"name": output.name, "step": output.step}
+    if kind == "group":
+        return said | {"name": item.get("label")}
+    return said

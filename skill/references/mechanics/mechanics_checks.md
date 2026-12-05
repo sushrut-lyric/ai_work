@@ -26,7 +26,7 @@ The ask is "Add a check: ..." or the same in other words. See the section in the
 
 ## What comes back
 
-`save_note` gives each check a state:
+`save_note` and `change_note` give each check a state:
 
 - `passed`: no row broke the rule.
 - `failed`: `rows` rows broke it. This is a result, not an error. Look at the rows with `run_query` before you decide anything. If a step is wrong, fix the step. If the data really is like that, keep the check and say in words which rows and why, with numbers from a tool result.

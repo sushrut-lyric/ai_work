@@ -1,5 +1,5 @@
 // The one file that knows a URL. Every call the page makes to the server is a function here.
-import type { CodeBlock, NoteState, RowsView, Table, UploadResult } from "./types";
+import type { Attached, CodeBlock, NoteState, RowsView, Table, UploadResult } from "./types";
 
 const NOTE = "n1"; // one workspace, one note
 
@@ -56,10 +56,14 @@ export const api = {
   /** GET /api/notes/{id}: the whole state of the note, and what the agent is doing. */
   getNote: () => call<NoteState>(`/api/notes/${NOTE}`),
   /** POST /api/notes/{id}/asks: starts an ask and answers at once. */
-  ask: (text: string) =>
+  ask: (text: string, attached: Attached[]) =>
     call<{ ask_id: number }>(`/api/notes/${NOTE}/asks`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text, attached: [], plan_first: false }),
+      body: JSON.stringify({ text, attached, plan_first: false }),
     }),
+  /** POST /api/notes/{id}/draft/accept: the draft becomes current. It has run, so nothing runs. */
+  acceptDraft: () => call<{ version: number }>(`/api/notes/${NOTE}/draft/accept`, { method: "POST" }),
+  /** POST /api/notes/{id}/draft/reject: the draft and its tables are dropped. */
+  rejectDraft: () => call<{ version: number }>(`/api/notes/${NOTE}/draft/reject`, { method: "POST" }),
 };

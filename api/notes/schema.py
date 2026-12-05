@@ -68,8 +68,12 @@ def step_sql(step: Step) -> str:
 
 
 def note_json_schema() -> dict[str, Any]:
-    """The schema of Note with every reference inlined, as strict tool use wants it."""
-    schema = Note.model_json_schema()
+    return strict_schema(Note)
+
+
+def strict_schema(model: type[BaseModel]) -> dict[str, Any]:
+    """The schema of a model with every reference inlined, as strict tool use wants it."""
+    schema = model.model_json_schema()
     definitions = schema.pop("$defs", {})
 
     def clean(node: Any) -> Any:

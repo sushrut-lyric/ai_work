@@ -4,6 +4,7 @@ from typing import Any
 import psycopg
 
 from api.agent import store
+from api.notes import store as notes
 from api.notes.view import build_view
 from api.runs import store as runs
 from api.runs.shown import of as shown_of
@@ -19,15 +20,29 @@ def note_state(conn: psycopg.Connection[Any], note_id: str) -> dict[str, Any]:
     run_id = shown.run_id if shown else None
     run = runs.state_of(conn, run_id) if run_id else {}
     building = shown is not None and shown.status == "building"
+    draft = _draft(conn, note_id, tables, shown.note, run) if shown and not building else None
+    drafting = runs.run_of_building(conn, note_id, "drafting")
+    busy_run = runs.state_of(conn, drafting) if drafting else run
     return {
         "note": build_view(shown.note, run, tables, shown.status) if shown else None,
-        "draft": None,
+        "draft": draft,
         "version": shown.version if shown else None,
-        "can_undo": previous(conn, note_id) is not None,
+        "can_undo": draft is None and previous(conn, note_id) is not None,
         "stale": _stale(conn, run_id, tables) if not building else False,
-        "busy": _busy(ask, run) if ask else None,
+        "busy": _busy(ask, busy_run if drafting or building else {}) if ask else None,
         "chat": store.chat(conn, note_id),
     }
+
+
+def _draft(
+    conn: psycopg.Connection[Any], note_id: str, tables: list[Any], base: Any, run: dict[str, Any]
+) -> dict[str, Any] | None:
+    """The draft's view, marked against the current version, if a draft waits."""
+    waiting = notes.building(conn, note_id, "draft")
+    run_id = runs.kept_run_of(conn, note_id, waiting[0]) if waiting else None
+    if waiting is None or run_id is None:
+        return None
+    return build_view(waiting[1], runs.state_of(conn, run_id), tables, "draft", (base, run))
 
 
 def _busy(ask: dict[str, Any], run: dict[str, Any]) -> dict[str, Any]:
@@ -53,7 +68,8 @@ def status_line(events: list[dict[str, Any]], steps: dict[str, dict[str, Any]]) 
         if done < len(steps):
             return f"Running step {done + 1} of {len(steps)}"
         return "Checking the result"
-    saves = [e for e in events if e.get("kind") == "tool" and e.get("name") == "save_note"]
+    writes = ("save_note", "change_note")
+    saves = [e for e in events if e.get("kind") == "tool" and e.get("name") in writes]
     if saves:
         return "Repairing the note"
     return "Reading the tables" if len(events) < 4 else "Writing the note"

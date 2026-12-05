@@ -138,13 +138,15 @@ def run_of_current(conn: psycopg.Connection[Any], note_id: str) -> int | None:
     return int(row[0]) if row else None
 
 
-def run_of_building(conn: psycopg.Connection[Any], note_id: str) -> int | None:
-    """The latest run of the version being built, whether it is running or has just ended."""
+def run_of_building(
+    conn: psycopg.Connection[Any], note_id: str, status: str = "building"
+) -> int | None:
+    """The latest run of the version being built (or drafted), running or just ended."""
     row = conn.execute(
         "select r.id from app.runs r join app.versions v "
         "on v.note_id = r.note_id and v.n = r.version_n "
-        "where r.note_id = %s and v.status = 'building' order by r.id desc limit 1",
-        (note_id,),
+        "where r.note_id = %s and v.status = %s order by r.id desc limit 1",
+        (note_id, status),
     ).fetchone()
     return int(row[0]) if row else None
 
@@ -174,12 +176,20 @@ def inputs_of(conn: psycopg.Connection[Any], run_id: int) -> dict[str, str]:
     return dict(row[0]) if row else {}
 
 
+VERSION_RUNS = (
+    "app.runs r join app.versions v on v.note_id = r.note_id and v.n = r.version_n "
+    "where r.note_id = %s and r.status = 'ok'"
+)
+
+
 def stale_run_ids(conn: psycopg.Connection[Any], note_id: str) -> list[int]:
-    """Runs whose schema is no longer needed: all but the latest good ones."""
+    """Runs whose schema is no longer needed: all but the draft's and the latest good ones."""
     found = conn.execute(
-        "select id from app.runs where note_id = %s and id not in "
-        "(select id from app.runs where note_id = %s and status = 'ok' order by id desc limit %s)",
-        (note_id, note_id, settings.KEPT_RUNS),
+        "select id from app.runs where note_id = %s and status <> 'running' and id not in ("
+        f"select r.id from {VERSION_RUNS} and v.status = 'draft' union all ("
+        f"select r.id from {VERSION_RUNS} and v.status in ('current', 'old') "
+        "order by r.id desc limit %s))",
+        (note_id, note_id, note_id, settings.KEPT_RUNS),
     ).fetchall()
     return [int(r[0]) for r in found]
 

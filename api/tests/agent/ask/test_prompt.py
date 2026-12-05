@@ -34,6 +34,7 @@ def test_every_tool_has_a_description_from_the_skill_folder() -> None:
         "describe_table",
         "run_query",
         "save_note",
+        "change_note",
     }
     assert all(len(d) > 40 for d in skill_files.tool_descriptions().values())
 
@@ -88,3 +89,20 @@ def test_a_table_of_sixty_columns_is_profiled_for_forty_and_names_the_rest() -> 
     shown = body["tables"][0]
     assert len(shown["columns"]) == settings.PROFILE_COLUMNS == 40
     assert shown["more_columns"] == 20
+
+
+def test_what_was_attached_is_given_as_id_and_sql() -> None:
+    from api.notes.schema import Note
+    from api.tests.reference import reference_note
+
+    note = Note.model_validate(reference_note())
+    items = [
+        {"key": "s2", "type": "step", "id": "s2", "label": "Step"},
+        {"key": "s2:1", "type": "line", "id": "s2", "label": "Line 1"},
+        {"key": "c3", "type": "check", "id": "c3", "label": "Check"},
+    ]
+    body = json.loads(prompt.with_attached("{}", items, note))
+    step, line, check = body["attached"]
+    assert step["id"] == "s2" and "atd_quarter" in step["sql"]
+    assert line["line"] == next(p.line for p in note.steps[1].parts if p.line)
+    assert check["sql"] == note.checks[2].sql

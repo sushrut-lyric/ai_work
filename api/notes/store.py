@@ -22,14 +22,18 @@ def current(conn: psycopg.Connection[Any], note_id: str) -> tuple[int, Note] | N
 
 
 def create_version(
-    conn: psycopg.Connection[Any], note_id: str, note: Note, ask_id: int | None
+    conn: psycopg.Connection[Any],
+    note_id: str,
+    note: Note,
+    ask_id: int | None,
+    status: str = "building",
 ) -> int:
-    """A new version in status building. A version number is never reused."""
+    """A new version, building or drafting. A version number is never reused."""
     row = conn.execute(
         "insert into app.versions (note_id, n, doc, status, ask_id) "
-        "select %s, coalesce(max(n), 0) + 1, %s, 'building', %s "
+        "select %s, coalesce(max(n), 0) + 1, %s, %s, %s "
         "from app.versions where note_id = %s returning n",
-        (note_id, Jsonb(note.model_dump()), ask_id, note_id),
+        (note_id, Jsonb(note.model_dump()), status, ask_id, note_id),
     ).fetchone()
     assert row is not None
     return int(row[0])
@@ -52,12 +56,14 @@ def set_status(conn: psycopg.Connection[Any], note_id: str, n: int, status: str)
     )
 
 
-def building(conn: psycopg.Connection[Any], note_id: str) -> tuple[int, Note] | None:
-    """The version being built right now, if there is one."""
+def building(
+    conn: psycopg.Connection[Any], note_id: str, status: str = "building"
+) -> tuple[int, Note] | None:
+    """The version being built right now, if there is one. With status draft: the draft."""
     row = conn.execute(
-        "select n, doc from app.versions where note_id = %s and status = 'building' "
+        "select n, doc from app.versions where note_id = %s and status = %s "
         "order by n desc limit 1",
-        (note_id,),
+        (note_id, status),
     ).fetchone()
     return (row[0], Note.model_validate(row[1])) if row else None
 
@@ -73,5 +79,7 @@ def older(conn: psycopg.Connection[Any], note_id: str) -> list[int]:
 
 
 def fail_building(conn: psycopg.Connection[Any]) -> None:
-    """At startup: a version that was building when the service stopped did not finish."""
-    conn.execute("update app.versions set status = 'failed' where status = 'building'")
+    """At startup: a version building or drafting when the service stopped did not finish."""
+    conn.execute(
+        "update app.versions set status = 'failed' where status in ('building', 'drafting')"
+    )

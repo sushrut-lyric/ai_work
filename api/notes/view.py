@@ -1,6 +1,7 @@
 # The one document the page draws, worked out by rule from the note, its run and the tables. Pure.
 from typing import Any
 
+from api.notes import marks
 from api.notes.schema import Note
 from api.tables.schema import Table
 
@@ -14,7 +15,7 @@ def build_view(
     run: dict[str, Any],
     tables: list[Table],
     status: str = "current",
-    base: Note | None = None,  # phase 2 hook: the version to mark against. Unused in phase 1
+    base: tuple[Note, dict[str, Any]] | None = None,  # a draft is marked against (note, run)
 ) -> View:
     """`run` is {"steps": {id: {...}}, "checks": {id: {...}}} as written by the runner."""
     by_table = {t.table: t.id for t in tables} | {s.table: s.id for s in note.steps}
@@ -31,7 +32,7 @@ def build_view(
     outputs = [_output(o.model_dump(), rows_of, cols_of, reads_of) for o in note.outputs]
     checks = [_check(c.model_dump(), check_runs.get(c.id, {}), by_table) for c in note.checks]
     used = {p for s in steps for p in s["reads"]}
-    return {
+    view = {
         "title": note.title,
         "status": status,
         "inputs": [_input(t, t.id in used) for t in tables],
@@ -43,6 +44,9 @@ def build_view(
         "assumptions": [a.model_dump() for a in note.assumptions],
         "counts": None,
     }
+    if base is None:
+        return view
+    return marks.mark(view, build_view(base[0], base[1], tables), base[0], note)
 
 
 def _input(table: Table, used: bool) -> View:

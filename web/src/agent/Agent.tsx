@@ -3,8 +3,9 @@ import { Button, Textarea, Tooltip } from "@mantine/core";
 import { useEffect, useRef } from "react";
 
 import { I } from "../base/icons";
-import type { Busy, ChatItem } from "../types";
+import type { Attached, Busy, ChatItem, NoteView } from "../types";
 import { Messages, type Said } from "./Messages";
+import { Tray } from "./Tray";
 
 export type { Said };
 
@@ -23,13 +24,19 @@ type Props = {
   onAsk: (text: string) => Promise<boolean>;
   onSee: (id: string) => void;
   onUndo: () => void;
+  draft: NoteView | null;
+  att: Attached[];
+  onToggleAtt: (item: Attached) => void;
+  onDecide: (accept: boolean) => void;
 };
 
-export function Agent({ open, onOpen, said, chat, busy, tables, width, version, canUndo, text, onText, onAsk, onSee, onUndo }: Props) {
+export function Agent(props: Props) {
+  const { open, onOpen, said, chat, busy, tables, width, version, canUndo, text, onText, onAsk, onSee, onUndo } = props;
+  const { draft, att, onToggleAtt, onDecide } = props;
   const end = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
-  }, [chat.length, busy?.status, open]);
+  }, [chat.length, busy?.status, open, draft !== null]);
   const off = !tables || busy !== null;
   const send = async () => {
     const words = text.trim();
@@ -44,6 +51,11 @@ export function Agent({ open, onOpen, said, chat, busy, tables, width, version, 
             <I n="panelOpen" s={16} />
           </button>
         </Tooltip>
+        {draft && (
+          <Tooltip label="A draft waits for you" position="right" withArrow>
+            <span className="px-dot" />
+          </Tooltip>
+        )}
       </aside>
     );
   }
@@ -52,7 +64,9 @@ export function Agent({ open, onOpen, said, chat, busy, tables, width, version, 
     ? "Upload a table first"
     : busy
       ? "Working"
-      : version
+      : draft
+        ? "Say what to change in the draft"
+        : version
         ? "Ask about this note, or say what to change"
         : "Say what you need. Naming the columns you want helps";
   return (
@@ -78,7 +92,18 @@ export function Agent({ open, onOpen, said, chat, busy, tables, width, version, 
           <span ref={end} />
         </div>
       </div>
+      {draft && <Tray draft={draft} busy={busy !== null} onSee={onSee} onDecide={onDecide} />}
       <div id="composer" className="composer">
+        {att.length > 0 && (
+          <div id="att" className="att in">
+            {att.map((a) => (
+              <button key={a.key} className="ba-chip" onClick={() => onToggleAtt(a)}>
+                {a.label}
+                <I n="close" s={8} />
+              </button>
+            ))}
+          </div>
+        )}
         <Textarea
           size="xs"
           autosize
