@@ -1,6 +1,10 @@
 // How a card answers the pointer and a click: its classes, and the handlers that move the lines.
+import type { Attached, Mark } from "../types";
 import type { Names } from "./elements";
 import type { Path } from "./path";
+
+/** @ on cards: what is attached now, how to attach or take out one, and the item for a card. */
+export type AtLook = { keys: string[]; toggle: (item: Attached) => void; refOf: (id: string) => Attached };
 
 export type Look = {
   names: Names;
@@ -10,9 +14,11 @@ export type Look = {
   path: Path | null;
   onOpen: (id: string) => void;
   onHover: (id: string | null) => void;
+  draft: boolean; // the page shows a draft: cards carry their marks
+  at: AtLook | null; // null while an ask cannot be sent
 };
 
-export function classes(look: Look, id: string, base: string, ref: boolean): string {
+export function classes(look: Look, id: string, base: string, ref: boolean, mark: Mark | null = null): string {
   const onPath =
     look.path && id !== look.focus && (look.path.up.has(id) || look.path.down.has(id));
   return [
@@ -20,6 +26,7 @@ export function classes(look: Look, id: string, base: string, ref: boolean): str
     base,
     !ref && look.sel === id ? "sel" : "",
     ref ? "ref" : "",
+    look.draft && mark ? `pend ${mark}` : "",
     onPath ? "onp" : "",
     look.peek === id ? "peek" : "",
   ]

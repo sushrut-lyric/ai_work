@@ -37,15 +37,15 @@ def _converse(ctx: Context, messages: Messages) -> str | None:
     while worked < settings.TOOL_ROUNDS:
         left = settings.ASK_SECONDS - (time.monotonic() - ctx.started)
         if left <= 0 or ctx.tokens_in + ctx.tokens_out > settings.ASK_TOKEN_CEILING:
-            return f"The ask used up its {settings.ASK_SECONDS} seconds or its tokens."
+            return f"The ask used up its {settings.ASK_SECONDS} seconds or its tokens. Try again."
         try:
             asked = time.monotonic()
-            reply = _call(messages, min(left, settings.ASK_CALL_TIMEOUT_S))
+            reply = _call(messages, min(left, settings.ASK_CALL_TIMEOUT_S), ctx.state)
         except anthropic.APIError as failure:
-            return f"The model did not answer: {type(failure).__name__}."
+            return f"The model did not answer: {type(failure).__name__}. Try again."
         _take_note_of(ctx, reply, int((time.monotonic() - asked) * 1000))
         if reply.stop_reason == "max_tokens":
-            return "The model ran out of room before it finished the note."
+            return "The model ran out of room before it finished the note. Try again."
         if reply.stop_reason != "tool_use":
             return None
         messages += [{"role": "assistant", "content": reply.content}, _run_tools(ctx, reply)]
@@ -60,12 +60,12 @@ def _converse(ctx: Context, messages: Messages) -> str | None:
     return f"The agent used all {settings.TOOL_ROUNDS} rounds without finishing."
 
 
-def _call(messages: Messages, timeout: float) -> Any:
+def _call(messages: Messages, timeout: float, state: str) -> Any:
     arguments: dict[str, Any] = {
         "model": settings.MODEL,
         "max_tokens": settings.ASK_MAX_TOKENS,
         "system": prompt.system(),
-        "tools": registry.offered(),
+        "tools": registry.offered(state),
         "messages": messages,
         "timeout": timeout,
     }

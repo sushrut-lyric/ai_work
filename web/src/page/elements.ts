@@ -1,5 +1,5 @@
 // What a card is: an input, a step or an output, found by id in the view, and what it is called.
-import type { CheckView, GroupView, InputView, NoteView, OutputView, StepView } from "../types";
+import type { Attached, CheckView, GroupView, InputView, NoteView, OutputView, StepView } from "../types";
 
 export type Names = "desc" | "table";
 export type El =
@@ -51,4 +51,20 @@ export function groupOf(note: NoteView, el: El): GroupView | null {
 export function stateOf(el: El): StepView["run"]["state"] | CheckView["run"]["state"] {
   if (el.kind === "input") return "ran";
   return el.kind === "output" ? el.step.run.state : el.x.run.state;
+}
+
+const KIND_WORD = { input: "Input", step: "Step", output: "Output", check: "Check" } as const;
+
+/** What @ on a card or a group attaches: its id and type, and a label for the chip. */
+export function refOf(note: NoteView, id: string, names: Names): Attached {
+  const group = note.groups.find((g) => g.id === id);
+  if (group) return { key: id, type: "group", id, label: `Group: ${group.name}` };
+  const el = find(note, id);
+  if (!el) return { key: id, type: "step", id, label: id };
+  return { key: id, type: el.kind, id, label: `${KIND_WORD[el.kind]}: ${label(el, names)}` };
+}
+
+/** What @ on line n of a step's How attaches. */
+export function refLine(step: StepView, n: number): Attached {
+  return { key: `${step.id}:${n}`, type: "line", id: step.id, label: `Line ${n} of ${step.title}` };
 }

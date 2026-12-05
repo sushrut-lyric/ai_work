@@ -40,6 +40,18 @@ def get(conn: psycopg.Connection[Any], ask_id: int) -> dict[str, Any]:
     return dict(zip(("id", "note_id", "text", "attached", "status", "events"), row, strict=True))
 
 
+def record(conn: psycopg.Connection[Any], ask_id: int) -> dict[str, Any] | None:
+    """Everything kept about one ask, for its log page. None when there is no such ask."""
+    keys = (
+        "id note_id text status reply result events model skill_version "
+        "tokens_in tokens_out started_at finished_at"
+    ).split()
+    row = conn.execute(
+        f"select {', '.join(keys)} from app.asks where id = %s", (ask_id,)
+    ).fetchone()
+    return dict(zip(keys, row, strict=True)) if row else None
+
+
 def running(conn: psycopg.Connection[Any], note_id: str) -> dict[str, Any] | None:
     row = conn.execute(
         "select id, text, events from app.asks where note_id = %s and status = 'running'",
@@ -80,11 +92,20 @@ def finished(conn: psycopg.Connection[Any], note_id: str, limit: int) -> list[di
 
 
 def chat(conn: psycopg.Connection[Any], note_id: str) -> list[dict[str, Any]]:
+    """Each ask, and for one that made a draft, what became of it: the status of its version.
+
+    The events of an ask still running come too, so the page's state needs no second query.
+    """
     rows = conn.execute(
-        "select id, text, status, reply, result from app.asks where note_id = %s order by id",
+        "select a.id, a.text, a.attached, a.status, a.reply, a.result, "
+        "case when (a.result ->> 'draft')::boolean then v.status end, "
+        "case when a.status = 'running' then a.events end "
+        "from app.asks a left join app.versions v "
+        "on v.note_id = a.note_id and v.n = (a.result ->> 'version')::int "
+        "where a.note_id = %s order by a.id",
         (note_id,),
     ).fetchall()
-    keys = ("id", "text", "status", "reply", "result")
+    keys = ("id", "text", "attached", "status", "reply", "result", "draft", "events")
     return [dict(zip(keys, r, strict=True)) for r in rows]
 
 

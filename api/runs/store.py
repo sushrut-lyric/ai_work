@@ -89,42 +89,43 @@ def finish(conn: psycopg.Connection[Any], run_id: int, status: str, error: str |
 
 def state_of(conn: psycopg.Connection[Any], run_id: int) -> dict[str, Any]:
     """What the page and the model are told about a run: {"steps": {...}, "checks": {...}}."""
+    return states_of(conn, [run_id])[run_id]
+
+
+def states_of(conn: psycopg.Connection[Any], run_ids: list[int]) -> dict[int, dict[str, Any]]:
+    """The state of several runs in two queries, by run id."""
+    found: dict[int, dict[str, Any]] = {i: {"steps": {}, "checks": {}} for i in run_ids}
     steps = conn.execute(
-        "select step_id, table_name, hash, state, rows, ms, columns, reads, error "
-        "from app.run_steps where run_id = %s",
-        (run_id,),
+        "select run_id, step_id, table_name, hash, state, rows, ms, columns, reads, error "
+        "from app.run_steps where run_id = any(%s)",
+        (run_ids,),
     ).fetchall()
     checks = conn.execute(
-        "select check_id, hash, state, rows, ms, reads, error "
-        "from app.run_checks where run_id = %s",
-        (run_id,),
+        "select run_id, check_id, hash, state, rows, ms, reads, error "
+        "from app.run_checks where run_id = any(%s)",
+        (run_ids,),
     ).fetchall()
-    return {
-        "steps": {
-            r[0]: {
-                "table": r[1],
-                "hash": r[2],
-                "state": r[3],
-                "rows": r[4],
-                "ms": r[5],
-                "columns": r[6],
-                "reads": r[7],
-                "error": r[8],
-            }
-            for r in steps
-        },
-        "checks": {
-            r[0]: {
-                "hash": r[1],
-                "state": r[2],
-                "rows": r[3],
-                "ms": r[4],
-                "reads": r[5],
-                "error": r[6],
-            }
-            for r in checks
-        },
-    }
+    for r in steps:
+        found[r[0]]["steps"][r[1]] = dict(zip(STEP_KEYS, r[2:], strict=True))
+    for r in checks:
+        found[r[0]]["checks"][r[1]] = dict(zip(CHECK_KEYS, r[2:], strict=True))
+    return found
+
+
+STEP_KEYS = ("table", "hash", "state", "rows", "ms", "columns", "reads", "error")
+CHECK_KEYS = ("hash", "state", "rows", "ms", "reads", "error")
+
+
+def runs_of(conn: psycopg.Connection[Any], note_id: str) -> list[dict[str, Any]]:
+    """Every run of the note, newest first, and whether its schema is still kept."""
+    found = conn.execute(
+        "select r.id, r.version_n, r.status, r.inputs, s.oid is not null from app.runs r "
+        "left join pg_namespace s on s.nspname = 'r_' || r.id "
+        "where r.note_id = %s order by r.id desc",
+        (note_id,),
+    ).fetchall()
+    keys = ("id", "version", "status", "inputs", "kept")
+    return [dict(zip(keys, r, strict=True)) for r in found]
 
 
 def run_of_current(conn: psycopg.Connection[Any], note_id: str) -> int | None:
@@ -133,17 +134,6 @@ def run_of_current(conn: psycopg.Connection[Any], note_id: str) -> int | None:
         "select r.id from app.runs r join app.notes n on n.id = r.note_id "
         "where n.id = %s and r.version_n = n.current_version and r.status = 'ok' "
         "order by r.id desc limit 1",
-        (note_id,),
-    ).fetchone()
-    return int(row[0]) if row else None
-
-
-def run_of_building(conn: psycopg.Connection[Any], note_id: str) -> int | None:
-    """The latest run of the version being built, whether it is running or has just ended."""
-    row = conn.execute(
-        "select r.id from app.runs r join app.versions v "
-        "on v.note_id = r.note_id and v.n = r.version_n "
-        "where r.note_id = %s and v.status = 'building' order by r.id desc limit 1",
         (note_id,),
     ).fetchone()
     return int(row[0]) if row else None
@@ -169,17 +159,20 @@ def tables_by_hash(conn: psycopg.Connection[Any], run_id: int) -> dict[str, str]
     return {h: t for h, t in found}
 
 
-def inputs_of(conn: psycopg.Connection[Any], run_id: int) -> dict[str, str]:
-    row = conn.execute("select inputs from app.runs where id = %s", (run_id,)).fetchone()
-    return dict(row[0]) if row else {}
+VERSION_RUNS = (
+    "app.runs r join app.versions v on v.note_id = r.note_id and v.n = r.version_n "
+    "where r.note_id = %s and r.status = 'ok'"
+)
 
 
 def stale_run_ids(conn: psycopg.Connection[Any], note_id: str) -> list[int]:
-    """Runs whose schema is no longer needed: all but the latest good ones."""
+    """Runs whose schema is no longer needed: all but the draft's and the latest good ones."""
     found = conn.execute(
-        "select id from app.runs where note_id = %s and id not in "
-        "(select id from app.runs where note_id = %s and status = 'ok' order by id desc limit %s)",
-        (note_id, note_id, settings.KEPT_RUNS),
+        "select id from app.runs where note_id = %s and status <> 'running' and id not in ("
+        f"select r.id from {VERSION_RUNS} and v.status = 'draft' union all ("
+        f"select r.id from {VERSION_RUNS} and v.status in ('current', 'old') "
+        "order by r.id desc limit %s))",
+        (note_id, note_id, note_id, settings.KEPT_RUNS),
     ).fetchall()
     return [int(r[0]) for r in found]
 

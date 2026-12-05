@@ -22,10 +22,13 @@ I built the table of purchase order values with the supplier name on each order.
 2. Whether it passed, or how many rows broke it and which ones, from a tool result.
 3. If another check fails, say so in one sentence.
 
-## After a rebuild
+## After a change
 
-1. What you changed, in one sentence.
-2. Why, if the builder did not say.
+Two or three sentences:
+
+1. What you changed, in the builder's words, and that it waits as a draft to accept or reject.
+2. What it moved that the builder would not expect: a check that now fails, an output that lost or gained rows. Name it by its title, never its id. Only from a tool result.
+3. What you left alone, if the builder might think it changed.
 
 ## Answering a question
 

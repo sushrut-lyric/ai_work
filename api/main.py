@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 from api import db, health, passphrase, settings
 from api.agent import store as asks
+from api.agent.routes import debug as debug_router
 from api.agent.routes import router as notes_router
 from api.errors import AppError, error_response, handle_app_error
 from api.notes import store as notes
@@ -41,6 +42,7 @@ app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
 app.add_exception_handler(AppError, handle_app_error)
 app.include_router(tables_router)
 app.include_router(notes_router)
+app.include_router(debug_router)
 app.include_router(runs_router)
 
 
@@ -49,7 +51,7 @@ async def require_passphrase(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
     path = request.url.path
-    if path.startswith("/api/") and path not in settings.OPEN_PATHS:
+    if path.startswith(("/api/", "/debug/")) and path not in settings.OPEN_PATHS:
         cookie = request.cookies.get(settings.SESSION_COOKIE)
         if not passphrase.session_valid(cookie, settings.APP_PASSPHRASE):
             return error_response(AppError("passphrase", "Enter the passphrase to use this app."))

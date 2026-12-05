@@ -28,16 +28,24 @@ def begin(ask_id: int) -> tuple[Context, Messages]:
         run_id = runs.run_of_current(conn, note_id)
         ran_all = runs.state_of(conn, run_id) if run_id else {"steps": {}, "checks": {}}
         ran = ran_all["steps"]
+        draft = notes.building(conn, note_id, "draft")
+        draft_run = runs.kept_run_of(conn, note_id, draft[0]) if draft else None
+        draft_ran = runs.state_of(conn, draft_run) if draft_run else None
     schema = f"ask_{ask_id}"
-    visible = schemas.make_scratch(schema, found, run_id)
+    visible = schemas.make_scratch(schema, found, draft_run or run_id)
     names = [t.table for t in found] + visible
     ctx = Context(note_id, ask_id, found, profiles, schema, names)
     ctx.before = current[1] if current else None
+    ctx.state = "draft" if draft else "built" if current else "none"
     rows = {sid: s["rows"] for sid, s in ran.items()}
     ended = {
         cid: {"state": c["state"], "rows": c["rows"], "error": c["error"]}
         for cid, c in ran_all["checks"].items()
     }
     body = prompt.context(ctx, ctx.before, history, rows, ended)
+    if draft and draft_ran:
+        body = prompt.with_draft(body, draft[1], draft_ran)
+    if ask["attached"]:
+        body = prompt.with_attached(body, ask["attached"], draft[1] if draft else ctx.before)
     content = [{"type": "text", "text": body}, {"type": "text", "text": ask["text"]}]
     return ctx, [{"role": "user", "content": content}]

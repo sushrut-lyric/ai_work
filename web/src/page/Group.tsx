@@ -4,6 +4,7 @@ import { Tooltip } from "@mantine/core";
 import { Sub } from "../base/parts";
 import { plural } from "../base/format";
 import { I } from "../base/icons";
+import { At, MarkCounts } from "../base/marks";
 import type { CheckView, GroupView, NoteView } from "../types";
 import { Card } from "./Card";
 import { CheckCard, checkTally } from "./CheckCard";
@@ -28,11 +29,29 @@ function checksAt(note: NoteView, group: GroupView, stepId: string): CheckView[]
   return note.checks.filter((c) => c.on === stepId || outs.some((o) => o.id === c.on && o.step === stepId));
 }
 
-function Head({ group, shut, onToggle }: Pick<Props, "group" | "shut" | "onToggle">) {
+/** Cards of the group a draft added, modified or deleted. */
+function marksOf(note: NoteView, group: GroupView) {
+  const outs = note.outputs.filter((o) => group.outputs.includes(o.id));
+  const cards = [
+    ...note.steps.filter((s) => group.steps.includes(s.id)),
+    ...outs,
+    ...group.steps.flatMap((id) => checksAt(note, group, id)),
+  ];
+  const c = { added: 0, modified: 0, deleted: 0 };
+  cards.forEach((x) => {
+    if (x.mark) c[x.mark] += 1;
+  });
+  return c;
+}
+
+function Head({ note, group, look, shut, onToggle }: Pick<Props, "note" | "group" | "look" | "shut" | "onToggle">) {
+  const c = marksOf(note, group);
   return (
     <div className="disc g-label" onClick={onToggle}>
       <Sub n={shut ? "chevronRight" : "chevDown"} s={12} />
       <span className="nm">{group.name}</span>
+      {look.draft && c.added + c.modified + c.deleted > 0 && <MarkCounts c={c} />}
+      {look.at && <At item={look.at.refOf(group.id)} on={look.at.keys.includes(group.id)} onToggle={look.at.toggle} />}
     </div>
   );
 }
@@ -50,7 +69,7 @@ function Folded({ note, group, look, onToggle, showChecks }: Omit<Props, "shut" 
   };
   return (
     <div id={"g-" + group.id} className="g-block">
-      <Head group={group} shut onToggle={onToggle} />
+      <Head note={note} group={group} look={look} shut onToggle={onToggle} />
       <div className={"g-grid shut" + (showChecks ? " tc-split" : "")}>
         <div className="g-sum names" style={{ gridColumn: 1 }}>
           {[...group.inputs, ...group.refs].map((id) => (
@@ -92,7 +111,7 @@ export function Group({ note, group, look, shut, onToggle, showChecks, onAddChec
   const groupOf = (id: string) => note.groups.find((g) => g.steps.includes(id))?.name ?? "";
   return (
     <div id={"g-" + group.id} className="g-block open">
-      <Head group={group} shut={false} onToggle={onToggle} />
+      <Head note={note} group={group} look={look} shut={false} onToggle={onToggle} />
       <div className={"g-grid" + (showChecks ? " tc-split" : "")} style={{ gridTemplateRows: `repeat(${n}, auto) auto 1fr` }}>
         <div className="g-imp" style={{ gridColumn: 1, gridRow: `1 / span ${n + 2}` }}>
           {inputs.map((t) => (

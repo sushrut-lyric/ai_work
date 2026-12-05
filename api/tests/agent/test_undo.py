@@ -9,20 +9,26 @@ from api.agent import store
 from api.agent.ask import replay
 from api.main import app
 from api.tables.schema import Table
-from api.tests.agent.ask.test_loop import note_args, turn, use
+from api.tests.agent.ask.test_loop import change_args, note_args, turn, use
 from api.tests.agent.test_routes import NOTE, wait_until_idle
 
 pytestmark = pytest.mark.usefixtures("database")
 
 
 def build(client: TestClient, tables: list[Table], second: str | None = None) -> None:
-    script: list[dict[str, Any] | Exception] = [
-        turn(use("save_note", note_args(tables, second))),
-        turn({"type": "text", "text": "ok"}),
-    ]
+    """The first build, or a change to step s2 that is accepted at once."""
+    built = client.get(f"/api/notes/{NOTE}").json()["note"] is not None
+    call = (
+        use("change_note", change_args(tables, second))
+        if built
+        else use("save_note", note_args(tables, second))
+    )
+    script: list[dict[str, Any] | Exception] = [turn(call), turn({"type": "text", "text": "ok"})]
     replay.scripted.load(script)
     client.post(f"/api/notes/{NOTE}/asks", json={"text": "build"})
     wait_until_idle(client)
+    if built and second:
+        assert client.post(f"/api/notes/{NOTE}/draft/accept").status_code == 200
 
 
 @pytest.fixture

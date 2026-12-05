@@ -33,6 +33,7 @@ def test_a_good_save_gives_the_version_steps_and_assumptions() -> None:
     block = result_of([good], None)
     assert block == {
         "changed": True,
+        "draft": False,
         "version": 2,
         "outputs": 1,
         "steps": [

@@ -1,4 +1,4 @@
-# Every pull request: lint, types and tests on a Postgres 16 service, and the web build. No model call.
+# Every pull request: lint, types and tests on a Postgres 16 service, the web build, and the page in a browser. No model call.
 name: ci
 
 on:
@@ -34,11 +34,46 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: uv sync --frozen
-      - run: uv run ruff check api
-      - run: uv run ruff format --check api
+      - run: uv run ruff check api e2e
+      - run: uv run ruff format --check api e2e
       - run: uv run mypy
       - run: uv run pytest
       - run: npm ci
         working-directory: web
       - run: npm run build
         working-directory: web
+
+  e2e:
+    # Phase 1 in Chromium with the model's answers replayed: upload, ask, read, code, checks.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: nct
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nct"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/nct
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: uv sync --frozen
+      - run: npm ci
+        working-directory: web
+      - run: npm run build
+        working-directory: web
+      - run: uv run playwright install --with-deps chromium
+      - run: uv run pytest e2e -q

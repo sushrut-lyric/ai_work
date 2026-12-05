@@ -1,4 +1,4 @@
-# The result block, written from what save_note did and never from what the model said. Pure.
+# The result block, written from what save_note or change_note did, never from the model. Pure.
 from typing import Any
 
 Result = dict[str, Any]
@@ -11,6 +11,7 @@ def result_of(saves: list[dict[str, Any]], stopped: str | None) -> Result:
         last = good[-1]
         return {
             "changed": True,
+            "draft": last.get("draft", False),
             "version": last["version"],
             "steps": [
                 {"id": s["id"], "state": s["state"], "rows": s["rows"]} for s in last["steps"]
@@ -66,6 +67,8 @@ def _why_not(saves: list[dict[str, Any]]) -> str:
 
 def one_line(reply: str | None, result: Result | None) -> str:
     """What an earlier ask did, in a line, for the model's reminder of the chat."""
+    if result and result.get("changed") and result.get("draft"):
+        return f"Made a draft, version {result['version']}, with {len(result['steps'])} steps."
     if result and result.get("changed"):
         return f"Saved version {result['version']} with {len(result['steps'])} steps."
     return "Changed nothing."

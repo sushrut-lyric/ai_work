@@ -31,6 +31,11 @@ export type Tag = "clean" | "filter" | "join" | "union" | "aggregate" | "calcula
 type StepState = "planned" | "running" | "ran" | "reused" | "failed";
 type Part = { line: string | null; sql: string };
 
+/** Phase 2. What a draft does to a card, worked out by the server against the current version. */
+export type Mark = "added" | "modified" | "deleted";
+export type PartDiff = Part & { mark: "same" | Mark; was_line?: string | null; was_sql?: string };
+export type Counts = { added: number; modified: number; deleted: number; affected: number };
+
 export type StepView = {
   id: string;
   table: string;
@@ -40,6 +45,9 @@ export type StepView = {
   reads: string[]; // ids of the inputs and steps it reads
   run: { state: StepState; rows: number | null; ms: number | null; columns: { name: string; type: string }[]; hash: string | null };
   removed: number; // rows a filter dropped
+  mark: Mark | null;
+  // a modified step: its rows, title and parts before. A step whose input changed: its rows before
+  was: { rows: number | null; title?: string; parts?: PartDiff[] } | null;
 };
 
 export type OutputView = {
@@ -51,6 +59,8 @@ export type OutputView = {
   columns: { name: string; type: string; first_seen: string }[];
   missing: string[];
   run: { rows: number | null };
+  mark: Mark | null;
+  was: { rows: number | null } | null;
 };
 
 type CheckState = "planned" | "running" | "passed" | "failed" | "error";
@@ -62,6 +72,8 @@ export type CheckView = {
   sql: string;
   reads: string[];
   run: { state: CheckState; rows: number | null; ms: number | null; hash: string | null };
+  mark: Mark | null;
+  was: { state: CheckState; rows: number | null } | null;
 };
 
 export type InputView = Table & { used: boolean };
@@ -79,7 +91,7 @@ export type Edge = { from: string; to: string };
 
 export type NoteView = {
   title: string;
-  status: "current" | "building";
+  status: "current" | "building" | "draft";
   inputs: InputView[];
   steps: StepView[];
   outputs: OutputView[];
@@ -87,7 +99,11 @@ export type NoteView = {
   groups: GroupView[];
   edges: Edge[];
   assumptions: { text: string; step: string }[];
+  counts: Counts | null; // a draft only
 };
+
+/** What the builder points at with @. The server is told the type and id, and finds the SQL. */
+export type Attached = { key: string; type: "step" | "output" | "check" | "input" | "group" | "line"; id: string; label: string };
 
 /** One query for an output, from GET /api/notes/{id}/code. */
 export type CodeBlock = { output: string; table: string; steps: number; text: string };
@@ -98,6 +114,7 @@ export type Changed = { added: CardRef[]; modified: CardRef[]; removed: CardRef[
 export type Result =
   | {
       changed: true;
+      draft?: boolean; // the change waits as a draft. Absent before M6
       version: number;
       steps: { id: string; state: string; rows: number | null }[];
       outputs: number;
@@ -116,16 +133,20 @@ export type Result =
 export type ChatItem = {
   id: number;
   text: string;
+  attached: Attached[];
   status: "running" | "done" | "failed";
   reply: string | null;
   result: Result | null;
+  // for an ask that made a draft, the status of its version: draft (waiting), current or old
+  // (accepted), rejected, replaced
+  draft: string | null;
 };
 
 export type Busy = { ask_id: number; text: string; status: string };
 
 export type NoteState = {
   note: NoteView | null;
-  draft: null; // phase 2
+  draft: NoteView | null; // a change that has run and waits for Accept or Reject
   version: number | null;
   can_undo: boolean;
   stale: boolean;

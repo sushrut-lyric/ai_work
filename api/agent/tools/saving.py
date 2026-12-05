@@ -22,10 +22,10 @@ def save_note(ctx: Context, args: Reply) -> Reply:
             {"where": ".".join(str(p) for p in e["loc"]) or "note", "problem": e["msg"]}
             for e in failure.errors()[:5]
         ]
-        return _record(ctx, _not_saved(found), None)
+        return record(ctx, not_saved(found), None)
     found = validate.problems(note, [t.table for t in ctx.tables])
     if found:
-        return _record(ctx, _not_saved(found), None)
+        return record(ctx, not_saved(found), None)
     with db.connection() as conn:
         previous = runs.run_of_current(conn, ctx.note_id)
         version = notes.create_version(conn, ctx.note_id, note, ctx.ask_id)
@@ -45,26 +45,26 @@ def save_note(ctx: Context, args: Reply) -> Reply:
         "ok": result.ok,
         "version": version if result.ok else None,
         "problems": [],
-        "steps": [_step(s.id, shown["steps"][s.id]) for s in note.steps],
-        "checks": [_check(c.id, shown["checks"][c.id]) for c in note.checks],
+        "steps": [step_line(s.id, shown["steps"][s.id]) for s in note.steps],
+        "checks": [check_line(c.id, shown["checks"][c.id]) for c in note.checks],
     }
-    return _record(ctx, reply, note)
+    return record(ctx, reply, note)
 
 
-def _not_saved(problems: list[dict[str, str]]) -> Reply:
+def not_saved(problems: list[dict[str, str]]) -> Reply:
     return {"ok": False, "version": None, "problems": problems, "steps": [], "checks": []}
 
 
-def _step(step_id: str, ran: Reply) -> Reply:
+def step_line(step_id: str, ran: Reply) -> Reply:
     state = "skipped" if ran["state"] in ("planned", "running") else ran["state"]
     return {"id": step_id, "state": state, "rows": ran["rows"], "error": ran["error"]}
 
 
-def _check(check_id: str, ran: Reply) -> Reply:
+def check_line(check_id: str, ran: Reply) -> Reply:
     return {"id": check_id, "state": ran["state"], "rows": ran["rows"], "error": ran["error"]}
 
 
-def _record(ctx: Context, reply: Reply, note: Note | None) -> Reply:
+def record(ctx: Context, reply: Reply, note: Note | None, draft: bool = False) -> Reply:
     """Keeps what was saved for the result block. The model is not shown the assumptions."""
     assumptions = [a.model_dump() for a in note.assumptions] if note and reply["ok"] else []
     outputs = len(note.outputs) if note else 0
@@ -73,5 +73,6 @@ def _record(ctx: Context, reply: Reply, note: Note | None) -> Reply:
     ctx.saves.append(
         reply
         | {"assumptions": assumptions, "outputs": outputs, "diff": changed, "check_titles": titles}
+        | {"draft": draft}
     )
     return reply
