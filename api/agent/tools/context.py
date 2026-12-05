@@ -21,4 +21,4 @@ class Context:
     tokens_out: int = 0
     text: str = ""  # the model's last text
     before: Note | None = None  # the current note when the ask began, to say what changed
-    state: str = "none"  # none, built or draft: decides the tools offered
+    state: str = "none"  # none, plan, built or draft: decides the tools offered

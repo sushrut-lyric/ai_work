@@ -1,23 +1,51 @@
 # What a built note can show: the rows of a step, an output or a check, and the code of each output.
 from typing import Any
 
+import psycopg
 from fastapi import APIRouter, Query
 
 from api import db, settings
 from api.errors import AppError
+from api.notes import store as notes
 from api.notes.code import query_of
 from api.notes.schema import Note
 from api.runs import rows, shown, store
+from api.tables import store as tables
 from api.tables.schema import Rows
 
 router = APIRouter(prefix="/api/notes")
+held = APIRouter(prefix="/api/tables")  # a table is deleted here: only the runs know who reads it
 NO_NOTE = "There is no note yet. Say what you need and the agent builds one."
 NO_ROWS = "This step has no rows yet. It has not run."
+NO_TABLE = "That table is not here. It may have been deleted."
 
 
 def _known(note_id: str) -> None:
-    if note_id != settings.NOTE_ID:
-        raise AppError("not_found", "That note is not here.")
+    with db.connection() as conn:
+        if not notes.exists(conn, note_id):
+            raise AppError("not_found", "That note is not here. It may have been deleted.")
+
+
+@held.delete("/{table_id}")
+def delete_table(table_id: str) -> dict[str, bool]:
+    try:
+        with db.connection() as conn:
+            table = tables.get(conn, table_id)
+            if table is None:
+                raise AppError("not_found", NO_TABLE)
+            tables.delete(conn, table)
+    except psycopg.errors.DependentObjectsStillExist:
+        raise AppError("table_in_use", _in_use(table_id.removeprefix("t_"))) from None
+    return {"ok": True}
+
+
+def _in_use(table: str) -> str:
+    """Which note reads the table: a kept run of it holds a view on it."""
+    with db.connection() as conn:
+        readers = set(store.notes_reading(conn, table))
+        titles = [n["title"] or n["id"] for n in notes.list_notes(conn) if n["id"] in readers]
+    named = ", ".join(f'"{t}"' for t in titles) or "A note"
+    return f"{named} reads this table, so it cannot be deleted."
 
 
 @router.get("/{note_id}/rows/{element}")

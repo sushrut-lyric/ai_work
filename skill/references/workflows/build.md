@@ -1,6 +1,6 @@
 # Build a note
 
-The state is `none`: you are asked to make the first note from the builder's words. Follow the five steps in order.
+The state is `none` or `plan`: you are asked to make the first note from the builder's words. Follow the five steps in order. With `plan`, read the section at the end before step 3.
 
 ## 1 Understand
 
@@ -33,3 +33,12 @@ Open `references/mechanics/mechanics_save_note.md`, then call `save_note` once w
 
 Fill `references/templates/template_reply.md` (the build reply), including what the checks cover and which failed. If you could not build what was asked, say what is missing instead.
 
+
+## When the state is `plan`
+
+The builder turned on Plan first: they want to read the steps before anything runs.
+
+1. `save_note` keeps the note as the plan and runs nothing. Every step and check comes back with state `planned` and no rows. That is the result, not a failure.
+2. If the message holds a note, it is the plan kept so far: the builder is saying what to change in it. Save the whole revised plan with `save_note`, keeping the ids of steps you did not change.
+3. Look at the data in step 1 as for a build: a plan must be one that would run. You cannot check the output's values in step 4, because nothing ran: skip that part and do not name a row count.
+4. In the reply, say it is a plan and nothing has run, and that the builder can build it from the tray or say what to change.

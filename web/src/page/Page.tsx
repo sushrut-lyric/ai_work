@@ -21,7 +21,6 @@ type Props = {
   showChecks: boolean;
   onShowChecks: (show: boolean) => void;
   onFiles: (files: File[]) => void;
-  onAddCheck: () => void;
 };
 
 const COLUMNS: [string, string, number][] = [
@@ -30,7 +29,7 @@ const COLUMNS: [string, string, number][] = [
   ["save", "Outputs", 5],
 ];
 
-export function Page({ note, onShowChecks, onFiles, onAddCheck, ...rest }: Props) {
+export function Page({ note, onShowChecks, onFiles, ...rest }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const choose = () => input.current?.click();
   const checks = rest.showChecks;
@@ -95,7 +94,6 @@ export function Page({ note, onShowChecks, onFiles, onAddCheck, ...rest }: Props
           loading={rest.loading}
           onAdd={choose}
           showChecks={checks}
-          onAddCheck={onAddCheck}
         />
       ) : (
         <Upload

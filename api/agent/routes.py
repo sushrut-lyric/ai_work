@@ -1,45 +1,65 @@
-# The note API: HTTP only. Start an ask, read the whole state of the note, undo, decide on a draft.
+# The note API: HTTP only. Ask, read the state, undo, decide on a draft or a plan, and the
+# direct actions: rename, remove a check, delete the note.
 import threading
 from typing import Annotated, Any
 
+import psycopg
 from fastapi import APIRouter, BackgroundTasks
-from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, StringConstraints
 
 from api import db, settings
-from api.agent import log_page, state, store
+from api.agent import forget, state, store
 from api.agent.ask import loop
 from api.agent.tools import skill_files
-from api.changes import drafts
+from api.changes import direct, drafts
 from api.errors import AppError
 from api.notes import store as notes
 from api.runs.shown import previous
 from api.tables import store as tables
 
 router = APIRouter(prefix="/api/notes")
-debug = APIRouter(prefix="/debug")
-NOT_FOUND = "That note is not here."
+NOT_FOUND = "That note is not here. It may have been deleted."
+WORKING = "The agent is working. Try again when it has finished."
+DRAFT_WAITS = "A draft waits. Accept or reject it first."
+
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
 class AskBody(BaseModel):
-    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    text: Text
     attached: list[Any] = []  # what the builder pointed at with @: a step, a line, a check, a group
-    plan_first: bool = False  # phase 2
+    plan_first: bool = False  # keep the first note as a plan, and run nothing
 
 
-def known(note_id: str) -> None:
-    if note_id != settings.NOTE_ID:
+class NameBody(BaseModel):
+    id: str  # "note", a group id, or a step, output or check id
+    name: Text
+
+
+def known(conn: psycopg.Connection[Any], note_id: str) -> None:
+    if not notes.exists(conn, note_id):
         raise AppError("not_found", NOT_FOUND)
+
+
+def idle(note_id: str, no_draft: bool = False) -> None:
+    """The note exists, the agent is not working on it and, when asked, no draft waits."""
+    with db.connection() as conn:
+        known(conn, note_id)
+        if store.running(conn, note_id):
+            raise AppError("busy", WORKING)
+        if no_draft and notes.building(conn, note_id, "draft"):
+            raise AppError("busy", DRAFT_WAITS)
 
 
 @router.post("/{note_id}/asks")
 def start_ask(note_id: str, body: AskBody) -> dict[str, int]:
-    known(note_id)
     with db.connection() as conn:
+        known(conn, note_id)
         if tables.count(conn) == 0:
             raise AppError("table_missing", "Upload a table first, then say what you need.")
+        version = skill_files.version()
         ask_id = store.create(
-            conn, note_id, body.text, body.attached, settings.MODEL, skill_files.version()
+            conn, note_id, body.text, body.attached, settings.MODEL, version, body.plan_first
         )
     threading.Thread(target=loop.answer, args=(ask_id,), daemon=True).start()
     return {"ask_id": ask_id}
@@ -47,20 +67,23 @@ def start_ask(note_id: str, body: AskBody) -> dict[str, int]:
 
 @router.get("/{note_id}")
 def get_note(note_id: str) -> dict[str, Any]:
-    known(note_id)
     with db.connection() as conn:
+        known(conn, note_id)
         return state.note_state(conn, note_id)
+
+
+@router.delete("/{note_id}")
+def delete_note(note_id: str) -> dict[str, bool]:
+    idle(note_id)
+    forget.delete_note(note_id)
+    return {"ok": True}
 
 
 @router.post("/{note_id}/undo")
 def undo(note_id: str) -> dict[str, int]:
     """Back to the previous version. A note is only ever read again, so nothing is rebuilt."""
-    known(note_id)
+    idle(note_id, no_draft=True)
     with db.connection() as conn:
-        if store.running(conn, note_id):
-            raise AppError("busy", "The agent is working. Undo when it has finished.")
-        if notes.building(conn, note_id, "draft"):
-            raise AppError("busy", "A draft waits. Accept or reject it first.")
         n = previous(conn, note_id)
         if n is None:
             raise AppError("not_found", "There is no earlier version to go back to.")
@@ -71,7 +94,7 @@ def undo(note_id: str) -> dict[str, int]:
 @router.post("/{note_id}/draft/accept")
 def accept_draft(note_id: str, after: BackgroundTasks) -> dict[str, int]:
     """The draft becomes the current version. It has run already, so nothing runs again."""
-    _idle(note_id)
+    idle(note_id)
     version = drafts.accept(note_id)
     after.add_task(drafts.tidy, note_id)
     return {"version": version}
@@ -79,24 +102,35 @@ def accept_draft(note_id: str, after: BackgroundTasks) -> dict[str, int]:
 
 @router.post("/{note_id}/draft/reject")
 def reject_draft(note_id: str, after: BackgroundTasks) -> dict[str, int]:
-    _idle(note_id)
+    idle(note_id)
     version = drafts.reject(note_id)
     after.add_task(drafts.tidy, note_id)
     return {"version": version}
 
 
-def _idle(note_id: str) -> None:
-    known(note_id)
-    with db.connection() as conn:
-        if store.running(conn, note_id):
-            raise AppError("busy", "The agent is working. Decide when it has finished.")
+@router.post("/{note_id}/plan/build")
+def build_plan(note_id: str) -> dict[str, int]:
+    """The plan runs now, as a first build, and answers when it is done."""
+    idle(note_id)
+    return {"version": direct.build_plan(note_id)}
 
 
-@debug.get("/asks/{ask_id}", response_class=HTMLResponse)
-def ask_log(ask_id: int) -> str:
-    """What the agent did about one ask, for the person looking into a bad answer."""
-    with db.connection() as conn:
-        found = store.record(conn, ask_id)
-    if found is None:
-        raise AppError("not_found", "That ask is not here.")
-    return log_page.render(found)
+@router.post("/{note_id}/plan/discard")
+def discard_plan(note_id: str) -> dict[str, bool]:
+    idle(note_id)
+    direct.discard_plan(note_id)
+    return {"ok": True}
+
+
+@router.patch("/{note_id}/names")
+def rename(note_id: str, body: NameBody) -> dict[str, str]:
+    """A name is not SQL: it is written into the current version, and nothing runs."""
+    idle(note_id, no_draft=True)
+    return {"was": direct.rename(note_id, body.id, body.name)}
+
+
+@router.delete("/{note_id}/checks/{check_id}")
+def remove_check(note_id: str, check_id: str) -> dict[str, int]:
+    """A new version without the check, current at once. Undo brings it back."""
+    idle(note_id, no_draft=True)
+    return {"version": direct.remove_check(note_id, check_id)}

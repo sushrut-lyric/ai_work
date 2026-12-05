@@ -3,8 +3,11 @@ import { Tooltip } from "@mantine/core";
 
 import { fmt, plural } from "../base/format";
 import { I } from "../base/icons";
+import { Editable } from "../base/Editable";
 import { At } from "../base/marks";
-import type { AtLook } from "../page/look";
+import { More } from "../base/More";
+import { Splitter } from "../base/Splitter";
+import type { AtLook, EditLook } from "../page/look";
 import { find, groupOf, label, otherName, stateOf, type El, type Names } from "../page/elements";
 import { TAGS } from "../page/tags";
 import type { NoteView, Table } from "../types";
@@ -24,6 +27,10 @@ type Props = {
   at: AtLook | null;
   onClose: () => void;
   onDelete: (table: Table) => void;
+  edit: EditLook | null;
+  width: number;
+  onDrag: (x: number) => void;
+  onReset: () => void;
 };
 
 function Facts({ el, draft }: { el: El; draft: boolean }) {
@@ -50,7 +57,7 @@ function Facts({ el, draft }: { el: El; draft: boolean }) {
   );
 }
 
-export function Details({ el, note, names, view, at, onClose, onDelete }: Props) {
+export function Details({ el, note, names, view, at, onClose, onDelete, edit, width, onDrag, onReset }: Props) {
   const draft = note?.status === "draft";
   const gone = el.kind !== "input" && el.x.mark === "deleted";
   const state = stateOf(el);
@@ -59,8 +66,10 @@ export function Details({ el, note, names, view, at, onClose, onDelete }: Props)
   const tag = el.kind === "step" ? TAGS[el.x.tag] : el.kind === "output" ? "Output" : el.kind === "check" ? "Check" : "Input";
   const other = otherName(el, names);
   const onName = el.kind === "check" && note ? label(find(note, el.x.on) ?? el, names) : "";
+  const items = edit && !gone ? edit.menuFor(el.id) : [];
   return (
-    <aside id="details" className="dpanel" style={{ width: 340 }}>
+    <aside id="details" className="dpanel" style={{ width }}>
+      <Splitter side="details" onDrag={onDrag} onReset={onReset} />
       <div className="d-top">
         <span className="k-meta">
           {el.kind === "input" ? `From ${el.x.file}` : (group?.name ?? "")}
@@ -68,6 +77,7 @@ export function Details({ el, note, names, view, at, onClose, onDelete }: Props)
         </span>
         <span className="d-act">
           {at && el.kind !== "input" && !gone && <At item={at.refOf(el.id)} on={at.keys.includes(el.id)} onToggle={at.toggle} />}
+          {edit && items.length > 0 && <More id={"d:" + el.id} items={items} open={edit.menu === "d:" + el.id} onOpen={edit.setMenu} />}
           <Tooltip label="Close details. Click the card to open them again" withArrow openDelay={300}>
             <button id="details-close" className="iconbtn sm" onClick={onClose}>
               <I n="close" s={10} />
@@ -76,7 +86,13 @@ export function Details({ el, note, names, view, at, onClose, onDelete }: Props)
         </span>
       </div>
       <div className="d-body">
-        <h2 className={"d-title" + (gone ? " gone" : "")}>{names === "desc" && el.kind !== "input" ? label(el, names) : <span className="mono">{label(el, names)}</span>}</h2>
+        <h2 className={"d-title" + (gone ? " gone" : "")}>
+          {names === "desc" && el.kind !== "input" ? (
+            <Editable id="d-name" value={label(el, names)} can={edit !== null} onSave={(name) => edit?.rename(el.id, name, label(el, names))} />
+          ) : (
+            <span className="mono">{label(el, names)}</span>
+          )}
+        </h2>
         {el.kind !== "check" && (
           <div className={"d-nmrow" + (names === "table" ? " d-plain" : "")}>
             <span className={names === "table" ? "" : "mono d-nm fixed"}>{other}</span>

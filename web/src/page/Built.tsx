@@ -1,7 +1,5 @@
 // A built note: one group for each output, the tables not used, and the lines between cards.
-import { Tooltip } from "@mantine/core";
-
-import { I } from "../base/icons";
+import { Slot } from "../base/parts";
 import type { NoteView } from "../types";
 import { Card } from "./Card";
 import { Group } from "./Group";
@@ -16,10 +14,9 @@ type Props = {
   loading: boolean;
   onAdd: () => void;
   showChecks: boolean;
-  onAddCheck: () => void;
 };
 
-export function Built({ note, look, shut, onToggle, loading, onAdd, showChecks, onAddCheck }: Props) {
+export function Built({ note, look, shut, onToggle, loading, onAdd, showChecks }: Props) {
   const spare = note.inputs.filter((t) => !t.used);
   return (
     <div id="groups">
@@ -32,7 +29,6 @@ export function Built({ note, look, shut, onToggle, loading, onAdd, showChecks, 
           shut={shut.includes(g.id)}
           onToggle={() => onToggle(g.id)}
           showChecks={showChecks}
-          onAddCheck={onAddCheck}
         />
       ))}
       <div id="g-spare" className="px-spareblock">
@@ -46,20 +42,15 @@ export function Built({ note, look, shut, onToggle, loading, onAdd, showChecks, 
             {spare.map((t) => (
               <Card key={t.id} table={t} look={look} />
             ))}
-            <Tooltip label="Upload another file. It becomes one more table, not used until a step reads it" withArrow openDelay={400} multiline w={230}>
-              <button
+            {(look.edit || loading) && (
+              <Slot
                 id="add-table"
-                className="add-logic slim"
+                label={loading ? "Loading" : "Add table"}
+                hint="Upload another file. It becomes one more table, not used until a step reads it"
                 disabled={loading}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onAdd();
-                }}
-              >
-                <I n="plus" s={12} />
-                {loading ? "Loading" : "Add table"}
-              </button>
-            </Tooltip>
+                onClick={onAdd}
+              />
+            )}
           </div>
         </div>
       </div>

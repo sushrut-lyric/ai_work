@@ -16,13 +16,14 @@ def create(
     attached: list[Any],
     model: str,
     skill_version: str,
+    plan_first: bool = False,
 ) -> int:
     try:
         with conn.transaction():
             row = conn.execute(
-                "insert into app.asks (note_id, text, attached, model, skill_version) "
-                "values (%s, %s, %s, %s, %s) returning id",
-                (note_id, text, Jsonb(attached), model, skill_version),
+                "insert into app.asks (note_id, text, attached, model, skill_version, plan_first) "
+                "values (%s, %s, %s, %s, %s, %s) returning id",
+                (note_id, text, Jsonb(attached), model, skill_version, plan_first),
             ).fetchone()
     except psycopg.errors.UniqueViolation:
         raise AppError(
@@ -34,10 +35,13 @@ def create(
 
 def get(conn: psycopg.Connection[Any], ask_id: int) -> dict[str, Any]:
     row = conn.execute(
-        "select id, note_id, text, attached, status, events from app.asks where id = %s", (ask_id,)
+        "select id, note_id, text, attached, status, events, plan_first from app.asks "
+        "where id = %s",
+        (ask_id,),
     ).fetchone()
     assert row is not None
-    return dict(zip(("id", "note_id", "text", "attached", "status", "events"), row, strict=True))
+    keys = ("id", "note_id", "text", "attached", "status", "events", "plan_first")
+    return dict(zip(keys, row, strict=True))
 
 
 def record(conn: psycopg.Connection[Any], ask_id: int) -> dict[str, Any] | None:
@@ -116,3 +120,8 @@ def fail_running(conn: psycopg.Connection[Any]) -> None:
         "where status = 'running'",
         (Jsonb(INTERRUPTED),),
     )
+
+
+def delete_of(conn: psycopg.Connection[Any], note_id: str) -> None:
+    """The chat of a note being deleted."""
+    conn.execute("delete from app.asks where note_id = %s", (note_id,))

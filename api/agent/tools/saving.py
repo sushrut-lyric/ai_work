@@ -26,6 +26,8 @@ def save_note(ctx: Context, args: Reply) -> Reply:
     found = validate.problems(note, [t.table for t in ctx.tables])
     if found:
         return record(ctx, not_saved(found), None)
+    if ctx.state == "plan":
+        return keep_plan(ctx, note)
     with db.connection() as conn:
         previous = runs.run_of_current(conn, ctx.note_id)
         version = notes.create_version(conn, ctx.note_id, note, ctx.ask_id)
@@ -47,6 +49,28 @@ def save_note(ctx: Context, args: Reply) -> Reply:
         "problems": [],
         "steps": [step_line(s.id, shown["steps"][s.id]) for s in note.steps],
         "checks": [check_line(c.id, shown["checks"][c.id]) for c in note.checks],
+    }
+    return record(ctx, reply, note)
+
+
+def keep_plan(ctx: Context, note: Note) -> Reply:
+    """Plan first: the note is kept as the plan, replacing an older one, and nothing runs."""
+    with db.connection() as conn:
+        older = notes.building(conn, ctx.note_id, "plan")
+        if older:
+            notes.set_status(conn, ctx.note_id, older[0], "replaced")
+        version = notes.create_version(conn, ctx.note_id, note, ctx.ask_id, "plan")
+    reply = {
+        "ok": True,
+        "version": version,
+        "plan": True,
+        "problems": [],
+        "steps": [
+            {"id": s.id, "state": "planned", "rows": None, "error": None} for s in note.steps
+        ],
+        "checks": [
+            {"id": c.id, "state": "planned", "rows": None, "error": None} for c in note.checks
+        ],
     }
     return record(ctx, reply, note)
 
@@ -73,6 +97,6 @@ def record(ctx: Context, reply: Reply, note: Note | None, draft: bool = False) -
     ctx.saves.append(
         reply
         | {"assumptions": assumptions, "outputs": outputs, "diff": changed, "check_titles": titles}
-        | {"draft": draft}
+        | {"draft": draft, "plan": reply.get("plan", False)}
     )
     return reply

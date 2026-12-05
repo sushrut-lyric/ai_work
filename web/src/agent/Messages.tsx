@@ -67,6 +67,7 @@ export function Messages({ said, chat, busy, version, canUndo, ...moves }: Props
                     <Block
                       result={m.result}
                       undo={canUndo && m === last && m.result.changed && m.result.version === version}
+                      latest={m === last}
                       moves={moves}
                     />
                   )}

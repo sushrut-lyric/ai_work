@@ -6,7 +6,11 @@ import { MarkCounts } from "../base/marks";
 import type { CardRef, Result } from "../types";
 
 type Done = Extract<Result, { changed: true }>;
-export type Moves = { onSee: (id: string) => void; onUndo: () => void };
+export type Moves = {
+  onSee: (id: string) => void;
+  onUndo: () => void;
+  onAssume: ((text: string, step: string) => void) | null; // Change on an assumption, null when not offered
+};
 
 function Cards({ word, cards, onSee }: { word: string; cards: CardRef[]; onSee?: (id: string) => void }) {
   if (!cards.length) return null;
@@ -106,13 +110,14 @@ export function DraftBlock({ done, status, undo, moves }: { done: Done; status: 
   );
 }
 
-export function Block({ result, undo, moves }: { result: Result; undo: boolean; moves: Moves }) {
+export function Block({ result, undo, latest, moves }: { result: Result; undo: boolean; latest: boolean; moves: Moves }) {
   if (!result.changed) return <div className="k-meta">Nothing changed. {result.reason}</div>;
+  const said = result.plan ? "Planned. " : result.version > 1 ? `Rebuilt as version ${result.version}. ` : "Built. ";
   return (
     <div className="done">
       <div>
-        {result.version > 1 ? `Rebuilt as version ${result.version}. ` : "Built. "}
-        {plural(result.steps.length, "step")}, {plural(result.outputs, "output")}.
+        {said}
+        {plural(result.steps.length, "step")}, {plural(result.outputs, "output")}.{result.plan && " Nothing has run."}
       </div>
       <Changes done={result} onSee={moves.onSee} />
       {result.checks && <Checks checks={result.checks} onSee={moves.onSee} />}
@@ -120,9 +125,16 @@ export function Block({ result, undo, moves }: { result: Result; undo: boolean; 
       {result.assumptions.map((a, i) => (
         <div key={i} className="asm">
           <span>{a.text}</span>
-          <button className="k-link k-meta" onClick={() => moves.onSee(a.step)}>
-            See the step
-          </button>
+          <span className="px-line">
+            {latest && moves.onAssume && (
+              <button className="k-link k-meta" onClick={() => moves.onAssume?.(a.text, a.step)}>
+                Change
+              </button>
+            )}
+            <button className="k-link k-meta" onClick={() => moves.onSee(a.step)}>
+              See the step
+            </button>
+          </span>
         </div>
       ))}
       {undo && (

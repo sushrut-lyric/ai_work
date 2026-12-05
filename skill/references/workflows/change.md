@@ -36,3 +36,14 @@ Fill "After a change" in `references/templates/template_reply.md`. Do not say th
 ## When the builder asks for a check only
 
 The ask is "Add a check: ..." Find the step or output the rule is about, write one check with the next free id as `mechanics_checks.md` says, and call `change_note` with it in `put_checks` and every other list empty. No step runs again and the check is applied at once. Reply as "After a check only" says.
+
+## When the ask comes from a card's menu
+
+The page pre-fills these asks and attaches the card. Each is a change like any other, and comes back as a draft.
+
+- **"Add a step after ... that ..."**: one new step with the next free id, `after` the attached step. If a step read the attached step's table and should now read the new one, change that step too, and only the part that names the table.
+- **"Add an output: ..."**: a new output, and the steps it needs, after the steps of the attached group. Reuse a step that already makes what is needed rather than writing it twice. When the builder pastes or lists columns, the output has exactly those columns, named as they wrote them, in their order, and `asked_columns` lists them. Never invent a column: one that no table has is left out of the SQL, still listed in `asked_columns`, and named in an assumption as having no source. The page shows it as "no source".
+- **"Delete the step ..."**: delete it, and in the same call fix or delete every step, output and check that reads it. Say in an assumption what you rewired.
+- **"Stop saving the output ..."**: delete the output. Its step stays if another step, output or check reads it; else delete the step too.
+- **"Change this check so that ..."**: put the check with the same id and a new `title` and `sql`. Nothing else changes, so it is applied at once.
+- **"Change this: "<an assumption>". Instead, ..."**: the attached step is where the assumption lives. Change the part of it that holds the choice, and replace the assumption with one that says the new choice.

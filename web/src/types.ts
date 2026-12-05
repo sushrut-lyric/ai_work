@@ -91,7 +91,7 @@ export type Edge = { from: string; to: string };
 
 export type NoteView = {
   title: string;
-  status: "current" | "building" | "draft";
+  status: "current" | "building" | "draft" | "plan";
   inputs: InputView[];
   steps: StepView[];
   outputs: OutputView[];
@@ -115,6 +115,7 @@ export type Result =
   | {
       changed: true;
       draft?: boolean; // the change waits as a draft. Absent before M6
+      plan?: boolean; // kept as a plan: nothing ran. Absent before M8
       version: number;
       steps: { id: string; state: string; rows: number | null }[];
       outputs: number;
@@ -153,3 +154,6 @@ export type NoteState = {
   busy: Busy | null;
   chat: ChatItem[];
 };
+
+/** One note of the workspace, as GET /api/notes lists it. */
+export type NoteItem = { id: string; title: string };

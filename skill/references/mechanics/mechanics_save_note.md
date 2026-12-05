@@ -12,6 +12,7 @@
 
 ## What comes back
 
+- With the state `plan`: `ok` true and `plan` true, every step and check `planned`, no rows. The note is kept as the plan. Nothing ran.
 - `ok` is true and every step has state `ran` or `reused`: the note is the current version.
 - `problems` is not empty: nothing was kept. Each problem names where and what. Fix exactly that and save again.
 - A check has state `failed`: it found rows that break its rule. This is a result, and the note is kept. A check has state `error`: fix its query and save again, as `mechanics_checks.md` says.

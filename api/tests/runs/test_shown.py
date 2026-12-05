@@ -14,7 +14,7 @@ def run(i: int, version: int, status: str = "ok", kept: bool = True) -> dict[str
 
 
 def found(versions: list[tuple[int, str]], runs: list[dict[str, Any]]) -> Found:
-    docs = ("building", "current", "draft", "drafting")
+    docs = ("building", "current", "draft", "drafting", "plan")
     rows = [(n, s, NOTE if s in docs else None) for n, s in versions]
     return Found(rows, sorted(runs, key=lambda r: -r["id"]))
 
@@ -49,3 +49,10 @@ def test_the_run_of_a_draft_being_made() -> None:
     f = found([(3, "drafting"), (2, "current")], [run(2, 2), run(6, 3, "running")])
     assert drafting_run(f) == 6
     assert drafting_run(found([(2, "current")], [run(2, 2)])) is None
+
+
+def test_a_plan_is_shown_with_no_run_until_it_is_built() -> None:
+    shown = pick(found([(1, "plan")], []))
+    assert shown is not None and (shown.version, shown.run_id, shown.status) == (1, None, "plan")
+    built = pick(found([(2, "current"), (1, "replaced")], [run(1, 2)]))
+    assert built is not None and built.status == "current"

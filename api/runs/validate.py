@@ -24,6 +24,23 @@ def reads_of(sql: str, known: set[str] | list[str]) -> list[str]:
     return sorted(found, key=lambda n: re.search(rf"\b{re.escape(n)}\b", sql).start())  # type: ignore[union-attr]
 
 
+def planned(note: Note, tables: list[str]) -> dict[str, Any]:
+    """A run of a plan that has not run: every card planned, its reads read from the SQL.
+
+    The page draws a plan's lines from it, as it draws a built note's from the runner's record.
+    """
+    known = set(tables) | {s.table for s in note.steps}
+    steps = {
+        s.id: {"state": "planned", "reads": reads_of(step_sql(s), known - {s.table})}
+        for s in note.steps
+    }
+    checks = {
+        c.id: {"state": "planned", "reads": reads_of(c.sql.strip().rstrip(";"), known)}
+        for c in note.checks
+    }
+    return {"steps": steps, "checks": checks}
+
+
 def sql_problem(sql: str, allowed: set[str]) -> str | None:
     """Why this text may not run as a step, a check or a query. None when it may."""
     try:

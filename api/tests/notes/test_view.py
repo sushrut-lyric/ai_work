@@ -3,6 +3,7 @@ from typing import Any
 
 from api.notes.schema import Note
 from api.notes.view import build_view
+from api.runs.validate import planned
 from api.tables.schema import Table
 from api.tests.reference import recorded, reference_note
 
@@ -77,3 +78,11 @@ def test_a_step_no_output_needs_goes_in_the_loose_group() -> None:
     got = build_view(note, run_from(expected, tables), tables)
     assert got["groups"][-1]["id"] == "g0"
     assert got["groups"][-1]["steps"] == ["s1", "s4", "s5"]
+
+
+def test_a_plan_draws_its_lines_from_the_sql_with_nothing_run() -> None:
+    note, tables, expected = sample()
+    got = build_view(note, planned(note, [t.table for t in tables]), tables, "plan")
+    assert got["status"] == "plan"
+    assert all(s["run"]["state"] == "planned" and s["run"]["rows"] is None for s in got["steps"])
+    assert got["edges"] == expected["edges"] and got["groups"] == expected["groups"]
