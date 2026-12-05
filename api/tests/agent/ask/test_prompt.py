@@ -106,3 +106,19 @@ def test_what_was_attached_is_given_as_id_and_sql() -> None:
     assert step["id"] == "s2" and "atd_quarter" in step["sql"]
     assert line["line"] == next(p.line for p in note.steps[1].parts if p.line)
     assert check["sql"] == note.checks[2].sql
+
+
+def test_an_attached_group_is_given_as_its_steps_outputs_and_tables() -> None:
+    from api.notes.schema import Note
+    from api.tests.reference import reference_note
+
+    note = Note.model_validate(reference_note())
+    groups = [
+        {"id": "g1", "name": "Prices", "steps": ["s1", "s2"], "inputs": ["t_a"], "outputs": ["o1"]}
+    ]
+    item = {"key": "g1", "type": "group", "id": "g1", "label": "Group: Prices"}
+    (group,) = json.loads(prompt.with_attached("{}", [item], note, groups))["attached"]
+    assert group["name"] == "Prices" and group["tables"] == ["t_a"]
+    assert [s["id"] for s in group["steps"]] == ["s1", "s2"]
+    assert group["steps"][0]["title"] == note.steps[0].title
+    assert group["outputs"] == [{"id": "o1", "name": note.outputs[0].name}]

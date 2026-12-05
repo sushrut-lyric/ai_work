@@ -104,7 +104,9 @@ def test_undo_is_refused_while_a_draft_waits(client: TestClient, workspace: list
 def test_what_was_attached_reaches_the_model(client: TestClient, workspace: list[Table]) -> None:
     say(client, use("save_note", note_args(workspace)))
     item = {"key": "s2", "type": "step", "id": "s2", "label": "Step: x"}
-    state = say(client, use("run_query", {"sql": "select 1"}), [item])
+    group = {"key": "g1", "type": "group", "id": "g1", "label": "Group: x"}
+    state = say(client, use("run_query", {"sql": "select 1"}), [item, group])
     context = replay.scripted.calls[0]["messages"][0]["content"][0]["text"]
     assert '"attached":[{"type":"step","id":"s2"' in context and "join" in context
-    assert state["chat"][-1]["attached"] == [item]
+    assert '{"type":"group","id":"g1","name":' in context and '"steps":[{"id":"s1"' in context
+    assert state["chat"][-1]["attached"] == [item, group]
