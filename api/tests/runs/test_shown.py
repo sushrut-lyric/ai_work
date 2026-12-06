@@ -56,3 +56,16 @@ def test_a_plan_is_shown_with_no_run_until_it_is_built() -> None:
     assert shown is not None and (shown.version, shown.run_id, shown.status) == (1, None, "plan")
     built = pick(found([(2, "current"), (1, "replaced")], [run(1, 2)]))
     assert built is not None and built.status == "current"
+
+
+def test_after_make_current_undo_goes_back_to_the_version_you_were_on() -> None:
+    runs = [run(1, 1), run(2, 2), run(3, 3)]
+    made = found([(3, "old"), (2, "old"), (1, "current")], runs)
+    assert pick_previous(made) is None  # nothing older than 1
+    made.undo = (1, 3)
+    assert pick_previous(made) == 3
+    made.undo = (2, 3)  # left over from an earlier Make current: today's rule
+    assert pick_previous(made) is None
+    gone = found([(3, "old"), (1, "current")], [run(1, 1), run(3, 3, kept=False)])
+    gone.undo = (1, 3)  # its tables were dropped: not offered
+    assert pick_previous(gone) is None

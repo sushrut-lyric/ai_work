@@ -91,6 +91,13 @@ def one_line(reply: str | None, result: Result | None) -> str:
             f"The builder pressed Run on the tables as they are now: {result['ran']} steps ran, "
             f"{result['reused']} copied, {len(result['moved'])} things moved since the last run."
         )
+    if result and result.get("kind") == "current":  # the builder made an older version current
+        if not result.get("ok"):
+            return f"The builder tried to make version {result['version']} current. It failed."
+        return (
+            f"The builder made version {result['version']} current again, from version "
+            f"{result['was']}. Nothing was deleted."
+        )
     if result and result.get("changed") and result.get("plan"):
         return f"Kept a plan, version {result['version']}, with {len(result['steps'])} steps."
     if result and result.get("changed") and result.get("draft"):

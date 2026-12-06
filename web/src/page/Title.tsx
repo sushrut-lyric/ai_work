@@ -20,12 +20,13 @@ type Props = {
   onExpandAll: () => void;
   onRename: ((name: string) => Promise<boolean>) | null; // null while a name cannot be changed
   notesMenu: ReactNode;
+  versionsMenu?: ReactNode; // the version and its list, when the note is built and nothing waits
   stale?: ReactNode; // the out of date bar, when a table changed since the run
   strip?: ReactNode; // the follow strip, while a row or a filter is followed back
   onFind: (id: string) => void;
 };
 
-function Facts({ tables, note, version }: Pick<Props, "tables" | "note" | "version">) {
+function Facts({ tables, note, version, menu }: Pick<Props, "tables" | "note" | "version"> & { menu: boolean }) {
   if (note) {
     const read = note.inputs.filter((t) => t.used).length;
     const tally = checkTally(note.checks);
@@ -36,7 +37,7 @@ function Facts({ tables, note, version }: Pick<Props, "tables" | "note" | "versi
         <b>{fmt(note.steps.length)}</b> {note.steps.length === 1 ? "step" : "steps"},{" "}
         {plural(note.outputs.length, "output")}, from {plural(read, "table")}.
         {note.checks.length > 0 && ` ${plural(note.checks.length, "check")}${tally === "all passed" ? "" : `, ${tally}`}.`}
-        {version && note.status !== "plan" ? ` Version ${version}.` : ""}
+        {version && note.status !== "plan" && !menu ? ` Version ${version}.` : ""}
       </>
     );
   }
@@ -50,13 +51,13 @@ function Facts({ tables, note, version }: Pick<Props, "tables" | "note" | "versi
   return <>A new note. Nothing here yet.</>;
 }
 
-export function Title({ tables, note, version, names, onNames, allOpen, onExpandAll, onRename, notesMenu, stale, strip, onFind }: Props) {
+export function Title({ tables, note, version, names, onNames, allOpen, onExpandAll, onRename, notesMenu, versionsMenu, stale, strip, onFind }: Props) {
   return (
     <section id="title" className="k-title">
       <div style={{ minWidth: 0 }}>
         <h1>{note ? <Editable id="note-title" value={note.title} can={onRename !== null} onSave={(name) => onRename?.(name)} /> : "Untitled transform"}</h1>
         <div className="k-facts">
-          <Facts tables={tables} note={note} version={version} />
+          <Facts tables={tables} note={note} version={version} menu={Boolean(versionsMenu)} />
         </div>
         {stale}
         {strip}
@@ -68,6 +69,7 @@ export function Title({ tables, note, version, names, onNames, allOpen, onExpand
           </button>
         )}
         {notesMenu}
+        {versionsMenu}
         <Tooltip
           label="What a card is called: what it does, or the table it makes. Nothing else changes"
           withArrow

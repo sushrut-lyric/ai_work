@@ -82,16 +82,36 @@ def create_version(
     return int(row[0])
 
 
-def make_current(conn: psycopg.Connection[Any], note_id: str, n: int) -> None:
-    """One statement, so it is one trip to the database."""
+def make_current(
+    conn: psycopg.Connection[Any], note_id: str, n: int, undo_to: int | None = None
+) -> None:
+    """One statement, so it is one trip to the database. With `undo_to` (Make current), Undo
+    from n goes back there; every other move leaves what Make current wrote as it was."""
+    undo = ", undo_from = %(n)s, undo_to = %(to)s" if undo_to is not None else ""
     conn.execute(
         "with was as (update app.versions set status = 'old' "
         "where note_id = %(note)s and status = 'current' and n <> %(n)s), "
         "now as (update app.versions set status = 'current' "
         "where note_id = %(note)s and n = %(n)s) "
-        "update app.notes set current_version = %(n)s where id = %(note)s",
-        {"note": note_id, "n": n},
+        f"update app.notes set current_version = %(n)s{undo} where id = %(note)s",
+        {"note": note_id, "n": n, "to": undo_to},
     )
+
+
+def listed(conn: psycopg.Connection[Any], note_id: str) -> list[dict[str, Any]]:
+    """The versions that were built or accepted, oldest first, each with the ask that made it."""
+    found = conn.execute(
+        "select v.n, v.status, v.doc, v.created_at, a.text from app.versions v "
+        "left join app.asks a on a.id = v.ask_id "
+        "where v.note_id = %s and v.status in ('current', 'old') order by v.n",
+        (note_id,),
+    ).fetchall()
+    keys = ("n", "status", "doc", "at", "ask")
+    return [dict(zip(keys, r, strict=True)) for r in found]
+
+
+def clear_undo(conn: psycopg.Connection[Any], note_id: str) -> None:
+    conn.execute("update app.notes set undo_from = null, undo_to = null where id = %s", (note_id,))
 
 
 def set_status(conn: psycopg.Connection[Any], note_id: str, n: int, status: str) -> None:
@@ -112,16 +132,26 @@ def building(
     return (row[0], Note.model_validate(row[1])) if row else None
 
 
-def versions(conn: psycopg.Connection[Any], note_id: str) -> list[tuple[int, str, Note | None]]:
-    """Each version that can still be shown, newest first. The note only where the page needs it."""
+def versions(
+    conn: psycopg.Connection[Any], note_id: str
+) -> tuple[list[tuple[int, str, Note | None]], tuple[int | None, int | None]]:
+    """Each version that can still be shown, newest first, the note only where the page needs it.
+    With them, in the same trip, where Undo goes after Make current: (undo_from, undo_to)."""
     found = conn.execute(
-        "select n, status, case when status in ('building', 'current', 'draft', 'drafting', "
-        "'plan') then doc end from app.versions where note_id = %s "
-        "and status in ('building', 'current', 'old', 'draft', 'drafting', 'plan') "
-        "order by n desc",
+        "select v.n, v.status, case when v.status in ('building', 'current', 'draft', "
+        "'drafting', 'plan') then v.doc end, n.undo_from, n.undo_to "
+        "from app.notes n left join app.versions v on v.note_id = n.id "
+        "and v.status in ('building', 'current', 'old', 'draft', 'drafting', 'plan') "
+        "where n.id = %s order by v.n desc",
         (note_id,),
     ).fetchall()
-    return [(int(n), status, Note.model_validate(doc) if doc else None) for n, status, doc in found]
+    undo = (found[0][3], found[0][4]) if found else (None, None)
+    rows = [
+        (int(n), status, Note.model_validate(doc) if doc else None)
+        for n, status, doc, _, _ in found
+        if n is not None
+    ]
+    return rows, undo
 
 
 def fail_building(conn: psycopg.Connection[Any]) -> None:

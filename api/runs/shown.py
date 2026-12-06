@@ -23,10 +23,12 @@ class Found:
 
     versions: list[tuple[int, str, Note | None]]  # newest first
     runs: list[dict[str, Any]]  # newest first
+    undo: tuple[int | None, int | None] = (None, None)  # after Make current: from, back to
 
 
 def load(conn: psycopg.Connection[Any], note_id: str) -> Found:
-    return Found(notes.versions(conn, note_id), store.runs_of(conn, note_id))
+    versions, undo = notes.versions(conn, note_id)
+    return Found(versions, store.runs_of(conn, note_id), undo)
 
 
 def _latest(found: Found, status: str) -> tuple[int, Note] | None:
@@ -67,10 +69,14 @@ def drafting_run(found: Found) -> int | None:
 
 
 def pick_previous(found: Found) -> int | None:
-    """The newest older version whose run is still kept: the one Undo goes back to."""
+    """The one Undo goes back to: after Make current, the version you were on, else the newest
+    older version whose run is still kept."""
     current = _latest(found, "current")
     if current is None:
         return None
+    came, was = found.undo
+    if came == current[0] and was is not None and _run(found, was, ok=True, kept=True):
+        return was
     older = [n for n, s, _ in found.versions if s == "old" and n < current[0]]
     return next((n for n in older if _run(found, n, ok=True, kept=True) is not None), None)
 

@@ -98,5 +98,13 @@ export function useEdit({ server, note, canEdit, names, prefill, onGone }: Props
       setRunning(false);
     }
   };
-  return { edit, told, say, clear: () => setTold(null), deleteTable, decide, plan, undo, run, running };
+  const makeCurrent = async (n: number) => {
+    setRunning(true);
+    try {
+      if (await server.makeCurrent(n)) onGone(); // the chat says what happened, written by the server
+    } finally {
+      setRunning(false);
+    }
+  };
+  return { edit, told, say, clear: () => setTold(null), deleteTable, decide, plan, undo, run, running, makeCurrent };
 }
