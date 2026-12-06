@@ -14,6 +14,7 @@ import type { NoteView, Table } from "../types";
 import { checkFact } from "../page/CheckCard";
 import { CheckBody } from "./CheckBody";
 import { InputColumns, OutputColumns } from "./Columns";
+import { Compared } from "./Compared";
 import { How } from "./How";
 import { Lineage } from "./Lineage";
 import { Strip } from "./Strip";
@@ -115,6 +116,16 @@ export function Details({ el, note, names, view, at, onClose, onDelete, edit, wi
         {el.kind === "input" && <InputColumns table={el.x} section={view.section("cols")} />}
         {el.kind === "output" && note && !waiting && !gone && el.x.columns.length > 0 && (
           <OutputColumns note={note} output={el.x} names={names} section={view.section("cols")} onOpen={view.open} onPeek={view.setPeek} />
+        )}
+        {el.kind === "output" && el.x.compare && (
+          <Compared
+            compare={el.x.compare}
+            section={view.section("cmp")}
+            onSide={(side) => {
+              view.setTab(side);
+              view.setFolded(false);
+            }}
+          />
         )}
         {el.kind !== "check" && note && find(note, el.id) && (
           <Lineage note={note} id={el.id} input={el.kind === "input"} names={names} section={view.section("flow")} onOpen={view.open} onPeek={view.setPeek} />

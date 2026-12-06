@@ -68,6 +68,14 @@ def _why_not(saves: list[dict[str, Any]]) -> str:
 
 def one_line(reply: str | None, result: Result | None) -> str:
     """What an earlier ask did, in a line, for the model's reminder of the chat."""
+    if result and result.get("kind") == "ran":  # the builder pressed Run: no model was asked
+        if not result.get("ok"):
+            why = result.get("reason")
+            return f"The builder pressed Run. It failed: {why}"
+        return (
+            f"The builder pressed Run on the tables as they are now: {result['ran']} steps ran, "
+            f"{result['reused']} copied, {len(result['moved'])} things moved since the last run."
+        )
     if result and result.get("changed") and result.get("plan"):
         return f"Kept a plan, version {result['version']}, with {len(result['steps'])} steps."
     if result and result.get("changed") and result.get("draft"):

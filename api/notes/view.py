@@ -16,6 +16,7 @@ def build_view(
     tables: list[Table],
     status: str = "current",
     base: tuple[Note, dict[str, Any]] | None = None,  # a draft is marked against (note, run)
+    compared: dict[str, Any] | None = None,  # as stored on the run: {with, against, outputs}
 ) -> View:
     """`run` is {"steps": {id: {...}}, "checks": {id: {...}}} as written by the runner."""
     by_table = {t.table: t.id for t in tables} | {s.table: s.id for s in note.steps}
@@ -30,6 +31,11 @@ def build_view(
     steps = [_step(s.model_dump(), step_runs.get(s.id, {}), by_table, rows_of) for s in note.steps]
     reads_of = {s["id"]: s["reads"] for s in steps}
     outputs = [_output(o.model_dump(), rows_of, cols_of, reads_of) for o in note.outputs]
+    if compared:
+        found = compared.get("outputs", {})
+        for o in outputs:
+            if o["id"] in found:
+                o["compare"] = {"with": compared["with"], **found[o["id"]]}
     checks = [_check(c.model_dump(), check_runs.get(c.id, {}), by_table) for c in note.checks]
     used = {p for s in steps for p in s["reads"]}
     view = {

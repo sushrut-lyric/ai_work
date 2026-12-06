@@ -1,5 +1,5 @@
 // The one file that knows a URL. Every call the page makes to the server is a function here.
-import type { Attached, CodeBlock, NoteItem, NoteState, RowsView, Table, UploadResult } from "./types";
+import type { Attached, CodeBlock, NoteItem, NoteState, Ran, RowsView, Table, UploadResult } from "./types";
 
 const OPEN_KEY = "poc-note"; // the note this browser opened last
 const FIRST_NOTE = "n1";
@@ -100,6 +100,11 @@ export const api = {
     call<{ was: string }>(`/api/notes/${NOTE}/names`, { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify({ id, name }) }),
   /** DELETE /api/notes/{id}/checks/{check}: a new version without the check, current at once. Nothing runs. */
   removeCheck: (check: string) => call<{ version: number }>(`/api/notes/${NOTE}/checks/${check}`, { method: "DELETE" }),
+  /** POST /api/notes/{id}/run: the current version on the tables as they are now. Answers when done. */
+  run: () => call<Ran>(`/api/notes/${NOTE}/run`, { method: "POST" }),
+  /** GET /api/notes/{id}/compare/{output}?side=before|after: the rows only one side has. */
+  compareRows: (output: string, side: "before" | "after") =>
+    call<RowsView>(`/api/notes/${NOTE}/compare/${output}?side=${side}&limit=100`),
   /** GET /api/notes: the notes of the workspace. */
   listNotes: () => call<NoteItem[]>("/api/notes"),
   /** POST /api/notes: a new empty note. */

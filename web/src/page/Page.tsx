@@ -1,12 +1,13 @@
 // Inputs, Steps, Outputs. Before a note: the tables and empty columns. After: the built note.
 import { Tooltip } from "@mantine/core";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { DragEvent } from "react";
 
 import { I } from "../base/icons";
 import type { NoteView, Rejection, Table } from "../types";
 import { Built } from "./Built";
 import type { Look } from "./look";
+import { Replace } from "./Replace";
 import { Upload } from "./Upload";
 
 type Props = {
@@ -31,11 +32,17 @@ const COLUMNS: [string, string, number][] = [
 
 export function Page({ note, onShowChecks, onFiles, ...rest }: Props) {
   const input = useRef<HTMLInputElement>(null);
+  const [held, setHeld] = useState<File[] | null>(null); // files that would replace a table, until a yes
   const choose = () => input.current?.click();
   const checks = rest.showChecks;
+  const take = (files: File[]) => {
+    const known = new Set(rest.tables.map((t) => t.file));
+    if (note && files.some((f) => known.has(f.name))) setHeld(files);
+    else if (files.length) onFiles(files);
+  };
   const drop = (e: DragEvent) => {
     e.preventDefault();
-    if (e.dataTransfer.files.length) onFiles(Array.from(e.dataTransfer.files));
+    take(Array.from(e.dataTransfer.files));
   };
   return (
     <section
@@ -50,7 +57,7 @@ export function Page({ note, onShowChecks, onFiles, ...rest }: Props) {
         accept=".csv,.xlsx,.xls"
         hidden
         onChange={(e) => {
-          onFiles(Array.from(e.currentTarget.files ?? []));
+          take(Array.from(e.currentTarget.files ?? []));
           e.currentTarget.value = "";
         }}
       />
@@ -94,6 +101,18 @@ export function Page({ note, onShowChecks, onFiles, ...rest }: Props) {
           loading={rest.loading}
           onAdd={choose}
           showChecks={checks}
+          confirm={
+            held && (
+              <Replace
+                files={held}
+                onNo={() => setHeld(null)}
+                onYes={() => {
+                  onFiles(held);
+                  setHeld(null);
+                }}
+              />
+            )
+          }
         />
       ) : (
         <Upload

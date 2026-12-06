@@ -113,3 +113,14 @@ def test_a_plan_says_it_was_kept_and_nothing_ran() -> None:
     block = result_of([kept], None)
     assert block["plan"] is True and block["draft"] is False
     assert one_line(None, block) == "Kept a plan, version 2, with 1 steps."
+
+
+def test_a_press_of_run_is_told_to_the_model_as_the_builder_s_and_not_its_own() -> None:
+    ran = {"kind": "ran", "ok": True, "ran": 4, "reused": 1, "moved": [{}, {}]}
+    assert one_line("", ran) == (
+        "The builder pressed Run on the tables as they are now: 4 steps ran, 1 copied, "
+        "2 things moved since the last run."
+    )
+    assert one_line("", {"kind": "ran", "ok": False, "reason": "s2: no column city"}).endswith(
+        "It failed: s2: no column city"
+    )

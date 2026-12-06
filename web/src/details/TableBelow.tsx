@@ -7,6 +7,8 @@ import { fmt, plural } from "../base/format";
 import { I } from "../base/icons";
 import { stateOf, type El } from "../page/elements";
 import type { RowsView } from "../types";
+import type { Tab } from "../useView";
+import { sideWords } from "./Compared";
 
 const SHOWN = 100;
 
@@ -16,6 +18,8 @@ type Props = {
   stamp: string; // changes when the note does, so rows read before are read again
   folded: boolean;
   onFold: (folded: boolean) => void;
+  tab: Tab;
+  onTab: (tab: Tab) => void;
 };
 
 type Got = { key: string; rows: RowsView | null };
@@ -25,14 +29,25 @@ function ready(el: El): boolean {
   return el.kind === "check" ? state === "passed" || state === "failed" : state === "ran" || state === "reused";
 }
 
-export function TableBelow({ el, name, stamp, folded, onFold }: Props) {
+/** Data, and for an output whose comparison found rows that differ, the rows only each side has. */
+function tabsOf(el: El): [Tab, string][] {
+  const c = el.kind === "output" ? el.x.compare : null;
+  if (!c || c.same) return [["data", "Data"]];
+  const words = sideWords(c);
+  return [["data", "Data"], ["before", `Only ${words.before}`], ["after", `Only ${words.after}`]];
+}
+
+export function TableBelow({ el, name, stamp, folded, onFold, tab: asked, onTab }: Props) {
   const [got, setGot] = useState<Got | null>(null);
-  const key = `${el.id}:${stamp}`;
+  const tabs = tabsOf(el);
+  const tab = tabs.some(([t]) => t === asked) ? asked : "data";
+  const key = `${el.id}:${stamp}:${tab}`;
   const can = ready(el);
   useEffect(() => {
     if (!can) return;
     let current = true;
-    const read = el.kind === "input" ? api.rows(el.id) : api.elementRows(el.id);
+    const read =
+      tab !== "data" ? api.compareRows(el.id, tab) : el.kind === "input" ? api.rows(el.id) : api.elementRows(el.id);
     read.then(
       (rows) => current && setGot({ key, rows }),
       () => current && setGot({ key, rows: null }),
@@ -40,7 +55,7 @@ export function TableBelow({ el, name, stamp, folded, onFold }: Props) {
     return () => {
       current = false;
     };
-  }, [key, can, el.id, el.kind]);
+  }, [key, can, el.id, el.kind, tab]);
   if (!can) {
     const running = stateOf(el) === "running";
     const broke = el.kind === "check" && stateOf(el) === "error";
@@ -60,6 +75,23 @@ export function TableBelow({ el, name, stamp, folded, onFold }: Props) {
     <div id="bottom" className={"preview" + (folded ? " min short" : "")} style={folded ? undefined : { height: 236 }}>
       <div className="pv-h" style={{ gap: 16 }} onClick={() => folded && onFold(false)}>
         <b>{name}</b>
+        {tabs.length > 1 && (
+          <span className="px-tabs" onClick={(e) => e.stopPropagation()}>
+            {tabs.map(([id, words]) => (
+              <button
+                key={id}
+                id={"bt-" + id}
+                className={"px-tab" + (tab === id ? " on" : "")}
+                onClick={() => {
+                  onTab(id);
+                  onFold(false);
+                }}
+              >
+                {words}
+              </button>
+            ))}
+          </span>
+        )}
         {el.kind === "check" && <span className="k-meta">Rows that break it</span>}
         {data?.rows && (
           <span className="k-meta num">

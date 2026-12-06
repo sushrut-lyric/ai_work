@@ -6,7 +6,7 @@ import type { Attached, NoteItem, NoteState, Rejection, Table } from "./types";
 
 const POLL_MS = 1000; // while the agent works, the state is read this often
 
-type Uploaded = { ok: number; bad: number };
+type Uploaded = { ok: number; bad: number; replaced: string | null }; // the name of a table replaced
 
 export function useServer() {
   const [tables, setTables] = useState<Table[]>([]);
@@ -86,7 +86,8 @@ export function useServer() {
       setLoading(false);
       if (!results) return undefined;
       const ok = results.filter((r) => r.ok).length;
-      return { ok, bad: results.length - ok };
+      const replaced = results.find((r) => r.ok && r.replaced)?.table?.name ?? null;
+      return { ok, bad: results.length - ok, replaced };
     },
     [guard, refresh, refreshNote],
   );
@@ -176,6 +177,14 @@ export function useServer() {
       }
     },
     discardPlan: () => change(api.discardPlan),
+    run: async () => {
+      const timer = setInterval(() => void refreshNote(), POLL_MS); // the steps show as they run
+      try {
+        return await change(api.run);
+      } finally {
+        clearInterval(timer);
+      }
+    },
     loaded,
     loading,
     rejected,

@@ -14,8 +14,8 @@ def create(
     note_id: str,
     text: str,
     attached: list[Any],
-    model: str,
-    skill_version: str,
+    model: str | None,  # None for a press of Run: no model is called
+    skill_version: str | None,
     plan_first: bool = False,
 ) -> int:
     try:

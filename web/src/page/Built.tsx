@@ -1,5 +1,7 @@
 // A built note: one group for each output, the tables not used, and the lines between cards.
 import { Slot } from "../base/parts";
+import type { ReactNode } from "react";
+
 import type { NoteView } from "../types";
 import { Card } from "./Card";
 import { Group } from "./Group";
@@ -14,9 +16,10 @@ type Props = {
   loading: boolean;
   onAdd: () => void;
   showChecks: boolean;
+  confirm: ReactNode; // asks before a file replaces a table, in place of Add table
 };
 
-export function Built({ note, look, shut, onToggle, loading, onAdd, showChecks }: Props) {
+export function Built({ note, look, shut, onToggle, loading, onAdd, showChecks, confirm }: Props) {
   const spare = note.inputs.filter((t) => !t.used);
   return (
     <div id="groups">
@@ -42,7 +45,8 @@ export function Built({ note, look, shut, onToggle, loading, onAdd, showChecks }
             {spare.map((t) => (
               <Card key={t.id} table={t} look={look} />
             ))}
-            {(look.edit || loading) && (
+            {confirm}
+            {!confirm && (look.edit || loading) && (
               <Slot
                 id="add-table"
                 label={loading ? "Loading" : "Add table"}

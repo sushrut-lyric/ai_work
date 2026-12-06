@@ -16,6 +16,7 @@ export type UploadResult = {
   table: Table | null;
   file: string | null;
   reason: string | null;
+  replaced: boolean; // a table of this name was there: these rows replace it
 };
 
 export type RowsView = {
@@ -61,6 +62,19 @@ export type OutputView = {
   run: { rows: number | null };
   mark: Mark | null;
   was: { rows: number | null } | null;
+  compare: Compare | null; // a draft against now, or a Run against the last run
+};
+
+/** Made by the database: EXCEPT ALL both ways on the common columns (api/compare/compare.py). */
+export type Compare = {
+  with: "now" | "the last run";
+  rows_before: number;
+  rows_after: number;
+  only_before: number;
+  only_after: number;
+  columns_added: string[];
+  columns_removed: string[];
+  same: boolean;
 };
 
 type CheckState = "planned" | "running" | "passed" | "failed" | "error";
@@ -131,13 +145,32 @@ export type Result =
     }
   | { changed: false; reason: string };
 
+/** A press of Run, written by the server (api/compare/rerun.py). */
+export type Ran = {
+  kind: "ran";
+  ok: boolean;
+  reason?: string | null;
+  ran?: number;
+  reused?: number;
+  moved?: Moved[];
+};
+export type Moved = {
+  id: string;
+  kind: "check" | "output" | "step";
+  title: string;
+  warn: boolean;
+  now?: { state?: string; rows: number | null };
+  was?: { state?: string; rows: number | null };
+  compare?: Compare;
+};
+
 export type ChatItem = {
   id: number;
   text: string;
   attached: Attached[];
   status: "running" | "done" | "failed";
   reply: string | null;
-  result: Result | null;
+  result: Result | Ran | null;
   // for an ask that made a draft, the status of its version: draft (waiting), current or old
   // (accepted), rejected, replaced
   draft: string | null;
@@ -150,7 +183,7 @@ export type NoteState = {
   draft: NoteView | null; // a change that has run and waits for Accept or Reject
   version: number | null;
   can_undo: boolean;
-  stale: boolean;
+  stale: string[] | null; // ids of the tables replaced since the run on the page
   busy: Busy | null;
   chat: ChatItem[];
 };

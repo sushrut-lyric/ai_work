@@ -2,10 +2,13 @@
 import { Fragment } from "react";
 
 import { plural } from "../base/format";
-import type { Busy, ChatItem } from "../types";
+import type { Busy, ChatItem, Ran, Result } from "../types";
+import { RanBlock } from "./RanBlock";
 import { Block, DraftBlock, type Moves } from "./Result";
 
-export type Said = { ok: number; bad: number };
+const isRan = (r: Result | Ran): r is Ran => "kind" in r && r.kind === "ran";
+
+export type Said = { ok: number; bad: number; replaced: string | null };
 
 function Working({ busy }: { busy: Busy }) {
   return (
@@ -28,16 +31,20 @@ type Props = Moves & {
 };
 
 export function Messages({ said, chat, busy, version, canUndo, ...moves }: Props) {
-  const last = [...chat].reverse().find((m) => m.result?.changed);
+  const last = [...chat].reverse().find((m) => m.result && !isRan(m.result) && m.result.changed);
   return (
     <>
       {said.map((m, i) => (
         <div key={"f" + i} className="msg">
           <div className="who">Agent</div>
-          <div>
-            {plural(m.ok, "table")} loaded
-            {m.bad ? `. ${plural(m.bad, "file")} could not be read: the reason is on the page.` : "."}
-          </div>
+          {m.replaced ? (
+            <div>{m.replaced} replaced. The note is out of date until you run it.</div>
+          ) : (
+            <div>
+              {plural(m.ok, "table")} loaded
+              {m.bad ? `. ${plural(m.bad, "file")} could not be read: the reason is on the page.` : "."}
+            </div>
+          )}
         </div>
       ))}
       {chat.map((m) => (
@@ -61,7 +68,9 @@ export function Messages({ said, chat, busy, version, canUndo, ...moves }: Props
               {m.reply && <div>{m.reply}</div>}
               {m.result && (
                 <div style={{ marginTop: m.reply ? 8 : 0 }}>
-                  {m.result.changed && m.result.draft ? (
+                  {isRan(m.result) ? (
+                    <RanBlock ran={m.result} onSee={moves.onSee} />
+                  ) : m.result.changed && m.result.draft ? (
                     <DraftBlock done={m.result} status={m.draft} undo={canUndo && m === last && m.result.version === version} moves={moves} />
                   ) : (
                     <Block

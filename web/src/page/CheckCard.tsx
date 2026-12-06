@@ -36,7 +36,7 @@ export function CheckCard({ check, look }: { check: CheckView; look: Look }) {
       <div className="r2">
         <span className="k-meta num">
           {checkFact(check.run)}
-          {look.draft && check.was && (check.was.state !== state ? ` · was ${check.was.state}` : ` · was ${fmt(check.was.rows ?? 0)}`)}
+          {check.was && (check.was.state !== state ? ` · was ${check.was.state}` : ` · was ${fmt(check.was.rows ?? 0)}`)}
         </span>
       </div>
     </div>

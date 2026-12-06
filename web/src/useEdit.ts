@@ -23,6 +23,7 @@ type Props = {
 export function useEdit({ server, note, canEdit, names, prefill, onGone }: Props) {
   const [told, setTold] = useState<Told | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
+  const [running, setRunning] = useState(false); // a press of Run, until it answers
   useEffect(() => {
     const close = () => setMenu(null); // a click anywhere else closes the open menu
     window.addEventListener("click", close);
@@ -89,5 +90,13 @@ export function useEdit({ server, note, canEdit, names, prefill, onGone }: Props
       say(`Back on version ${back}.`);
     }
   };
-  return { edit, told, say, clear: () => setTold(null), deleteTable, decide, plan, undo };
+  const run = async () => {
+    setRunning(true);
+    try {
+      await server.run(); // what moved shows in the chat, written by the server
+    } finally {
+      setRunning(false);
+    }
+  };
+  return { edit, told, say, clear: () => setTold(null), deleteTable, decide, plan, undo, run, running };
 }

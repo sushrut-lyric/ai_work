@@ -17,7 +17,7 @@ export function CardMarks({ look, id, mark, ready }: { look: Look; id: string; m
   );
 }
 
-/** " · was N" when a draft moved the rows. */
-export function wasRows(look: Look, was: { rows: number | null } | null, rows: number | null, fmt: (n: number) => string): string {
-  return look.draft && was && was.rows !== null && was.rows !== rows ? ` · was ${fmt(was.rows)}` : "";
+/** " · was N" when a draft or a Run on new data moved the rows: the server sends was only then. */
+export function wasRows(was: { rows: number | null } | null, rows: number | null, fmt: (n: number) => string): string {
+  return was && was.rows !== null && was.rows !== rows ? ` · was ${fmt(was.rows)}` : "";
 }

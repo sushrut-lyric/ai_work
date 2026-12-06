@@ -47,7 +47,7 @@ def test_an_ask_builds_a_note_that_the_state_then_shows(
     started = client.post(f"/api/notes/{NOTE}/asks", json={"text": "Big orders with city"})
     assert started.status_code == 200 and started.json()["ask_id"] > 0
     state = wait_until_idle(client)
-    assert state["version"] == 1 and state["draft"] is None and state["stale"] is False
+    assert state["version"] == 1 and state["draft"] is None and state["stale"] is None
     assert state["can_undo"] is False
     note = state["note"]
     assert note["status"] == "current" and note["title"] == "Big orders"

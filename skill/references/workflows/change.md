@@ -28,6 +28,7 @@ Open `references/mechanics/mechanics_change_note.md`, then call `change_note` on
 2. Read `marks`: only what you meant to change is in `added`, `modified` or `deleted`. If something else is there, you changed it by mistake: put it back as it was.
 3. When a column the builder named is in the output, count its distinct values in the output step with `run_query`, as in a build. A change must not lose values the builder did not ask to lose.
 4. Read the state of each check. A check that passed before and fails now is the first thing to say.
+5. Read `compared`: for each output, the database's comparison of the draft with the current version, row by row. When the builder asked to keep the result the same and an output is not `same`, the change is wrong: repair it, within the three tries. Never say the result is the same yourself: the page shows the comparison, and only it says so.
 
 ## 5 Report
 

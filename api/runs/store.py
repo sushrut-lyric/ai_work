@@ -119,12 +119,13 @@ CHECK_KEYS = ("hash", "state", "rows", "ms", "reads", "error")
 def runs_of(conn: psycopg.Connection[Any], note_id: str) -> list[dict[str, Any]]:
     """Every run of the note, newest first, and whether its schema is still kept."""
     found = conn.execute(
-        "select r.id, r.version_n, r.status, r.inputs, s.oid is not null from app.runs r "
+        "select r.id, r.version_n, r.status, r.inputs, s.oid is not null, r.compare "
+        "from app.runs r "
         "left join pg_namespace s on s.nspname = 'r_' || r.id "
         "where r.note_id = %s order by r.id desc",
         (note_id,),
     ).fetchall()
-    keys = ("id", "version", "status", "inputs", "kept")
+    keys = ("id", "version", "status", "inputs", "kept", "compare")
     return [dict(zip(keys, r, strict=True)) for r in found]
 
 
@@ -219,3 +220,22 @@ def notes_reading(conn: psycopg.Connection[Any], table: str) -> list[str]:
         (table,),
     ).fetchall()
     return [str(r[0]) for r in found]
+
+
+def running_reads(conn: psycopg.Connection[Any], table: str) -> bool:
+    """A run going right now reads the table, so it cannot be replaced under it."""
+    row = conn.execute(
+        "select 1 from app.runs r where r.status = 'running' and exists ("
+        "select 1 from app.run_steps s where s.run_id = r.id and s.reads ? %s) limit 1",
+        (table,),
+    ).fetchone()
+    return row is not None
+
+
+def compare_of(conn: psycopg.Connection[Any], run_id: int) -> dict[str, Any] | None:
+    row = conn.execute("select compare from app.runs where id = %s", (run_id,)).fetchone()
+    return row[0] if row else None
+
+
+def set_compare(conn: psycopg.Connection[Any], run_id: int, compare: dict[str, Any]) -> None:
+    conn.execute("update app.runs set compare = %s where id = %s", (Jsonb(compare), run_id))
