@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 
 import { api } from "./api";
-import type { FollowAsk, FollowedAt, Lens, LensFilter } from "./types";
+import type { FollowLook } from "./page/look";
+import type { FollowAsk, FollowedAt, Lens, LensFilter, NoteView } from "./types";
 
 export type Pick = { on: string; i: number; row: Record<string, string | null> };
 
@@ -57,3 +58,10 @@ export function useFollow(stamp: string, say: (text: string) => void) {
 }
 
 export type FollowState = ReturnType<typeof useFollow>;
+
+/** What the cards need of a follow: start is the step behind the card it started on. */
+export function followLook(follow: Followed | null, note: NoteView | null): FollowLook | null {
+  if (!follow) return null;
+  const start = note?.outputs.find((o) => o.id === follow.shown)?.step ?? follow.shown;
+  return { shown: follow.shown, start, filter: follow.filter !== null, at: follow.at };
+}
