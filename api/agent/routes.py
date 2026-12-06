@@ -88,6 +88,7 @@ def undo(note_id: str) -> dict[str, int]:
         if n is None:
             raise AppError("not_found", "There is no earlier version to go back to.")
         notes.make_current(conn, note_id, n)
+        notes.clear_undo(conn, note_id)  # from here Undo walks back by number
     return {"version": n}
 
 
