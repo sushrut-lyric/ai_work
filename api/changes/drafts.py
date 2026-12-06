@@ -6,6 +6,7 @@ import psycopg
 
 from api import db
 from api.changes.ops import only_checks
+from api.compare import compare
 from api.errors import AppError
 from api.notes import store as notes
 from api.notes.schema import Note
@@ -45,6 +46,8 @@ def make(note_id: str, ask_id: int | None, note: Note, tables: list[Table]) -> M
         status = "building" if direct else "drafting"
         version = notes.create_version(conn, note_id, note, ask_id, status)
     ran = runner.run_version(note_id, version, note, tables, copy_from)
+    if ran.ok and not direct:
+        _compare_with_current(note_id, note, ran.run_id)
     with db.connection() as conn:
         if not ran.ok:
             notes.set_status(conn, note_id, version, "failed")
@@ -56,6 +59,23 @@ def make(note_id: str, ask_id: int | None, note: Note, tables: list[Table]) -> M
             notes.set_status(conn, note_id, version, "draft")
     schemas.prune(note_id)
     return Made(version, ran.run_id, ran.ok, not direct)
+
+
+def _compare_with_current(note_id: str, note: Note, run_id: int) -> None:
+    """The draft's outputs against the current version's, row by row, in the database."""
+    with db.connection() as conn:
+        current = notes.current(conn, note_id)
+        base_run = runs.run_of_current(conn, note_id)
+        if current is None or base_run is None:
+            return
+        states = runs.states_of(conn, [base_run, run_id])
+    found = compare.compare_runs(
+        compare.Side(base_run, current[1], states[base_run]),
+        compare.Side(run_id, note, states[run_id]),
+        "now",
+    )
+    with db.connection() as conn:
+        runs.set_compare(conn, run_id, found)
 
 
 def accept(note_id: str) -> int:

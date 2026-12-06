@@ -2,7 +2,7 @@
 from typing import Any
 
 import psycopg
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, UploadFile
 
 from api import db, settings
 from api.errors import AppError
@@ -10,11 +10,12 @@ from api.notes import store as notes
 from api.notes.code import query_of
 from api.notes.schema import Note
 from api.runs import rows, shown, store
+from api.tables import intake
 from api.tables import store as tables
-from api.tables.schema import Rows
+from api.tables.schema import Rows, UploadResult
 
 router = APIRouter(prefix="/api/notes")
-held = APIRouter(prefix="/api/tables")  # a table is deleted here: only the runs know who reads it
+held = APIRouter(prefix="/api/tables")  # upload and delete: only the runs know who reads a table
 NO_NOTE = "There is no note yet. Say what you need and the agent builds one."
 NO_ROWS = "This step has no rows yet. It has not run."
 NO_TABLE = "That table is not here. It may have been deleted."
@@ -24,6 +25,14 @@ def _known(note_id: str) -> None:
     with db.connection() as conn:
         if not notes.exists(conn, note_id):
             raise AppError("not_found", "That note is not here. It may have been deleted.")
+
+
+@held.post("")
+def upload(files: list[UploadFile]) -> list[UploadResult]:
+    # One byte more than the limit is read, so a file over it is seen but never held whole.
+    payload = [(f.filename or "file", f.file.read(settings.MAX_FILE_BYTES + 1)) for f in files]
+    with db.connection() as conn:
+        return intake.add_files(conn, payload, lambda name: store.running_reads(conn, name))
 
 
 @held.delete("/{table_id}")

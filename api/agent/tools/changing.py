@@ -32,6 +32,7 @@ def change_note(ctx: Context, args: Reply) -> Reply:
     made = drafts.make(ctx.note_id, ctx.ask_id, note, ctx.tables)
     with db.connection() as conn:
         shown = runs.state_of(conn, made.run_id)
+        compared = runs.compare_of(conn, made.run_id)
     if made.ok:
         tables = [s.table for s in note.steps]
         schemas.expose(ctx.schema, made.run_id, tables)  # run_query now reads the changed steps
@@ -44,6 +45,8 @@ def change_note(ctx: Context, args: Reply) -> Reply:
         "steps": [step_line(s.id, shown["steps"][s.id]) for s in note.steps],
         "checks": [check_line(c.id, shown["checks"][c.id]) for c in note.checks],
         "marks": _marks(ctx.before, note, shown) if made.ok else None,
+        # Made by the database: each output against the current version, row by row
+        "compared": (compared or {}).get("outputs"),
     }
     return record(ctx, reply, note, made.draft)
 

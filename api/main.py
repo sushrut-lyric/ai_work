@@ -12,6 +12,7 @@ from api import db, health, passphrase, settings
 from api.agent import store as asks
 from api.agent.log_routes import debug as debug_router
 from api.agent.routes import router as note_router
+from api.compare.routes import router as compare_router
 from api.errors import AppError, error_response, handle_app_error
 from api.notes import store as notes
 from api.notes.routes import router as notes_router
@@ -49,6 +50,7 @@ app.include_router(notes_router)
 app.include_router(note_router)
 app.include_router(debug_router)
 app.include_router(runs_router)
+app.include_router(compare_router)
 
 
 @app.middleware("http")

@@ -68,6 +68,35 @@ def delete(conn: psycopg.Connection[Any], table: dict[str, Any]) -> None:
     conn.execute(sql.SQL("drop table if exists {}").format(sql.Identifier("raw", table["name"])))
 
 
+def views_onto(conn: psycopg.Connection[Any], name: str) -> list[tuple[str, str]]:
+    """Every view onto raw.<name>, as (schema, view): the inputs of run and ask schemas."""
+    found = conn.execute(
+        "select distinct n.nspname, v.relname from pg_depend d "
+        "join pg_rewrite w on w.oid = d.objid "
+        "join pg_class v on v.oid = w.ev_class and v.relkind = 'v' "
+        "join pg_namespace n on n.oid = v.relnamespace "
+        "where d.refobjid = to_regclass(format('%%I.%%I', 'raw', %s::text)) "
+        "and v.oid <> d.refobjid",
+        (name,),
+    ).fetchall()
+    return [(schema, view) for schema, view in found]
+
+
+def make_view(conn: psycopg.Connection[Any], schema: str, view: str, table: str) -> None:
+    """A view onto raw.<table> that the runner may read: how a run or an ask sees an input."""
+    made = sql.Identifier(schema, view)
+    conn.execute(
+        sql.SQL("create view {} as select * from {}").format(made, sql.Identifier("raw", table))
+    )
+    conn.execute(
+        sql.SQL("grant select on {} to {}").format(made, sql.Identifier(settings.RUNNER_ROLE))
+    )
+
+
+def drop_view(conn: psycopg.Connection[Any], schema: str, view: str) -> None:
+    conn.execute(sql.SQL("drop view {}").format(sql.Identifier(schema, view)))
+
+
 def preview(
     conn: psycopg.Connection[Any], table: dict[str, Any], limit: int
 ) -> tuple[int, list[list[str | None]]]:

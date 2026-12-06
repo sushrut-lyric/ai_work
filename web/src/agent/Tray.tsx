@@ -6,7 +6,7 @@ import { fmt, plural } from "../base/format";
 import { I } from "../base/icons";
 import { MarkCounts } from "../base/marks";
 import { Sub, Warn } from "../base/parts";
-import type { NoteView } from "../types";
+import type { Compare, NoteView } from "../types";
 
 type Line = { t: string; warn?: boolean; go?: string };
 
@@ -21,7 +21,8 @@ function linesOf(d: NoteView): Line[] {
     .forEach((o) => {
       if (o.mark === "added" && o.missing.length)
         lines.push({ warn: true, go: o.id, t: `${o.name}: ${o.missing.join(", ")} ${o.missing.length === 1 ? "has" : "have"} no source, left out` });
-      if (o.was && o.was.rows !== null) lines.push({ go: o.id, t: `${o.name}: ${plural(o.run.rows ?? 0, "row")}, was ${fmt(o.was.rows)}` });
+      if (o.compare) lines.push({ go: o.id, t: compareLine(o.name, o.compare) });
+      else if (o.was && o.was.rows !== null) lines.push({ go: o.id, t: `${o.name}: ${plural(o.run.rows ?? 0, "row")}, was ${fmt(o.was.rows)}` });
     });
   d.checks
     .filter((c) => c.was && c.mark !== "deleted")
@@ -31,6 +32,17 @@ function linesOf(d: NoteView): Line[] {
       lines.push({ warn: failed, go: c.id, t: `${c.title}: ${failed ? `fails on ${plural(c.run.rows ?? 0, "row")}` : "passes"}, was ${was}` });
     });
   return lines;
+}
+
+/** The database's comparison of an output with the current version, in words. */
+function compareLine(name: string, c: Compare): string {
+  const cols = [
+    c.columns_added.length ? `columns added: ${c.columns_added.join(", ")}` : "",
+    c.columns_removed.length ? `columns removed: ${c.columns_removed.join(", ")}` : "",
+  ].filter(Boolean);
+  if (c.same) return `${name}: same rows as now, ${fmt(c.rows_after)} compared`;
+  const rows = `${name}: ${fmt(c.only_before)} rows only now, ${fmt(c.only_after)} only in the draft`;
+  return [rows, ...cols].join("; ");
 }
 
 type Props = { draft: NoteView; busy: boolean; onSee: (id: string) => void; onDecide: (accept: boolean) => Promise<void> };

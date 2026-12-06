@@ -6,6 +6,7 @@ import type { Names } from "./page/elements";
 const NAMES_KEY = "poc-names"; // Show is kept in the browser
 
 type Mode = "flow" | "code";
+export type Tab = "data" | "before" | "after"; // the rows, or the rows only one side of a comparison has
 
 function savedNames(): Names {
   try {
@@ -21,6 +22,7 @@ export function useView() {
   const [peek, setPeek] = useState<string | null>(null); // a card a link in Details points at
   const [detailsOpen, setDetailsOpen] = useState(true);
   const [folded, setFolded] = useState(false); // the table under the page
+  const [tab, setTab] = useState<Tab>("data"); // what the table under the page shows
   const [shut, setShut] = useState<string[]>([]); // ids of folded groups
   const [sections, setSections] = useState<Record<string, boolean>>({});
   const [parts, setParts] = useState<number[]>([]); // How lines whose SQL is open
@@ -31,6 +33,7 @@ export function useView() {
   const open = (id: string, reveal?: string) => {
     setMode("flow");
     setSel(id);
+    setTab("data");
     setDetailsOpen(true);
     setParts([]);
     setAllCode(false);
@@ -53,7 +56,7 @@ export function useView() {
   const toggleGroup = (id: string) => setShut((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
   return {
-    sel, setSel, hov, setHov, peek, setPeek, detailsOpen, setDetailsOpen, folded, setFolded,
+    sel, setSel, hov, setHov, peek, setPeek, detailsOpen, setDetailsOpen, folded, setFolded, tab, setTab,
     shut, setShut, toggleGroup, section, parts, togglePart, allCode, setAllCode,
     mode, setMode, names, setNames, open,
   };

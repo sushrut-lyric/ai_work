@@ -36,7 +36,7 @@ def _meta(ask: dict[str, Any]) -> str:
     seconds = _seconds(ask["started_at"], ask["finished_at"])
     parts = [
         f"note {_e(ask['note_id'])}",
-        f"model {_e(ask['model'])}",
+        f"model {_e(ask['model'] or 'none, a press of Run')}",
         f"skill {_e(ask['skill_version'])}",
         f"tokens in {ask['tokens_in']:,}, out {ask['tokens_out']:,}",
         f"{seconds:.1f} s" if seconds is not None else "still running",

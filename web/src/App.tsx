@@ -14,6 +14,7 @@ import type { Look } from "./page/look";
 import { NotesMenu } from "./page/NotesMenu";
 import { Page } from "./page/Page";
 import { pathOf } from "./page/path";
+import { Stale } from "./page/Stale";
 import { stateWord, Title } from "./page/Title";
 import type { Attached, Table } from "./types";
 import { useEdit } from "./useEdit";
@@ -171,6 +172,7 @@ export function App() {
                           onExpandAll={() => view.setShut(allOpen && note ? note.groups.map((g) => g.id) : [])}
                           onRename={ed.edit ? (name) => ed.edit!.rename("note", name, note?.title ?? "") : null}
                           notesMenu={notesMenu}
+                          stale={state?.stale && state.note && <Stale stale={state.stale} tables={tables} running={ed.running || busy !== null || draft !== null} onRun={() => void ed.run()} />}
                         />
                         <Page
                           note={note}
@@ -196,7 +198,7 @@ export function App() {
                   onClose={() => (ed.told ? ed.clear() : server.clearError())}
                 />
               </div>
-              {el && !plan && <TableBelow el={el} name={label(el, view.names)} stamp={stamp} folded={view.folded} onFold={view.setFolded} />}
+              {el && !plan && <TableBelow el={el} name={label(el, view.names)} stamp={stamp} folded={view.folded} onFold={view.setFolded} tab={view.tab} onTab={view.setTab} />}
             </>
           )}
         </div>

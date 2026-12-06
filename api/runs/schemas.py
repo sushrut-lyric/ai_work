@@ -7,6 +7,7 @@ from psycopg import sql
 from api import db, settings
 from api.notes import store as notes
 from api.runs import store
+from api.tables import store as tables_store
 from api.tables.schema import Table
 
 
@@ -20,14 +21,8 @@ def make(conn: psycopg.Connection[Any], schema: str, tables: list[Table]) -> Non
 
 
 def make_view(conn: psycopg.Connection[Any], schema: str, table: str) -> None:
-    """One input in a run schema: a view onto its raw table that the runner may read."""
-    view = sql.Identifier(schema, table)
-    conn.execute(
-        sql.SQL("create view {} as select * from {}").format(view, sql.Identifier("raw", table))
-    )
-    conn.execute(
-        sql.SQL("grant select on {} to {}").format(view, sql.Identifier(settings.RUNNER_ROLE))
-    )
+    """One input in a run schema: a view onto its raw table, named as the table."""
+    tables_store.make_view(conn, schema, table, table)
 
 
 def copyable(conn: psycopg.Connection[Any], previous_run: int | None) -> dict[str, str]:

@@ -30,7 +30,7 @@ export function StepCard({ step, look, ref }: { step: StepView; look: Look; ref?
           <span className={"k-tag" + (state === "planned" ? " solo" : "")}>{TAGS[step.tag]}</span>
         </Tooltip>
         <span className="k-meta num">
-          {ref !== undefined ? `from ${ref}` : facts(state, rows, step.removed) + wasRows(look, step.was, rows, fmt)}
+          {ref !== undefined ? `from ${ref}` : facts(state, rows, step.removed) + wasRows(step.was, rows, fmt)}
         </span>
       </div>
     </div>
@@ -49,7 +49,7 @@ export function OutputCard({ output, step, look }: { output: OutputView; step: S
         </span>
       </div>
       <div className="r2">
-        <span className="k-meta num">{waiting ? "" : plural(rows, "row") + wasRows(look, output.was, rows, fmt)}</span>
+        <span className="k-meta num">{waiting ? "" : plural(rows, "row") + wasRows(output.was, rows, fmt) + (output.compare && !output.compare.same && !output.was ? " · rows changed" : "")}</span>
       </div>
     </div>
   );

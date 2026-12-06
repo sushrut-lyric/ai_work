@@ -23,6 +23,7 @@ class UploadResult(BaseModel):
     table: Table | None = None
     file: str | None = None
     reason: str | None = None
+    replaced: bool = False  # a table of the same name was there, and these rows replace it
 
 
 class RowColumn(BaseModel):

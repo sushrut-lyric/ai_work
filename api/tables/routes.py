@@ -1,21 +1,14 @@
-# The tables API: HTTP only. Upload, list, preview. A delete is in runs/routes.py: runs hold tables.
-from fastapi import APIRouter, Query, UploadFile
+# The tables API: HTTP only. List and preview. Upload and delete are in runs/routes.py: runs hold
+# tables, so only they know whether one can be replaced or deleted.
+from fastapi import APIRouter, Query
 
 from api import db, settings
 from api.errors import AppError
 from api.tables import intake, store
-from api.tables.schema import RowColumn, Rows, Table, UploadResult
+from api.tables.schema import RowColumn, Rows, Table
 
 router = APIRouter(prefix="/api/tables")
 NOT_FOUND = "That table is not here. It may have been deleted."
-
-
-@router.post("")
-def upload(files: list[UploadFile]) -> list[UploadResult]:
-    # One byte more than the limit is read, so a file over it is seen but never held whole.
-    payload = [(f.filename or "file", f.file.read(settings.MAX_FILE_BYTES + 1)) for f in files]
-    with db.connection() as conn:
-        return intake.add_files(conn, payload)
 
 
 @router.get("")
