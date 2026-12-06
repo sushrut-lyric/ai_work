@@ -1,4 +1,4 @@
-// Under the page: the first 100 rows of the selected card, with the type of each column.
+// Under the page: the first 100 rows of the selected card, with the type of each column, and Explore.
 import { Tooltip } from "@mantine/core";
 import { useEffect, useState } from "react";
 
@@ -9,6 +9,7 @@ import { stateOf, type El } from "../page/elements";
 import type { RowsView } from "../types";
 import type { Tab } from "../useView";
 import { sideWords } from "./Compared";
+import { Explore } from "./Explore";
 
 const SHOWN = 100;
 
@@ -20,6 +21,7 @@ type Props = {
   onFold: (folded: boolean) => void;
   tab: Tab;
   onTab: (tab: Tab) => void;
+  say: (text: string, undo?: (() => void) | null) => void;
 };
 
 type Got = { key: string; rows: RowsView | null };
@@ -29,22 +31,25 @@ function ready(el: El): boolean {
   return el.kind === "check" ? state === "passed" || state === "failed" : state === "ran" || state === "reused";
 }
 
-/** Data, and for an output whose comparison found rows that differ, the rows only each side has. */
+/** Data and Explore, and for an output whose comparison found rows that differ, the rows only each
+side has. A check has only the rows that break it. */
 function tabsOf(el: El): [Tab, string][] {
+  if (el.kind === "check") return [["data", "Data"]];
   const c = el.kind === "output" ? el.x.compare : null;
-  if (!c || c.same) return [["data", "Data"]];
+  const both: [Tab, string][] = [["data", "Data"], ["explore", "Explore"]];
+  if (!c || c.same) return both;
   const words = sideWords(c);
-  return [["data", "Data"], ["before", `Only ${words.before}`], ["after", `Only ${words.after}`]];
+  return [...both, ["before", `Only ${words.before}`], ["after", `Only ${words.after}`]];
 }
 
-export function TableBelow({ el, name, stamp, folded, onFold, tab: asked, onTab }: Props) {
+export function TableBelow({ el, name, stamp, folded, onFold, tab: asked, onTab, say }: Props) {
   const [got, setGot] = useState<Got | null>(null);
   const tabs = tabsOf(el);
   const tab = tabs.some(([t]) => t === asked) ? asked : "data";
   const key = `${el.id}:${stamp}:${tab}`;
   const can = ready(el);
   useEffect(() => {
-    if (!can) return;
+    if (!can || tab === "explore") return;
     let current = true;
     const read =
       tab !== "data" ? api.compareRows(el.id, tab) : el.kind === "input" ? api.rows(el.id) : api.elementRows(el.id);
@@ -116,7 +121,9 @@ export function TableBelow({ el, name, stamp, folded, onFold, tab: asked, onTab 
       </div>
       {!folded && (
         <div className="pv-b">
-          {!data ? (
+          {tab === "explore" ? (
+            <Explore id={el.id} stamp={stamp} say={say} />
+          ) : !data ? (
             <div className="k-meta" style={{ padding: "8px 0" }}>
               Loading
             </div>
