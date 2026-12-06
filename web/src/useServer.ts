@@ -177,6 +177,14 @@ export function useServer() {
       }
     },
     discardPlan: () => change(api.discardPlan),
+    makeCurrent: async (n: number) => {
+      const timer = setInterval(() => void refreshNote(), POLL_MS); // an old version runs first
+      try {
+        return await change(() => api.makeCurrent(n));
+      } finally {
+        clearInterval(timer);
+      }
+    },
     run: async () => {
       const timer = setInterval(() => void refreshNote(), POLL_MS); // the steps show as they run
       try {

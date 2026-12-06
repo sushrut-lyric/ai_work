@@ -1,4 +1,5 @@
-# Phase 4 in a browser, model replayed: Left out (F22), follow a row (F21), the table tools (F21b).
+# Phase 4 in a browser, model replayed: Left out (F22), follow a row (F21), the table tools (F21b),
+# versions (F23).
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -7,7 +8,7 @@ from playwright.sync_api import Page, expect, sync_playwright
 
 from e2e.conftest import PASSPHRASE, wipe
 from e2e.test_phase1 import BUILD_MS, FILES, FIXTURES, NOTE, WAIT_MS
-from e2e.test_phase2 import ask, turns
+from e2e.test_phase2 import CHANGE, ask, q3_change, turns
 
 # cases.json phase_4: the first row of the output, followed back
 ROW = {"carrier": "Maersk", "container_size": "20GP", "asset": "20GP_DRY_KH01", "port": "IDSRG"}
@@ -120,3 +121,27 @@ def test_f21b_nothing_matches_and_make_it_a_step_fills_the_box(page: Page) -> No
     expect(page.locator("#composer textarea")).to_have_value(
         'Add a step after "Ocean carriers, priced" that keeps only the rows where port is IDSRG.'
     )
+
+
+def test_f23_an_older_version_is_current_again_and_nothing_is_deleted(page: Page) -> None:
+    turns("change_note", q3_change(), "Changed the quarter to 2026Q3.")
+    ask(page, CHANGE)
+    expect(page.locator("#accept")).to_be_visible(timeout=BUILD_MS)
+    page.locator("#accept").click()
+    expect(page.locator("#state")).to_contain_text("Version 2")
+    expect(page.locator('[data-el="s2"]')).not_to_contain_text("256 rows")
+    page.locator("#versions-btn").click()
+    menu = page.locator("#versions")
+    expect(menu.locator(".px-ver")).to_have_count(2)
+    expect(menu.locator(".px-ver").first).to_contain_text("Version 2 · current")
+    expect(menu.locator(".px-ver").first).to_contain_text(CHANGE)
+    expect(menu.locator(".px-ver").nth(1)).to_contain_text("Price each ocean carrier.")
+    page.locator("#current-1").click()
+    expect(page.locator("#state")).to_contain_text("Version 1")
+    expect(page.locator('[data-el="s2"]')).to_contain_text("256 rows")
+    expect(page.locator("#made-current")).to_contain_text("Version 1 is current again")
+    page.locator("#versions-btn").click()
+    expect(page.locator("#versions .px-ver")).to_have_count(2)  # version 2 is still listed
+    expect(page.locator("#current-2")).to_be_visible()
+    page.locator("#undo").click()  # on the Make current message: back to where you were
+    expect(page.locator("#state")).to_contain_text("Version 2")

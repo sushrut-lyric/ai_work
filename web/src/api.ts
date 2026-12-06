@@ -1,5 +1,5 @@
 // The one file that knows a URL. Every call the page makes to the server is a function here.
-import type { Attached, CodeBlock, ColumnProfile, FollowAsk, FollowedAt, LeftOut, Lens, NoteItem, NoteState, Ran, RowsView, Table, UploadResult, Visual, VisualForm } from "./types";
+import type { Attached, CodeBlock, Current, ColumnProfile, FollowAsk, FollowedAt, LeftOut, Lens, NoteItem, NoteState, Ran, RowsView, Table, UploadResult, VersionItem, Visual, VisualForm } from "./types";
 
 const OPEN_KEY = "poc-note"; // the note this browser opened last
 const FIRST_NOTE = "n1";
@@ -134,6 +134,10 @@ export const api = {
     call<{ was: string }>(`/api/notes/${NOTE}/names`, { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify({ id, name }) }),
   /** DELETE /api/notes/{id}/checks/{check}: a new version without the check, current at once. Nothing runs. */
   removeCheck: (check: string) => call<{ version: number }>(`/api/notes/${NOTE}/checks/${check}`, { method: "DELETE" }),
+  /** GET /api/notes/{id}/versions: every built or accepted version, newest first. */
+  versions: () => call<VersionItem[]>(`/api/notes/${NOTE}/versions`),
+  /** POST /api/notes/{id}/versions/{n}/current: version n is current again, run first if its tables are gone. */
+  makeCurrent: (n: number) => call<Current>(`/api/notes/${NOTE}/versions/${n}/current`, { method: "POST" }),
   /** POST /api/notes/{id}/run: the current version on the tables as they are now. Answers when done. */
   run: () => call<Ran>(`/api/notes/${NOTE}/run`, { method: "POST" }),
   /** GET /api/notes/{id}/compare/{output}?side=before|after: the rows only one side has. */

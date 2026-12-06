@@ -167,6 +167,25 @@ export type VisualForm = { on: string; title: string; kind: "kpi" | "bar" | "piv
 /** A visual with its rows, or ok false and why its table or column is gone (api/visuals/drawing.py). */
 export type Visual = VisualForm & { id: string; ok: boolean; why: string | null; rows: (string | number | null)[][] };
 
+/** One version in the header's list (api/changes/versions.py). changed is null for the first. */
+export type VersionItem = {
+  n: number;
+  ask: string | null;
+  at: string;
+  changed: { added: number; modified: number; removed: number } | null;
+  current: boolean;
+};
+/** Make current, written by the server (api/changes/versions.py). ran and reused are 0 when its run was kept. */
+export type Current = {
+  kind: "current";
+  ok: boolean;
+  version: number;
+  was: number;
+  ran?: number;
+  reused?: number;
+  reason?: string | null;
+};
+
 /** A press of Run, written by the server (api/compare/rerun.py). */
 export type Ran = {
   kind: "ran";
@@ -192,7 +211,7 @@ export type ChatItem = {
   attached: Attached[];
   status: "running" | "done" | "failed";
   reply: string | null;
-  result: Result | Ran | null;
+  result: Result | Ran | Current | null;
   // for an ask that made a draft, the status of its version: draft (waiting), current or old
   // (accepted), rejected, replaced
   draft: string | null;

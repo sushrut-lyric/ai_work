@@ -2,11 +2,14 @@
 import { Fragment } from "react";
 
 import { plural } from "../base/format";
-import type { Busy, ChatItem, Ran, Result } from "../types";
+import type { Busy, ChatItem, Current, Ran, Result } from "../types";
+import { CurrentBlock } from "./CurrentBlock";
 import { RanBlock } from "./RanBlock";
 import { Block, DraftBlock, type Moves } from "./Result";
 
-const isRan = (r: Result | Ran): r is Ran => "kind" in r && r.kind === "ran";
+const isRan = (r: Result | Ran | Current): r is Ran => "kind" in r && r.kind === "ran";
+const isCurrent = (r: Result | Ran | Current): r is Current => "kind" in r && r.kind === "current";
+const isAgent = (r: Result | Ran | Current): r is Result => !isRan(r) && !isCurrent(r);
 
 export type Said = { ok: number; bad: number; replaced: string | null };
 
@@ -31,7 +34,7 @@ type Props = Moves & {
 };
 
 export function Messages({ said, chat, busy, version, canUndo, ...moves }: Props) {
-  const last = [...chat].reverse().find((m) => m.result && !isRan(m.result) && m.result.changed);
+  const last = [...chat].reverse().find((m) => m.result && isAgent(m.result) && m.result.changed);
   return (
     <>
       {said.map((m, i) => (
@@ -70,6 +73,8 @@ export function Messages({ said, chat, busy, version, canUndo, ...moves }: Props
                 <div style={{ marginTop: m.reply ? 8 : 0 }}>
                   {isRan(m.result) ? (
                     <RanBlock ran={m.result} onSee={moves.onSee} />
+                  ) : isCurrent(m.result) ? (
+                    <CurrentBlock made={m.result} onUndo={canUndo && m === chat.at(-1) && m.result.version === version ? moves.onUndo : null} />
                   ) : m.result.changed && m.result.draft ? (
                     <DraftBlock done={m.result} status={m.draft} undo={canUndo && m === last && m.result.version === version} moves={moves} />
                   ) : (
