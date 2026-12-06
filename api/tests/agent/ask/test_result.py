@@ -50,7 +50,26 @@ def test_a_good_save_gives_the_version_steps_and_assumptions() -> None:
         "assumptions": [{"text": "Latest quarter", "step": "s1"}],
         "diff": None,
         "reran": 1,
+        "own": None,
+        "visuals": [],
     }
+
+
+def test_a_build_from_a_pasted_query_carries_its_comparison() -> None:
+    own = {"output": "o1", "rows_before": 912, "rows_after": 912, "same": True}
+    block = result_of([save(True)], None, owns=[own])
+    assert block["own"] == own
+    assert "Same rows as the builder's query" in one_line(None, block)
+
+
+def test_a_chart_changes_nothing_and_says_what_was_added() -> None:
+    added = [{"id": "v1", "title": "Average cost by carrier", "kind": "bar", "on": "o1"}]
+    block = result_of([], None, visuals=added)
+    assert block["changed"] is False and block["visuals"] == added
+    assert (
+        one_line(None, block)
+        == "Added to Explore: Average cost by carrier. The note did not change."
+    )
 
 
 def test_a_rebuild_counts_the_steps_that_ran_again_without_being_changed() -> None:
@@ -62,7 +81,12 @@ def test_a_rebuild_counts_the_steps_that_ran_again_without_being_changed() -> No
 
 
 def test_no_save_says_nothing_changed_whatever_the_text_was() -> None:
-    assert result_of([], None) == {"changed": False, "reason": "The note is as it was."}
+    assert result_of([], None) == {
+        "changed": False,
+        "reason": "The note is as it was.",
+        "own": None,
+        "visuals": [],
+    }
 
 
 def test_a_failed_save_names_the_problem() -> None:

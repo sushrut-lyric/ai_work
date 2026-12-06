@@ -35,11 +35,13 @@ def test_every_tool_has_a_description_from_the_skill_folder() -> None:
         "run_query",
         "save_note",
         "change_note",
+        "compare_with_query",
+        "save_visuals",
     }
     assert all(len(d) > 40 for d in skill_files.tool_descriptions().values())
 
 
-def test_five_tools_are_offered_and_only_two_are_strict() -> None:
+def test_six_tools_are_offered_and_only_two_are_strict() -> None:
     offered = registry.offered()
     assert [t["name"] for t in offered] == [
         "read_skill",
@@ -47,9 +49,10 @@ def test_five_tools_are_offered_and_only_two_are_strict() -> None:
         "describe_table",
         "run_query",
         "save_note",
+        "compare_with_query",
     ]
     assert [t["name"] for t in offered if t.get("strict")] == ["read_skill", "save_note"]
-    assert offered[-1]["input_schema"] == note_json_schema()
+    assert offered[4]["input_schema"] == note_json_schema()
     for tool in offered[2:4]:
         assert tool["input_schema"]["additionalProperties"] is False
 

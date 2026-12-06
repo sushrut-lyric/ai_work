@@ -4,6 +4,7 @@ from typing import Any
 from api import db
 from api.agent import store as asks
 from api.compare import compare
+from api.compare import store as compare_store
 from api.compare.moved import moved
 from api.errors import AppError
 from api.notes.view import build_view
@@ -60,7 +61,7 @@ def _run(note_id: str, current: shown.Shown, on_hand: list[Any], ask_id: int) ->
         WITH,
     )
     with db.connection() as conn:
-        runs.set_compare(conn, ran.run_id, found)
+        compare_store.set_compare(conn, ran.run_id, found)
     view = build_view(
         current.note,
         states[ran.run_id],

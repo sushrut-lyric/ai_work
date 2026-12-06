@@ -9,7 +9,7 @@ from api.errors import AppError
 from api.notes import store as notes
 from api.notes.code import query_of
 from api.notes.schema import Note
-from api.runs import rows, shown, store
+from api.runs import profiles, rows, shown, store
 from api.tables import intake
 from api.tables import store as tables
 from api.tables.schema import Rows, UploadResult
@@ -66,19 +66,24 @@ def element_rows(
     _known(note_id)
     with db.connection() as conn:
         both = shown.load(conn, note_id)
-        found = _holding(shown.pick_draft(both), element) or shown.pick(both)
+        found = shown.for_element(both, element)
         if found is None or found.run_id is None:
             raise AppError("not_found", NO_NOTE)
         ran_all = store.state_of(conn, found.run_id)
         check = next((c for c in found.note.checks if c.id == element), None)
         if check:
             return rows.of_check(found.run_id, ran_all["checks"].get(check.id), check, limit)
-        # An output is the table of its step
-        step = next((o.step for o in found.note.outputs if o.id == element), element)
-        ran = ran_all["steps"].get(step)
+        ran = ran_all["steps"].get(shown.step_of(found.note, element))
         if ran is None or ran["state"] not in ("ran", "reused"):
             raise AppError("not_found", NO_ROWS)
         return rows.read(conn, found.run_id, ran, limit)
+
+
+@router.get("/{note_id}/profile/{element}")
+def element_profile(note_id: str, element: str) -> list[dict[str, Any]]:
+    """Each column of an input, or of a step's table in the run the page shows."""
+    _known(note_id)
+    return profiles.of_element(note_id, element)
 
 
 @router.get("/{note_id}/code")
@@ -95,15 +100,6 @@ def code(note_id: str) -> list[dict[str, Any]]:
         {"output": o.id, "table": _table_of(found.note, o.step)} | query_of(found.note, o.id, reads)
         for o in found.note.outputs
     ]
-
-
-def _holding(found: shown.Shown | None, element: str) -> shown.Shown | None:
-    """The draft, when it has this card. A card the draft deleted is read from the current run."""
-    if found is None or found.run_id is None:
-        return None
-    note = found.note
-    ids = {s.id for s in note.steps} | {o.id for o in note.outputs} | {c.id for c in note.checks}
-    return found if element in ids else None
 
 
 def _table_of(note: Note, step_id: str) -> str:

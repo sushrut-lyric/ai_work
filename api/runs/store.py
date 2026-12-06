@@ -232,10 +232,16 @@ def running_reads(conn: psycopg.Connection[Any], table: str) -> bool:
     return row is not None
 
 
-def compare_of(conn: psycopg.Connection[Any], run_id: int) -> dict[str, Any] | None:
-    row = conn.execute("select compare from app.runs where id = %s", (run_id,)).fetchone()
+def profile_of(conn: psycopg.Connection[Any], run_id: int, step_id: str) -> list[Any] | None:
+    """The kept profile of a step's table in a run, or None before its first open."""
+    row = conn.execute(
+        "select profile from app.run_steps where run_id = %s and step_id = %s", (run_id, step_id)
+    ).fetchone()
     return row[0] if row else None
 
 
-def set_compare(conn: psycopg.Connection[Any], run_id: int, compare: dict[str, Any]) -> None:
-    conn.execute("update app.runs set compare = %s where id = %s", (Jsonb(compare), run_id))
+def set_profile(conn: psycopg.Connection[Any], run_id: int, step_id: str, found: list[Any]) -> None:
+    conn.execute(
+        "update app.run_steps set profile = %s where run_id = %s and step_id = %s",
+        (Jsonb(found), run_id, step_id),
+    )

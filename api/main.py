@@ -20,6 +20,7 @@ from api.runs import schemas
 from api.runs.routes import held as held_router
 from api.runs.routes import router as runs_router
 from api.tables.routes import router as tables_router
+from api.visuals.routes import router as visuals_router
 
 WEB_DIST = Path(__file__).parent.parent / "web" / "dist"
 
@@ -51,6 +52,7 @@ app.include_router(note_router)
 app.include_router(debug_router)
 app.include_router(runs_router)
 app.include_router(compare_router)
+app.include_router(visuals_router)
 
 
 @app.middleware("http")
