@@ -40,6 +40,7 @@ def begin(ask_id: int) -> tuple[Context, Messages]:
     names = [t.table for t in found] + visible
     ctx = Context(note_id, ask_id, found, profiles, schema, names)
     ctx.before = current[1] if current else plan[1] if plan else None
+    ctx.asked = ask["text"]
     planning = plan is not None or (ask["plan_first"] and current is None)
     ctx.state = "draft" if draft else "built" if current else "plan" if planning else "none"
     rows = {sid: s["rows"] for sid, s in ran.items()}

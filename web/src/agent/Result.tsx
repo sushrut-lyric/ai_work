@@ -1,16 +1,55 @@
 // The result block under a reply, written from what the tools did: a build, a change, or a draft.
 import { Fragment } from "react";
 
-import { plural } from "../base/format";
+import { fmt, plural } from "../base/format";
 import { MarkCounts } from "../base/marks";
-import type { CardRef, Result } from "../types";
+import { Sub, Warn } from "../base/parts";
+import type { CardRef, Own, Result, VisualMade } from "../types";
 
 type Done = Extract<Result, { changed: true }>;
 export type Moves = {
   onSee: (id: string) => void;
   onUndo: () => void;
   onAssume: ((text: string, step: string) => void) | null; // Change on an assumption, null when not offered
+  onExplore: (id: string) => void; // opens Explore under the page on that card
 };
+
+const KIND_WORD: Record<string, string> = { kpi: "a KPI", bar: "a bar", pivot: "a pivot" };
+
+/** Built from a pasted query: the server ran both and compared them. */
+function OwnLine({ own }: { own: Own }) {
+  return (
+    <div id="own-same" className="px-line">
+      {own.same ? <Sub n="tick" s={12} /> : <Warn s={12} />}
+      <span>
+        {own.same
+          ? `Same rows as your query: ${fmt(own.rows_after)} of ${fmt(own.rows_before)}. I ran both and compared them.`
+          : `Not the same as your query: ${plural(own.only_before, "row")} only in yours, ${fmt(own.only_after)} only here.`}
+      </span>
+    </div>
+  );
+}
+
+/** Visuals the agent added to Explore. They make no version. */
+function VisualsLine({ made, onExplore }: { made: VisualMade[]; onExplore: (id: string) => void }) {
+  if (!made.length) return null;
+  const kinds = [...new Set(made.map((v) => v.kind))];
+  const word = made.length === 1 ? KIND_WORD[made[0].kind] ?? "a visual" : `${made.length} ${kinds.length === 1 ? kinds[0] + "s" : "visuals"}`;
+  return (
+    <div id="visuals-added">
+      Added {word} under the page, in Explore:{" "}
+      {made.map((v, i) => (
+        <Fragment key={v.id}>
+          {i > 0 && ", "}
+          <button className="k-link" onClick={() => onExplore(v.on)}>
+            {v.title}
+          </button>
+        </Fragment>
+      ))}
+      . Nothing in the note changed.
+    </div>
+  );
+}
 
 function Cards({ word, cards, onSee }: { word: string; cards: CardRef[]; onSee?: (id: string) => void }) {
   if (!cards.length) return null;
@@ -111,15 +150,22 @@ export function DraftBlock({ done, status, undo, moves }: { done: Done; status: 
 }
 
 export function Block({ result, undo, latest, moves }: { result: Result; undo: boolean; latest: boolean; moves: Moves }) {
-  if (!result.changed) return <div className="k-meta">Nothing changed. {result.reason}</div>;
-  const said = result.plan ? "Planned. " : result.version > 1 ? `Rebuilt as version ${result.version}. ` : "Built. ";
+  if (!result.changed)
+    return result.visuals?.length ? (
+      <VisualsLine made={result.visuals} onExplore={moves.onExplore} />
+    ) : (
+      <div className="k-meta">Nothing changed. {result.reason}</div>
+    );
+  const said = result.own ? "Built from your query. " : result.plan ? "Planned. " : result.version > 1 ? `Rebuilt as version ${result.version}. ` : "Built. ";
   return (
     <div className="done">
       <div>
         {said}
         {plural(result.steps.length, "step")}, {plural(result.outputs, "output")}.{result.plan && " Nothing has run."}
       </div>
+      {result.own && <OwnLine own={result.own} />}
       <Changes done={result} onSee={moves.onSee} />
+      {result.visuals && <VisualsLine made={result.visuals} onExplore={moves.onExplore} />}
       {result.checks && <Checks checks={result.checks} onSee={moves.onSee} />}
       {result.assumptions.length > 0 && <div className="k-meta" style={{ marginTop: 6 }}>I assumed:</div>}
       {result.assumptions.map((a, i) => (

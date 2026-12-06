@@ -108,12 +108,12 @@ def test_an_empty_note_needs_steps_and_outputs() -> None:
 
 
 def test_too_many_steps_and_checks() -> None:
-    steps = [(f"s{i}", f"t{i}", "select 1") for i in range(13)]
+    steps = [(f"s{i}", f"t{i}", "select 1") for i in range(41)]
     checks = [
         {"id": f"c{i}", "on": "s1", "title": "x", "sql": "select 1 where false"} for i in range(7)
     ]
     found = [p["problem"] for p in problems(note_with(*steps, checks=checks), [])]
-    assert any("at most 12 steps" in p for p in found)
+    assert any("at most 40 steps" in p for p in found)
     assert any("at most 6 checks" in p for p in found)
 
 

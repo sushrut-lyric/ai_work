@@ -17,6 +17,16 @@ def test_a_built_note_or_a_draft_is_changed_never_rebuilt() -> None:
         assert {"run_query", "describe_table", "read_skill"} <= set(names(state))
 
 
+def test_a_pasted_query_is_proven_before_a_note_and_charts_come_after() -> None:
+    assert "compare_with_query" in names("none") and "save_visuals" not in names("none")
+    assert "compare_with_query" not in names("plan")
+    for state in ("built", "draft"):
+        assert "save_visuals" in names(state) and "compare_with_query" not in names(state)
+    tool = next(t for t in registry.offered("built") if t["name"] == "save_visuals")
+    item = tool["input_schema"]["properties"]["visuals"]["items"]
+    assert tool["strict"] is True and item["properties"]["kind"]["enum"] == ["kpi", "bar", "pivot"]
+
+
 def test_change_note_is_strict_and_asks_for_the_eight_lists() -> None:
     tool = next(t for t in registry.offered("built") if t["name"] == "change_note")
     assert tool["strict"] is True

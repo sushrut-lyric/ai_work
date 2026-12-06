@@ -89,3 +89,21 @@ def draft(conn: psycopg.Connection[Any], note_id: str) -> Shown | None:
 
 def previous(conn: psycopg.Connection[Any], note_id: str) -> int | None:
     return pick_previous(load(conn, note_id))
+
+
+def for_element(found: Found, element: str) -> Shown | None:
+    """The draft, when it has this card, else the version the page shows. A card the draft
+    deleted is read from the current run."""
+    draft = pick_draft(found)
+    if draft is not None and draft.run_id is not None:
+        note = draft.note
+        ids = {s.id for s in note.steps} | {o.id for o in note.outputs}
+        ids |= {c.id for c in note.checks}
+        if element in ids:
+            return draft
+    return pick(found)
+
+
+def step_of(note: Note, element: str) -> str:
+    """An output is the table of its step: the step id behind a card."""
+    return next((o.step for o in note.outputs if o.id == element), element)

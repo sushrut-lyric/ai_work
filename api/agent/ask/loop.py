@@ -101,7 +101,7 @@ def _log(ctx: Context, event: dict[str, Any]) -> None:
 
 
 def _end(ctx: Context, stopped: str | None) -> None:
-    block = result.result_of(ctx.saves, stopped)
+    block = result.result_of(ctx.saves, stopped, ctx.owns, ctx.visuals)
     status = "failed" if stopped and not block["changed"] else "done"
     with db.connection() as conn:
         store.finish(conn, ctx.ask_id, status, ctx.text, block, (ctx.tokens_in, ctx.tokens_out))

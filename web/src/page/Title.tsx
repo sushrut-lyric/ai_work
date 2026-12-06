@@ -7,6 +7,7 @@ import { Editable } from "../base/Editable";
 import { fmt, plural } from "../base/format";
 import type { NoteView } from "../types";
 import { checkTally } from "./CheckCard";
+import { Find } from "./Find";
 import type { Names } from "./elements";
 
 type Props = {
@@ -20,6 +21,7 @@ type Props = {
   onRename: ((name: string) => Promise<boolean>) | null; // null while a name cannot be changed
   notesMenu: ReactNode;
   stale?: ReactNode; // the out of date bar, when a table changed since the run
+  onFind: (id: string) => void;
 };
 
 function Facts({ tables, note, version }: Pick<Props, "tables" | "note" | "version">) {
@@ -47,7 +49,7 @@ function Facts({ tables, note, version }: Pick<Props, "tables" | "note" | "versi
   return <>A new note. Nothing here yet.</>;
 }
 
-export function Title({ tables, note, version, names, onNames, allOpen, onExpandAll, onRename, notesMenu, stale }: Props) {
+export function Title({ tables, note, version, names, onNames, allOpen, onExpandAll, onRename, notesMenu, stale, onFind }: Props) {
   return (
     <section id="title" className="k-title">
       <div style={{ minWidth: 0 }}>
@@ -82,6 +84,7 @@ export function Title({ tables, note, version, names, onNames, allOpen, onExpand
             />
           </span>
         </Tooltip>
+        {note && <Find note={note} onOpen={onFind} />}
       </div>
     </section>
   );

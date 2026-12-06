@@ -22,3 +22,6 @@ class Context:
     text: str = ""  # the model's last text
     before: Note | None = None  # the current note when the ask began, to say what changed
     state: str = "none"  # none, plan, built or draft: decides the tools offered
+    asked: str = ""  # the builder's message: a pasted query is compared only if it is in here
+    owns: list[dict[str, Any]] = field(default_factory=list)  # what each compare_with_query found
+    visuals: list[dict[str, Any]] = field(default_factory=list)  # visuals save_visuals added

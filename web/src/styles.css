@@ -971,9 +971,10 @@
     .ask.more.open { opacity: 1; }
     .mi:disabled { color: var(--other-text-subtle); cursor: default; }
     .mi:disabled:hover { background: none; }
-    .px-explore { display: flex; gap: 14px; align-items: flex-start; overflow-x: auto; padding: 10px 0 12px; }
+    .px-explore { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; overflow-x: auto; padding: 10px 0 12px; }
     .px-vis { border: 1px solid var(--other-border-default); padding: 10px 12px; min-width: 230px; max-width: 460px; flex-shrink: 0; }
     .px-vis.add { border: none; padding: 0; min-width: 150px; }
+    .px-vis.wide { max-width: none; flex-basis: 100%; }
     .px-vis.form { min-width: 250px; }
     .px-vis-h { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
     .px-vis-h .t { color: var(--other-text-highlight); font-weight: 600; font-size: 12.5px; flex: 1; min-width: 0; }

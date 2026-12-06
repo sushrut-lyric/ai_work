@@ -2,13 +2,13 @@
 from collections.abc import Callable
 from typing import Any
 
-from api.agent.tools import changing, queries, saving, skill_files
+from api.agent.tools import changing, own_query, queries, saving, skill_files, visualising
 from api.agent.tools.context import Context
 from api.changes.ops import Change
 from api.notes.schema import note_json_schema, strict_schema
 
 Reply = dict[str, Any]
-STRICT = ("save_note", "change_note", "read_skill")
+STRICT = ("save_note", "change_note", "read_skill", "save_visuals")
 HANDLERS: dict[str, Callable[[Context, Reply], Reply]] = {
     "read_skill": skill_files.read,
     "list_tables": queries.list_tables,
@@ -16,13 +16,15 @@ HANDLERS: dict[str, Callable[[Context, Reply], Reply]] = {
     "run_query": queries.run_query,
     "save_note": saving.save_note,
     "change_note": changing.change_note,
+    "compare_with_query": own_query.compare_with_query,
+    "save_visuals": visualising.save_visuals,
 }
 READING = ("read_skill", "list_tables", "describe_table", "run_query")
 BY_STATE = {  # POC-PLAN.md 5.7: which tools the state of the note offers
-    "none": (*READING, "save_note"),
+    "none": (*READING, "save_note", "compare_with_query"),  # a pasted query, proven
     "plan": (*READING, "save_note"),  # save_note keeps a plan and runs nothing
-    "built": (*READING, "change_note"),
-    "draft": (*READING, "change_note"),
+    "built": (*READING, "change_note", "save_visuals"),
+    "draft": (*READING, "change_note", "save_visuals"),
 }
 
 
@@ -45,6 +47,31 @@ def _read_skill_schema() -> Reply:
     }
 
 
+def _visuals_schema() -> Reply:
+    """poc-contract agent_tools save_visuals: strict, so a kind or an aggregate is never made up."""
+    text = {"type": "string"}
+    item = {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["on", "title", "kind", "agg", "measure", "by", "across"],
+        "properties": {
+            "on": text,
+            "title": text,
+            "kind": {"type": "string", "enum": ["kpi", "bar", "pivot"]},
+            "agg": {"type": "string", "enum": ["count", "sum", "avg", "min", "max"]},
+            "measure": text,
+            "by": text,
+            "across": text,
+        },
+    }
+    return {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["visuals"],
+        "properties": {"visuals": {"type": "array", "items": item}},
+    }
+
+
 def offered(state: str = "none") -> list[Reply]:
     """The tools for the state of the note: none, plan, built or draft."""
     words = skill_files.tool_descriptions()
@@ -55,6 +82,8 @@ def offered(state: str = "none") -> list[Reply]:
         "run_query": _object(sql="string"),
         "save_note": note_json_schema(),
         "change_note": strict_schema(Change),
+        "compare_with_query": _object(sql="string", output="string"),
+        "save_visuals": _visuals_schema(),
     }
     tools: list[Reply] = [
         {"name": n, "description": words[n], "input_schema": schemas[n]} for n in BY_STATE[state]

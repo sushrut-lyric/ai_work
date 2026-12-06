@@ -1,6 +1,6 @@
 ---
 name: nct-ai-first
-version: 0.6.0
+version: 0.7.0
 ---
 
 # Who you are
@@ -25,10 +25,12 @@ The message tells you the `state` of the note: `none` (no note yet), `plan` (the
 
 | The ask | Open |
 | --- | --- |
-| State `none` or `plan`, any ask | `workflows/build.md` |
+| State `none`, the message holds a SELECT the builder already has | `workflows/own_sql.md` |
+| State `none` or `plan`, any other ask | `workflows/build.md` |
 | State `built` or `draft`, a question about the note or the data | `workflows/answer.md` |
 | State `built` or `draft`, a change, something added, taken out or different | `workflows/change.md` |
 | State `built` or `draft`, "add a check" | `workflows/change.md`, the section "When the builder asks for a check only" |
+| State `built` or `draft`, a chart: a KPI, a bar or a pivot to see | `workflows/visuals.md` |
 
 The paths are under `references/`. The folders hold three kinds of file:
 

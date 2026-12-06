@@ -142,8 +142,30 @@ export type Result =
       assumptions: { text: string; step: string }[];
       diff: Changed | null; // null on a first build
       reran: number; // steps that ran again though the change did not touch them
+      own?: Own | null; // built from a pasted query: the comparison with it. Absent before M11
+      visuals?: VisualMade[];
     }
-  | { changed: false; reason: string };
+  | { changed: false; reason: string; visuals?: VisualMade[] };
+
+/** A pasted query compared with the output built from it (api/agent/tools/own_query.py). */
+export type Own = { output: string; rows_before: number; rows_after: number; only_before: number; only_after: number; same: boolean };
+export type VisualMade = { id: string; title: string; kind: string; on: string };
+
+/** Explore: one column of a table, as api/tables/profile.py describes it. */
+export type ColumnProfile = {
+  name: string;
+  type: string;
+  rows: number;
+  nulls: number;
+  distinct: number;
+  min: string | null;
+  max: string | null;
+  top: [string, number][];
+};
+/** A visual's small form (api/visuals/query.py). measure, by and across are null when not used. */
+export type VisualForm = { on: string; title: string; kind: "kpi" | "bar" | "pivot"; agg: string; measure: string | null; by: string | null; across: string | null };
+/** A visual with its rows, or ok false and why its table or column is gone (api/visuals/drawing.py). */
+export type Visual = VisualForm & { id: string; ok: boolean; why: string | null; rows: (string | number | null)[][] };
 
 /** A press of Run, written by the server (api/compare/rerun.py). */
 export type Ran = {

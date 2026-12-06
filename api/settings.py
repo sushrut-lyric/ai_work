@@ -46,7 +46,7 @@ COMMON_VALUES = 5  # most common values kept in a column's profile
 NOTE_ID = "n1"
 
 # A note
-MAX_STEPS = 12
+MAX_STEPS = 40  # 6 Dec 2026: a pasted query and the large-note gate (F17) need more than 12
 MAX_CHECKS = 6
 MAX_STEP_ROWS = 5_000_000  # a step that makes more rows than this is stopped
 HASH_CHARS = 12
@@ -64,3 +64,6 @@ QUERY_ROWS = 50  # rows of a query that go to the model
 PROFILE_COLUMNS = 40  # columns of a table that are profiled for the model
 SAMPLE_ROWS = 5  # sample rows of a table that go to the model. 0 sends none
 HISTORY_ASKS = 6  # earlier asks the model is reminded of
+
+# Explore (phase 3)
+MAX_VISUALS = 12  # visuals a note keeps

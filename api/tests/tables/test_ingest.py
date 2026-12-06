@@ -102,6 +102,17 @@ def test_the_profile_counts_what_is_in_the_table(scratch: psycopg.Connection[Any
     assert (cost["nulls"], cost["min"], cost["max"]) == (1, "5", "20")
 
 
+def test_the_most_common_values_of_every_column_come_back_in_order(
+    scratch: psycopg.Connection[Any],
+) -> None:
+    rows = "".join(f"{c},{n % 7}\n" for n, c in enumerate("ccbbbaaddeefg"))
+    names, types = load(scratch, "letter,num\n" + rows)
+    columns = [{"name": n, "type": t} for n, t in zip(names, types, strict=True)]
+    letter, num = profile.profile(scratch, sql.Identifier("raw", "zz_t"), columns)
+    assert letter["top"] == [["b", 3], ["a", 2], ["c", 2], ["d", 2], ["e", 2]]
+    assert num["top"] == [["0", 2], ["1", 2], ["2", 2], ["3", 2], ["4", 2]]
+
+
 @pytest.mark.skipif(not OCEAN.is_dir(), reason="the sample data sits beside the repo, not in it")
 @pytest.mark.parametrize(
     ("file", "rows"),
