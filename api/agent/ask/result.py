@@ -4,8 +4,23 @@ from typing import Any
 Result = dict[str, Any]
 
 
-def result_of(saves: list[dict[str, Any]], stopped: str | None) -> Result:
-    """`saves` is what each save_note call gave back. `stopped` is why the ask ended early."""
+def result_of(
+    saves: list[dict[str, Any]],
+    stopped: str | None,
+    owns: list[dict[str, Any]] | None = None,
+    visuals: list[dict[str, Any]] | None = None,
+) -> Result:
+    """`saves` is what each save_note call gave back. `stopped` is why the ask ended early.
+    `owns` is what compare_with_query found, `visuals` what save_visuals added."""
+    made = _made(saves, stopped)
+    if owns and made["changed"]:
+        made["own"] = owns[-1]
+    if visuals:
+        made["visuals"] = visuals
+    return made
+
+
+def _made(saves: list[dict[str, Any]], stopped: str | None) -> Result:
     good = [s for s in saves if s["ok"]]
     if good:
         last = good[-1]
@@ -81,5 +96,16 @@ def one_line(reply: str | None, result: Result | None) -> str:
     if result and result.get("changed") and result.get("draft"):
         return f"Made a draft, version {result['version']}, with {len(result['steps'])} steps."
     if result and result.get("changed"):
-        return f"Saved version {result['version']} with {len(result['steps'])} steps."
+        own = result.get("own")
+        same = (
+            ""
+            if not own
+            else " Same rows as the builder's query."
+            if own["same"]
+            else (" Not the same rows as the builder's query.")
+        )
+        return f"Saved version {result['version']} with {len(result['steps'])} steps.{same}"
+    if result and result.get("visuals"):
+        titles = ", ".join(v["title"] for v in result["visuals"])
+        return f"Added to Explore: {titles}. The note did not change."
     return "Changed nothing."

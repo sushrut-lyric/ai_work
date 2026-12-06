@@ -7,9 +7,11 @@ from psycopg import sql
 
 from api import db
 from api.notes.schema import Note
+from api.runs.runner import TYPE_NAMES
 from api.tables.schema import RowColumn, Rows
 
 Column = dict[str, str]
+OWN_QUERY = "own_query"  # the table a builder's pasted query is read into, in the scratch schema
 
 
 @dataclass
@@ -75,6 +77,36 @@ def _compare(before_id: int, b: dict[str, Any], after_id: int, a: dict[str, Any]
     return {
         "rows_before": b["rows"],
         "rows_after": a["rows"],
+        "only_before": only_before,
+        "only_after": only_after,
+        "columns_added": added,
+        "columns_removed": removed,
+        "same": only_before == 0 and only_after == 0 and not added and not removed,
+    }
+
+
+def against_query(schema: str, query: str, step: dict[str, Any]) -> dict[str, Any]:
+    """A builder's own SELECT against a step's table, both read in one scratch schema: "before" is
+    the query, "after" the note. The query runs as the runner, once, into a table dropped after."""
+    mine = sql.Identifier(OWN_QUERY)
+    with db.as_runner(schema) as conn:
+        conn.execute(sql.SQL("drop table if exists {}").format(mine))
+        conn.execute(sql.SQL("create table {} as ").format(mine) + sql.SQL(query))
+        found = conn.execute(
+            "select column_name, data_type from information_schema.columns "
+            "where table_schema = %s and table_name = %s order by ordinal_position",
+            (schema, OWN_QUERY),
+        ).fetchall()
+        theirs = [{"name": n, "type": TYPE_NAMES.get(t, t)} for n, t in found]
+        rows = _count(conn, sql.SQL("select * from {}").format(mine))
+        common, added, removed = columns(theirs, step["columns"])
+        note = sql.Identifier(step["table"])
+        only_before = _count(conn, _only(common, mine, note)) if common else rows
+        only_after = _count(conn, _only(common, note, mine)) if common else step["rows"]
+        conn.execute(sql.SQL("drop table {}").format(mine))
+    return {
+        "rows_before": rows,
+        "rows_after": step["rows"],
         "only_before": only_before,
         "only_after": only_after,
         "columns_added": added,

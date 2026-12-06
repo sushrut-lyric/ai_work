@@ -30,6 +30,10 @@ def open_pool() -> None:
     _pool.open(wait=False)
 
 
+def is_open() -> bool:
+    return _pool is not None and not _pool.closed
+
+
 def close_pool() -> None:
     if _pool is not None:
         _pool.close()

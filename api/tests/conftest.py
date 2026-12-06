@@ -13,7 +13,7 @@ from api.tests.workspace import workspace  # noqa: E402,F401
 
 
 @pytest.fixture(scope="session")
-def database() -> Iterator[None]:
+def migrated() -> Iterator[None]:
     """The Postgres these tests run against: DATABASE_URL, set by `make test` and by CI."""
     if not settings.DATABASE_URL:
         pytest.skip("DATABASE_URL is not set")
@@ -21,6 +21,13 @@ def database() -> Iterator[None]:
     db.migrate()
     yield
     db.close_pool()
+
+
+@pytest.fixture
+def database(migrated: None) -> None:
+    # A test that runs the app's lifespan closes the pool when it ends: open it again for the next.
+    if not db.is_open():
+        db.open_pool()
 
 
 @pytest.fixture(autouse=True)

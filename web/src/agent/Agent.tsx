@@ -38,6 +38,7 @@ type Props = {
   onDrag: (x: number) => void;
   onReset: () => void;
   onAssume: ((text: string, step: string) => void) | null; // Change on an assumption
+  onExplore: (id: string) => void;
 };
 
 const ADD_OUTPUT = /^add an output:?\s*$/i;
@@ -47,11 +48,13 @@ const OUTPUT_CHIPS: [string, string][] = [
   ["Describe it", "Add an output: for each port and container size, the cheapest carrier and its cost."],
 ];
 
+const OWN_SQL = "Here is my SQL:\n\n"; // before the first build: paste a query and it is cut into steps
+
 export const WIDE = 500; // at this width or more the button makes the agent narrower
 
 export function Agent(props: Props) {
   const { open, onOpen, said, chat, busy, tables, width, version, canUndo, text, onText, onAsk, onSee, onUndo } = props;
-  const { draft, att, onToggleAtt, onDecide, plan, onPlan, planFirst, onPlanFirst, onWide, onAssume, onDrag, onReset } = props;
+  const { draft, att, onToggleAtt, onDecide, plan, onPlan, planFirst, onPlanFirst, onWide, onAssume, onDrag, onReset, onExplore } = props;
   const end = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
@@ -115,7 +118,7 @@ export function Agent(props: Props) {
               Upload your tables, then say what you need. I write the steps and run them. You read them.
             </div>
           )}
-          <Messages said={said} chat={chat} busy={busy} version={version} canUndo={canUndo} onSee={onSee} onUndo={onUndo} onAssume={onAssume} />
+          <Messages said={said} chat={chat} busy={busy} version={version} canUndo={canUndo} onSee={onSee} onUndo={onUndo} onAssume={onAssume} onExplore={onExplore} />
           <span ref={end} />
         </div>
       </div>
@@ -139,6 +142,13 @@ export function Agent(props: Props) {
                 {chip}
               </button>
             ))}
+          </div>
+        )}
+        {!busy && planFirst !== null && tables > 0 && !text.trim() && (
+          <div className="qp">
+            <button id="own-sql" className="chipbtn" onClick={() => onText(OWN_SQL)}>
+              I have the SQL
+            </button>
           </div>
         )}
         <Textarea

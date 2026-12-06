@@ -12,7 +12,7 @@ The state is `none` or `plan`: you are asked to make the first note from the bui
 
 ## 2 Plan
 
-1. Pick the steps. One idea each: clean, filter, join, union, aggregate or calculate. Most notes have 3 to 7. The most is 12.
+1. Pick the steps. One idea each: clean, filter, join, union, aggregate or calculate. Most notes have 3 to 7. The most is 40.
 2. Order them as a person would check them: clean first, filter early, join, calculate, and last the step that makes exactly the columns asked for, in the order asked for.
 3. An output is a step whose table is what the builder asked for. Most asks have one. Give it a name the builder would use and a short group name.
 4. Open `references/mechanics/mechanics_sql.md` for what a step may contain, and `references/templates/template_plain_lines.md` for how to write titles, tags and plain lines.

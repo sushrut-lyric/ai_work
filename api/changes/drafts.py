@@ -7,6 +7,7 @@ import psycopg
 from api import db
 from api.changes.ops import only_checks
 from api.compare import compare
+from api.compare import store as compare_store
 from api.errors import AppError
 from api.notes import store as notes
 from api.notes.schema import Note
@@ -75,7 +76,7 @@ def _compare_with_current(note_id: str, note: Note, run_id: int) -> None:
         "now",
     )
     with db.connection() as conn:
-        runs.set_compare(conn, run_id, found)
+        compare_store.set_compare(conn, run_id, found)
 
 
 def accept(note_id: str) -> int:

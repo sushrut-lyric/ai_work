@@ -1,5 +1,5 @@
 // The one file that knows a URL. Every call the page makes to the server is a function here.
-import type { Attached, CodeBlock, NoteItem, NoteState, Ran, RowsView, Table, UploadResult } from "./types";
+import type { Attached, CodeBlock, ColumnProfile, NoteItem, NoteState, Ran, RowsView, Table, UploadResult, Visual, VisualForm } from "./types";
 
 const OPEN_KEY = "poc-note"; // the note this browser opened last
 const FIRST_NOTE = "n1";
@@ -105,6 +105,16 @@ export const api = {
   /** GET /api/notes/{id}/compare/{output}?side=before|after: the rows only one side has. */
   compareRows: (output: string, side: "before" | "after") =>
     call<RowsView>(`/api/notes/${NOTE}/compare/${output}?side=${side}&limit=100`),
+  /** GET /api/notes/{id}/profile/{element}: each column of an input, or of a step's table. */
+  profile: (id: string) => call<ColumnProfile[]>(`/api/notes/${NOTE}/profile/${id}`),
+  /** GET /api/notes/{id}/visuals: every visual of the note, each with its rows. */
+  visuals: () => call<Visual[]>(`/api/notes/${NOTE}/visuals`),
+  /** PUT /api/notes/{id}/visuals: one form. No version, no draft, no run. Answers with all of them. */
+  putVisual: (form: VisualForm) =>
+    call<{ id: string; visuals: Visual[] }>(`/api/notes/${NOTE}/visuals`, { method: "PUT", headers: JSON_HEADERS, body: JSON.stringify(form) }),
+  /** DELETE /api/notes/{id}/visuals/{visual}: answers with the form removed, so Undo can put it back. */
+  deleteVisual: (id: string) =>
+    call<{ removed: VisualForm & { id: string }; visuals: Visual[] }>(`/api/notes/${NOTE}/visuals/${id}`, { method: "DELETE" }),
   /** GET /api/notes: the notes of the workspace. */
   listNotes: () => call<NoteItem[]>("/api/notes"),
   /** POST /api/notes: a new empty note. */

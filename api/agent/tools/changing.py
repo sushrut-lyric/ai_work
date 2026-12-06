@@ -7,6 +7,7 @@ from api import db
 from api.agent.tools.context import Context
 from api.agent.tools.saving import check_line, not_saved, record, step_line
 from api.changes import drafts, ops
+from api.compare import store as compare_store
 from api.notes.diff import marks
 from api.notes.schema import Note
 from api.runs import schemas, validate
@@ -32,7 +33,7 @@ def change_note(ctx: Context, args: Reply) -> Reply:
     made = drafts.make(ctx.note_id, ctx.ask_id, note, ctx.tables)
     with db.connection() as conn:
         shown = runs.state_of(conn, made.run_id)
-        compared = runs.compare_of(conn, made.run_id)
+        compared = compare_store.compare_of(conn, made.run_id)
     if made.ok:
         tables = [s.table for s in note.steps]
         schemas.expose(ctx.schema, made.run_id, tables)  # run_query now reads the changed steps

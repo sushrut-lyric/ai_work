@@ -1,5 +1,5 @@
 // The page: header, agent, the note's page with its cards, details, the table under it, and the code.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Agent, type Said } from "./agent/Agent";
 import { openNote } from "./api";
@@ -22,6 +22,8 @@ import { usePanels } from "./usePanels";
 import { useServer } from "./useServer";
 import { useView } from "./useView";
 
+const LARGE_NOTE = 12; // a note with more steps than this opens with its groups closed
+
 export function App() {
   const server = useServer();
   const view = useView();
@@ -35,6 +37,27 @@ export function App() {
   const [said, setSaid] = useState<Said[]>([]);
   const [att, setAtt] = useState<Attached[]>([]); // what @ points the next ask at
   const [planFirst, setPlanFirst] = useState(false);
+  const closedFor = useRef<string | null>(null); // the note whose groups were closed when it first showed
+
+  useEffect(() => {
+    if (!note || note.status === "building" || closedFor.current === openNote.current()) return;
+    closedFor.current = openNote.current();
+    if (note.steps.length > LARGE_NOTE) view.setShut(note.groups.map((g) => g.id)); // a large note opens folded, so it reads at a glance
+  }, [note, view]);
+
+  const seen = useRef<number | null>(null); // the last ask this page has shown done
+  const last = state?.chat.at(-1);
+  useEffect(() => {
+    if (!last) return;
+    if (seen.current === null) {
+      seen.current = last.status === "running" ? -1 : last.id; // what was done before the page opened is not opened again
+      return;
+    }
+    if (last.status === "running" || seen.current === last.id) return;
+    seen.current = last.id;
+    const made = last.result && "visuals" in last.result ? last.result.visuals : undefined;
+    if (made?.length) explore(made[made.length - 1].on); // a visual the agent added: show it where it is
+  });
 
   const table = tables.find((t) => t.id === view.sel);
   const el: El | null = !view.sel ? null : note ? find(note, view.sel) : table ? { kind: "input", id: table.id, x: { ...table, used: false } } : null;
@@ -53,6 +76,11 @@ export function App() {
   const open = (id: string) => {
     const found = note ? find(note, id) : null;
     view.open(id, note && found ? groupOf(note, found)?.id : undefined);
+  };
+  const explore = (id: string) => {
+    open(id);
+    view.setTab("explore");
+    view.setFolded(false);
   };
   const focus = view.hov ?? view.sel;
   const toggleAtt = (item: Attached) => {
@@ -134,6 +162,7 @@ export function App() {
           onText={setText}
           onAsk={ask}
           onSee={open}
+          onExplore={explore}
           onUndo={() => void ed.undo()}
           draft={draft}
           att={att}
@@ -172,6 +201,7 @@ export function App() {
                           onExpandAll={() => view.setShut(allOpen && note ? note.groups.map((g) => g.id) : [])}
                           onRename={ed.edit ? (name) => ed.edit!.rename("note", name, note?.title ?? "") : null}
                           notesMenu={notesMenu}
+                          onFind={open}
                           stale={state?.stale && state.note && <Stale stale={state.stale} tables={tables} running={ed.running || busy !== null || draft !== null} onRun={() => void ed.run()} />}
                         />
                         <Page
@@ -198,7 +228,7 @@ export function App() {
                   onClose={() => (ed.told ? ed.clear() : server.clearError())}
                 />
               </div>
-              {el && !plan && <TableBelow el={el} name={label(el, view.names)} stamp={stamp} folded={view.folded} onFold={view.setFolded} tab={view.tab} onTab={view.setTab} />}
+              {el && !plan && <TableBelow el={el} name={label(el, view.names)} stamp={stamp} folded={view.folded} onFold={view.setFolded} tab={view.tab} onTab={view.setTab} say={ed.say} />}
             </>
           )}
         </div>
