@@ -67,3 +67,9 @@ HISTORY_ASKS = 6  # earlier asks the model is reminded of
 
 # Explore (phase 3)
 MAX_VISUALS = 12  # visuals a note keeps
+
+# Find out why (phase 4)
+FOLLOW_ROWS = 100  # follow and Left out send the count and this many rows per table
+LENS_SORTS = 3  # a table under the page sorts on at most this many columns
+LENS_RULES = 10  # and filters with at most this many rules
+DOWNLOAD_MAX = 200_000  # rows in one CSV: as many as an upload may hold
