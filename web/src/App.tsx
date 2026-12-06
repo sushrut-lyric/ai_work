@@ -11,6 +11,7 @@ import { TableBelow } from "./details/TableBelow";
 import { Login } from "./Login";
 import { find, groupOf, label, refOf, type El } from "./page/elements";
 import type { Look } from "./page/look";
+import { FollowStrip } from "./page/FollowStrip";
 import { NotesMenu } from "./page/NotesMenu";
 import { Page } from "./page/Page";
 import { pathOf } from "./page/path";
@@ -18,6 +19,7 @@ import { Stale } from "./page/Stale";
 import { stateWord, Title } from "./page/Title";
 import type { Attached, Table } from "./types";
 import { useEdit } from "./useEdit";
+import { useFollow } from "./useFollow";
 import { usePanels } from "./usePanels";
 import { useServer } from "./useServer";
 import { useView } from "./useView";
@@ -70,6 +72,8 @@ export function App() {
   };
   const built = note !== null && (note.status === "current" || note.status === "draft");
   const ed = useEdit({ server, note, canEdit: built && !draft && !busy, names: view.names, prefill, onGone: () => view.setSel(null) });
+  const stamp = `${openNote.current()}:${state?.version ?? 0}:${note?.status ?? ""}:${state?.chat.length ?? 0}`; // rows are read again when it moves
+  const trace = useFollow(stamp, (t) => ed.say(t));
 
   if (server.signedOut) return <Login onDone={() => window.location.reload()} />;
 
@@ -100,6 +104,16 @@ export function App() {
     draft: draft !== null,
     at: atLook,
     edit: ed.edit,
+    follow: trace.follow && {
+      shown: trace.follow.shown,
+      start: note?.outputs.find((o) => o.id === trace.follow!.shown)?.step ?? trace.follow.shown,
+      filter: trace.follow.filter !== null,
+      at: trace.follow.at,
+    },
+  };
+  const nameOf = (id: string) => {
+    const found = note ? find(note, id) : null;
+    return found ? label(found, view.names) : id;
   };
   const ask = async (words: string) => {
     const started = await server.ask(words, att, planFirst && !state?.note);
@@ -118,7 +132,6 @@ export function App() {
     await act();
   };
   const allOpen = view.shut.length === 0;
-  const stamp = `${state?.version ?? 0}:${note?.status ?? ""}:${state?.chat.length ?? 0}`; // rows are read again when it moves
   const word = stateWord(server.loaded, note, state?.version ?? null, tables.length)
   const notesMenu = (
     <NotesMenu
@@ -202,6 +215,7 @@ export function App() {
                           onRename={ed.edit ? (name) => ed.edit!.rename("note", name, note?.title ?? "") : null}
                           notesMenu={notesMenu}
                           onFind={open}
+                          strip={trace.follow && <FollowStrip follow={trace.follow} from={nameOf(trace.follow.shown)} filtersOn={trace.filtersOn} onClear={trace.clear} />}
                           stale={state?.stale && state.note && <Stale stale={state.stale} tables={tables} running={ed.running || busy !== null || draft !== null} onRun={() => void ed.run()} />}
                         />
                         <Page
@@ -228,7 +242,21 @@ export function App() {
                   onClose={() => (ed.told ? ed.clear() : server.clearError())}
                 />
               </div>
-              {el && !plan && <TableBelow el={el} name={label(el, view.names)} stamp={stamp} folded={view.folded} onFold={view.setFolded} tab={view.tab} onTab={view.setTab} say={ed.say} />}
+              {el && !plan && (
+                <TableBelow
+                  el={el}
+                  name={label(el, view.names)}
+                  stamp={stamp}
+                  folded={view.folded}
+                  onFold={view.setFolded}
+                  tab={view.tab}
+                  onTab={view.setTab}
+                  say={ed.say}
+                  find={trace}
+                  nameOf={nameOf}
+                  onKeep={ed.edit ? (words, id) => prefill(words, [refOf(note!, id, view.names)]) : null}
+                />
+              )}
             </>
           )}
         </div>

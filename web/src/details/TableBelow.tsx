@@ -1,17 +1,23 @@
-// Under the page: the first 100 rows of the selected card, with the type of each column, and Explore.
+// Under the page: the rows of the selected card through its lens, Left out for a step, Explore, and
+// what a followed row came from. The words of the count line are in RowsCount.
 import { Tooltip } from "@mantine/core";
-import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 
 import { api } from "../api";
 import { fmt, plural } from "../base/format";
 import { I } from "../base/icons";
 import { stateOf, type El } from "../page/elements";
-import type { RowsView } from "../types";
+import type { FollowState } from "../useFollow";
 import type { Tab } from "../useView";
 import { sideWords } from "./Compared";
+import { saveCsv } from "./csv";
 import { Explore } from "./Explore";
-
-const SHOWN = 100;
+import { filterWord, noLens } from "./lens";
+import { LeftOut } from "./LeftOut";
+import { RowsCount } from "./RowsCount";
+import { RowsTable } from "./RowsTable";
+import { NoMatch, TableTools } from "./TableTools";
+import { followedInto, useRows } from "./useRows";
 
 type Props = {
   el: El;
@@ -22,45 +28,33 @@ type Props = {
   tab: Tab;
   onTab: (tab: Tab) => void;
   say: (text: string, undo?: (() => void) | null) => void;
+  find: FollowState;
+  nameOf: (id: string) => string; // a card's name, for Left out and a step that stops a follow
+  onKeep: ((words: string, id: string) => void) | null; // Make it a step. null when the note cannot change now
 };
-
-type Got = { key: string; rows: RowsView | null };
 
 function ready(el: El): boolean {
   const state = stateOf(el);
   return el.kind === "check" ? state === "passed" || state === "failed" : state === "ran" || state === "reused";
 }
 
-/** Data and Explore, and for an output whose comparison found rows that differ, the rows only each
-side has. A check has only the rows that break it. */
+/** Data, Left out for a step, Explore, and for an output whose comparison found rows that differ,
+the rows only each side has. A check has only the rows that break it. */
 function tabsOf(el: El): [Tab, string][] {
   if (el.kind === "check") return [["data", "Data"]];
   const c = el.kind === "output" ? el.x.compare : null;
-  const both: [Tab, string][] = [["data", "Data"], ["explore", "Explore"]];
+  const both: [Tab, string][] = [["data", "Data"], ...(el.kind === "step" ? [["left", "Left out"] as [Tab, string]] : []), ["explore", "Explore"]];
   if (!c || c.same) return both;
   const words = sideWords(c);
   return [...both, ["before", `Only ${words.before}`], ["after", `Only ${words.after}`]];
 }
 
-export function TableBelow({ el, name, stamp, folded, onFold, tab: asked, onTab, say }: Props) {
-  const [got, setGot] = useState<Got | null>(null);
+export function TableBelow({ el, name, stamp, folded, onFold, tab: asked, onTab, say, find, nameOf, onKeep }: Props) {
   const tabs = tabsOf(el);
   const tab = tabs.some(([t]) => t === asked) ? asked : "data";
-  const key = `${el.id}:${stamp}:${tab}`;
   const can = ready(el);
-  useEffect(() => {
-    if (!can || tab === "explore") return;
-    let current = true;
-    const read =
-      tab !== "data" ? api.compareRows(el.id, tab) : el.kind === "input" ? api.rows(el.id) : api.elementRows(el.id);
-    read.then(
-      (rows) => current && setGot({ key, rows }),
-      () => current && setGot({ key, rows: null }),
-    );
-    return () => {
-      current = false;
-    };
-  }, [key, can, el.id, el.kind, tab]);
+  const lens = find.lens(el.id);
+  const shown = useRows(el, tab, stamp, can, lens, find.follow);
   if (!can) {
     const running = stateOf(el) === "running";
     const broke = el.kind === "check" && stateOf(el) === "error";
@@ -68,14 +62,32 @@ export function TableBelow({ el, name, stamp, folded, onFold, tab: asked, onTab,
       <div id="bottom" className="preview short">
         <div className="pv-h" style={{ gap: 16 }}>
           <b>{name}</b>
-          <span className="k-meta">
-            {broke ? "This check could not run, so no rows are shown. Its query is in Details." : running ? "Running." : "Planned. No rows until it has run."}
-          </span>
+          <span className="k-meta">{broke ? "This check could not run, so no rows are shown. Its query is in Details." : running ? "Running." : "Planned. No rows until it has run."}</span>
         </div>
       </div>
     );
   }
-  const data = got && got.key === key ? got : null; // rows belong to one card: never draw the last one's
+  const into = followedInto(el, find.follow);
+  const rows = shown?.kind === "rows" ? shown.rows : null;
+  const tools = tab === "data" && el.kind !== "check" && rows !== null;
+  const canPick = tools && (el.kind === "step" || el.kind === "output") && !into;
+  const picked = canPick && find.pick?.on === el.id ? find.pick.i : null;
+  const set = (l: typeof lens) => find.setLens(el.id, l ?? noLens());
+  const download = async () => {
+    if (into && rows) {
+      saveCsv(name, rows, lens?.hide ?? []);
+      say(rows.rows.length < rows.total ? `Downloaded the first ${fmt(rows.rows.length)} of the ${fmt(rows.total)} rows followed into ${name}.` : `Downloaded the ${plural(rows.total, "row")} followed into ${name}.`);
+      return;
+    }
+    try {
+      const cols = rows!.columns.map((c) => c.name).filter((c) => !lens?.hide.includes(c));
+      const cut = await api.download(el.id, el.kind === "input", lens ?? noLens(), cols, name);
+      say(cut ? `Downloaded ${name}. It stops at the download limit, so not every row is in it.` : `Downloaded the rows of ${name}.`);
+    } catch (failure) {
+      say((failure as Error).message);
+    }
+  };
+  const keep = onKeep && lens?.filter.rules.length ? () => onKeep(`Add a step after "${name}" that keeps only the rows where ${filterWord(lens.filter)}.`, el.id) : null;
   return (
     <div id="bottom" className={"preview" + (folded ? " min short" : "")} style={folded ? undefined : { height: 236 }}>
       <div className="pv-h" style={{ gap: 16 }} onClick={() => folded && onFold(false)}>
@@ -83,38 +95,17 @@ export function TableBelow({ el, name, stamp, folded, onFold, tab: asked, onTab,
         {tabs.length > 1 && (
           <span className="px-tabs" onClick={(e) => e.stopPropagation()}>
             {tabs.map(([id, words]) => (
-              <button
-                key={id}
-                id={"bt-" + id}
-                className={"px-tab" + (tab === id ? " on" : "")}
-                onClick={() => {
-                  onTab(id);
-                  onFold(false);
-                }}
-              >
+              <button key={id} id={"bt-" + id} className={"px-tab" + (tab === id ? " on" : "")} onClick={() => { onTab(id); onFold(false); }}>
                 {words}
               </button>
             ))}
           </span>
         )}
         {el.kind === "check" && <span className="k-meta">Rows that break it</span>}
-        {data?.rows && (
-          <span className="k-meta num">
-            {el.kind === "check" && data.rows.total === 0
-              ? "No rows. The check passed."
-              : `${plural(data.rows.total, "row")} · ${plural(data.rows.columns.length, "column")} · showing the first ${fmt(Math.min(SHOWN, data.rows.total))}`}
-          </span>
-        )}
+        {rows && <RowsCount el={el} rows={rows} tab={tab} lens={lens} find={find} matched={shown?.kind === "rows" ? shown.matched : null} canPick={canPick} picked={picked} />}
+        {tools && !folded && <TableTools cols={rows.columns} lens={lens ?? noLens()} set={set} locked={shown?.kind === "rows" ? shown.locked : []} keep={keep} onDownload={() => void download()} />}
         <Tooltip label={folded ? "Open the table" : "Fold the table"} withArrow openDelay={300}>
-          <button
-            id="bot-fold"
-            className="iconbtn sm"
-            style={{ marginLeft: "auto" }}
-            onClick={(e) => {
-              e.stopPropagation();
-              onFold(!folded);
-            }}
-          >
+          <button id="bot-fold" className="iconbtn sm" style={{ marginLeft: tools ? 0 : "auto" }} onClick={(e) => { e.stopPropagation(); onFold(!folded); }}>
             <I n={folded ? "chevUp" : "chevDown"} s={12} />
           </button>
         </Tooltip>
@@ -123,45 +114,25 @@ export function TableBelow({ el, name, stamp, folded, onFold, tab: asked, onTab,
         <div className="pv-b">
           {tab === "explore" ? (
             <Explore id={el.id} stamp={stamp} say={say} />
-          ) : !data ? (
-            <div className="k-meta" style={{ padding: "8px 0" }}>
-              Loading
-            </div>
-          ) : !data.rows ? (
-            <div className="k-meta" style={{ padding: "8px 0" }}>
-              The rows could not be read. Click the card again to retry.
-            </div>
-          ) : el.kind === "check" && data.rows.total === 0 ? (
-            <div className="k-meta" style={{ padding: "8px 0" }}>
-              No row breaks this check.
-            </div>
+          ) : !shown ? (
+            <Meta>Loading</Meta>
+          ) : shown.kind === "failed" ? (
+            <Meta>The rows could not be read. Click the card again to retry.</Meta>
+          ) : shown.kind === "stop" ? (
+            <Meta>What you follow is not followed into {name}. The step "{shown.step ? nameOf(shown.step) : "after it"}" computes the columns it takes from this table, or reads it inside a condition.</Meta>
+          ) : shown.kind === "left" ? (
+            <LeftOut found={shown.found} nameOf={nameOf} />
+          ) : el.kind === "check" && shown.rows.total === 0 ? (
+            <Meta>No row breaks this check.</Meta>
+          ) : tools && lens?.filter.rules.length && shown.rows.rows.length === 0 ? (
+            <NoMatch onClear={() => set(noLens())} />
           ) : (
-            <table className="pv">
-              <thead>
-                <tr>
-                  {data.rows.columns.map((c) => (
-                    <th key={c.name}>
-                      {c.name}
-                      <span className="ty">{c.type}</span>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {data.rows.rows.map((row, i) => (
-                  <tr key={i}>
-                    {row.map((value, j) => (
-                      <td key={j} className={value === null ? "blank" : ""}>
-                        {value === null ? "null" : value}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <RowsTable rows={shown.rows} lens={tools ? lens ?? noLens() : null} locked={shown.locked} picked={picked} onPick={canPick ? (i) => find.setPick({ on: el.id, i, row: Object.fromEntries(shown.rows.columns.map((c, j) => [c.name, shown.rows.rows[i][j]])) }) : null} />
           )}
         </div>
       )}
     </div>
   );
 }
+
+const Meta = ({ children }: { children: ReactNode }) => <div className="k-meta" style={{ padding: "8px 0" }}>{children}</div>;

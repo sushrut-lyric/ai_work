@@ -1,5 +1,5 @@
 // The one file that knows a URL. Every call the page makes to the server is a function here.
-import type { Attached, CodeBlock, ColumnProfile, NoteItem, NoteState, Ran, RowsView, Table, UploadResult, Visual, VisualForm } from "./types";
+import type { Attached, CodeBlock, ColumnProfile, FollowAsk, FollowedAt, LeftOut, Lens, NoteItem, NoteState, Ran, RowsView, Table, UploadResult, Visual, VisualForm } from "./types";
 
 const OPEN_KEY = "poc-note"; // the note this browser opened last
 const FIRST_NOTE = "n1";
@@ -27,6 +27,19 @@ export const openNote = {
 };
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
+
+/** A lens as the rows calls read it: sort=cost_usd:desc&filter=[...]&any=false. Hidden columns stay on the page. */
+function lensQuery(lens?: Lens | null, cols?: string[]): string {
+  const q = new URLSearchParams();
+  if (lens?.sort.length) q.set("sort", lens.sort.map((s) => `${s.column}:${s.dir}`).join(","));
+  if (lens?.filter.rules.length) {
+    q.set("filter", JSON.stringify(lens.filter.rules));
+    q.set("any", String(lens.filter.any));
+  }
+  if (cols?.length) q.set("cols", cols.join(","));
+  const text = q.toString();
+  return text ? "&" + text : "";
+}
 
 export class SignedOut extends Error {}
 
@@ -70,10 +83,31 @@ export const api = {
   },
   /** DELETE /api/tables/{id} */
   deleteTable: (id: string) => call<{ ok: boolean }>(`/api/tables/${id}`, { method: "DELETE" }),
-  /** GET /api/tables/{id}/rows */
-  rows: (id: string) => call<RowsView>(`/api/tables/${id}/rows?limit=100`),
+  /** GET /api/tables/{id}/rows, through the lens when there is one. */
+  rows: (id: string, lens?: Lens | null) => call<RowsView>(`/api/tables/${id}/rows?limit=100${lensQuery(lens)}`),
   /** GET /api/notes/{id}/rows/{element}: the first rows of a step, or of the step an output is. */
-  elementRows: (id: string) => call<RowsView>(`/api/notes/${NOTE}/rows/${id}?limit=100`),
+  elementRows: (id: string, lens?: Lens | null) => call<RowsView>(`/api/notes/${NOTE}/rows/${id}?limit=100${lensQuery(lens)}`),
+  /** GET /api/tables/{id}/rows.csv or /api/notes/{id}/rows/{element}.csv: every row that passes, as a file.
+   * Resolves to whether the file stopped at the server's cap. */
+  async download(id: string, input: boolean, lens: Lens, cols: string[], name: string): Promise<boolean> {
+    const path = input ? `/api/tables/${id}/rows.csv` : `/api/notes/${NOTE}/rows/${id}.csv`;
+    const response = await fetch(`${path}?${lensQuery(lens, cols).slice(1)}`, { credentials: "same-origin" });
+    if (response.status === 401) throw new SignedOut();
+    if (!response.ok) throw new Error(`The rows could not be downloaded (status ${response.status}).`);
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(await response.blob());
+    link.download = name.replace(/[^\w .-]+/g, "_") + ".csv";
+    link.click();
+    URL.revokeObjectURL(link.href);
+    return response.headers.get("X-Rows-Cut") === "true";
+  },
+  /** GET /api/notes/{id}/left-out/{step}: for each table the step reads, its rows with no row in the step. */
+  leftOut: (step: string) => call<LeftOut[]>(`/api/notes/${NOTE}/left-out/${step}`),
+  /** POST /api/notes/{id}/follow: a row or a filter followed back, for every table upstream. */
+  follow: (ask: FollowAsk) => call<{ at: Record<string, FollowedAt> }>(`/api/notes/${NOTE}/follow`, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(ask) }),
+  /** POST /api/notes/{id}/follow with a table: that one table, with the builder's lens on top. */
+  followOne: (ask: FollowAsk, table: string, lens: Lens) =>
+    call<FollowedAt>(`/api/notes/${NOTE}/follow`, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ ...ask, table, lens: { sort: lens.sort, filter: lens.filter } }) }),
   /** GET /api/notes/{id}/code: one query for each output. */
   code: () => call<CodeBlock[]>(`/api/notes/${NOTE}/code`),
   /** POST /api/notes/{id}/undo: the previous version becomes current. */

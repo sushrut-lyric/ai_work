@@ -1,5 +1,6 @@
 // How a card answers the pointer and a click: its classes, and the handlers that move the lines.
-import type { Attached, Mark } from "../types";
+import type { Attached, FollowedAt, Mark } from "../types";
+import { fmt, plural } from "../base/format";
 import type { Names } from "./elements";
 import type { Path } from "./path";
 
@@ -32,7 +33,23 @@ export type Look = {
   draft: boolean; // the page shows a draft: cards carry their marks
   at: AtLook | null; // null while an ask cannot be sent
   edit: EditLook | null;
+  follow: FollowLook | null; // while a row or a filter is followed back
 };
+
+/** What is followed: the card it started on, and by card upstream what the server found. */
+export type FollowLook = { shown: string; start: string; filter: boolean; at: Record<string, FollowedAt> }; // start: the step behind shown
+
+/** The follow fact of a card in place of its count, or null when nothing is followed into it.
+`table` is the card whose table it is: an output is its step. */
+export function followFact(look: Look, id: string, table: string, rows: number | null): string | null {
+  const f = look.follow;
+  if (!f) return null;
+  if (id === f.shown || table === f.start) return f.filter ? "The rows you follow" : "The row you follow";
+  const at = f.at[table];
+  if (!at) return null;
+  if (at.stop !== undefined) return "Not followed";
+  return `${fmt(at.total)} of ${plural(rows ?? 0, "row")}`;
+}
 
 export function classes(look: Look, id: string, base: string, ref: boolean, mark: Mark | null = null): string {
   const onPath =

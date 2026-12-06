@@ -2,7 +2,7 @@
 import { plural } from "../base/format";
 import type { Table } from "../types";
 import { CardMarks } from "./CardMarks";
-import { classes, handlers, type Look } from "./look";
+import { classes, followFact, handlers, type Look } from "./look";
 
 export function Card({ table, look }: { table: Table; look: Look }) {
   const name = look.names === "desc" ? table.name : table.table;
@@ -15,7 +15,7 @@ export function Card({ table, look }: { table: Table; look: Look }) {
         </span>
       </div>
       <div className="r2">
-        <span className="k-meta num">{plural(table.rows, "row")}</span>
+        <span className="k-meta num">{followFact(look, table.id, table.id, table.rows) ?? plural(table.rows, "row")}</span>
       </div>
     </div>
   );
