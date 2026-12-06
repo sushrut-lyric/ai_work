@@ -33,7 +33,7 @@ def run_now(note_id: str) -> dict[str, Any]:
         on_hand = [intake.as_table(r) for r in tables_store.list_tables(conn)]
         ask_id = asks.create(conn, note_id, RUN_TEXT, [], None, None)  # refused while one works
     try:
-        result = _run(note_id, current, on_hand)
+        result = _run(note_id, current, on_hand, ask_id)
     except Exception:
         with db.connection() as conn:
             asks.finish(conn, ask_id, "failed", "", {"kind": "ran", "ok": False}, (0, 0))
@@ -45,13 +45,14 @@ def run_now(note_id: str) -> dict[str, Any]:
     return result
 
 
-def _run(note_id: str, current: shown.Shown, on_hand: list[Any]) -> dict[str, Any]:
+def _run(note_id: str, current: shown.Shown, on_hand: list[Any], ask_id: int) -> dict[str, Any]:
     before = current.run_id
     assert before is not None
     ran = runner.run_version(note_id, current.version, current.note, on_hand, before)
     if not ran.ok:
         return {"kind": "ran", "ok": False, "reason": ran.error}
     with db.connection() as conn:
+        asks.add_event(conn, ask_id, {"kind": "compare"})  # what the page says meanwhile
         states = runs.states_of(conn, [before, ran.run_id])
     found = compare.compare_runs(
         compare.Side(before, current.note, states[before]),

@@ -101,6 +101,8 @@ def status_line(events: list[dict[str, Any]], steps: dict[str, dict[str, Any]]) 
         if done < len(steps):
             return f"Running step {done + 1} of {len(steps)}"
         return "Checking the result"
+    if events and events[-1].get("kind") == "compare":
+        return "Comparing with the last run"
     writes = ("save_note", "change_note")
     saves = [e for e in events if e.get("kind") == "tool" and e.get("name") in writes]
     if saves:
