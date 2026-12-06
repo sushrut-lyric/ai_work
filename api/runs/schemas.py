@@ -59,8 +59,10 @@ def expose(schema: str, run_id: int, step_tables: list[str]) -> None:
     """Views in a scratch schema onto the step tables of one run, so a query can read them."""
     with db.as_runner(schema) as conn:
         for table in step_tables:
+            # Dropped first: a draft may rename or drop a column, which "create or replace" refuses.
+            conn.execute(sql.SQL("drop view if exists {}").format(sql.Identifier(table)))
             conn.execute(
-                sql.SQL("create or replace view {} as select * from {}").format(
+                sql.SQL("create view {} as select * from {}").format(
                     sql.Identifier(table), sql.Identifier(f"r_{run_id}", table)
                 )
             )
