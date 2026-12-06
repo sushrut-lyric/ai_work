@@ -3,6 +3,8 @@ from typing import Any
 
 import psycopg
 from fastapi import APIRouter, Query, UploadFile
+from fastapi.responses import StreamingResponse
+from psycopg import sql
 
 from api import db, settings
 from api.errors import AppError
@@ -10,8 +12,10 @@ from api.notes import store as notes
 from api.notes.code import query_of
 from api.notes.schema import Note
 from api.runs import profiles, rows, shown, store
-from api.tables import intake
+from api.tables import intake, reading
+from api.tables import lens as lenses
 from api.tables import store as tables
+from api.tables.routes import csv_response
 from api.tables.schema import Rows, UploadResult
 
 router = APIRouter(prefix="/api/notes")
@@ -57,26 +61,64 @@ def _in_use(table: str) -> str:
     return f"{named} reads this table, so it cannot be deleted."
 
 
+# Before the rows call, whose {element} would take "o1.csv" whole
+@router.get("/{note_id}/rows/{element}.csv")
+def element_rows_csv(
+    note_id: str,
+    element: str,
+    sort: str | None = None,
+    filter: str | None = None,
+    any: bool = False,
+    cols: str | None = None,
+) -> StreamingResponse:
+    """Every row of a step or an output that passes the lens, the columns shown, as a file."""
+    lens = lenses.from_query(sort, filter, any)
+    _known(note_id)
+    with db.connection() as conn:
+        found, run_id, ran_all = _shown_run(conn, note_id, element)
+        ran = _ran(found, ran_all, element)
+    relation = sql.Identifier(f"r_{run_id}", ran["table"])
+    shown_cols = [c for c in (cols or "").split(",") if c]
+    cut, lines = reading.download(relation, ran["columns"], lens, shown_cols)
+    return csv_response(_name_of(found.note, element), cut, lines)
+
+
 @router.get("/{note_id}/rows/{element}")
 def element_rows(
     note_id: str,
     element: str,
     limit: int = Query(settings.PREVIEW_ROWS, ge=1, le=settings.PREVIEW_ROWS),
+    sort: str | None = None,
+    filter: str | None = None,
+    any: bool = False,
 ) -> Rows:
+    lens = lenses.from_query(sort, filter, any)
     _known(note_id)
     with db.connection() as conn:
-        both = shown.load(conn, note_id)
-        found = shown.for_element(both, element)
-        if found is None or found.run_id is None:
-            raise AppError("not_found", NO_NOTE)
-        ran_all = store.state_of(conn, found.run_id)
+        found, run_id, ran_all = _shown_run(conn, note_id, element)
         check = next((c for c in found.note.checks if c.id == element), None)
         if check:
-            return rows.of_check(found.run_id, ran_all["checks"].get(check.id), check, limit)
-        ran = ran_all["steps"].get(shown.step_of(found.note, element))
-        if ran is None or ran["state"] not in ("ran", "reused"):
-            raise AppError("not_found", NO_ROWS)
-        return rows.read(conn, found.run_id, ran, limit)
+            return rows.of_check(run_id, ran_all["checks"].get(check.id), check, limit)
+        return rows.read(conn, run_id, _ran(found, ran_all, element), limit, lens)
+
+
+def _shown_run(conn: Any, note_id: str, element: str) -> tuple[shown.Shown, int, dict[str, Any]]:
+    found = shown.for_element(shown.load(conn, note_id), element)
+    if found is None or found.run_id is None:
+        raise AppError("not_found", NO_NOTE)
+    return found, found.run_id, store.state_of(conn, found.run_id)
+
+
+def _ran(found: shown.Shown, ran_all: dict[str, Any], element: str) -> dict[str, Any]:
+    ran: dict[str, Any] | None = ran_all["steps"].get(shown.step_of(found.note, element))
+    if ran is None or ran["state"] not in ("ran", "reused"):
+        raise AppError("not_found", NO_ROWS)
+    return ran
+
+
+def _name_of(note: Note, element: str) -> str:
+    out = next((o.name for o in note.outputs if o.id == element), None)
+    return out or next((s.title for s in note.steps if s.id == element), element)
 
 
 @router.get("/{note_id}/profile/{element}")

@@ -1,11 +1,16 @@
 # The tables API: HTTP only. List and preview. Upload and delete are in runs/routes.py: runs hold
 # tables, so only they know whether one can be replaced or deleted.
+from typing import Any
+
 from fastapi import APIRouter, Query
+from fastapi.responses import StreamingResponse
+from psycopg import sql
 
 from api import db, settings
 from api.errors import AppError
-from api.tables import intake, store
-from api.tables.schema import RowColumn, Rows, Table
+from api.tables import intake, reading, store
+from api.tables import lens as lenses
+from api.tables.schema import Rows, Table
 
 router = APIRouter(prefix="/api/tables")
 NOT_FOUND = "That table is not here. It may have been deleted."
@@ -19,12 +24,49 @@ def list_tables() -> list[Table]:
 
 @router.get("/{table_id}/rows")
 def rows(
-    table_id: str, limit: int = Query(settings.PREVIEW_ROWS, ge=1, le=settings.PREVIEW_ROWS)
+    table_id: str,
+    limit: int = Query(settings.PREVIEW_ROWS, ge=1, le=settings.PREVIEW_ROWS),
+    sort: str | None = None,
+    filter: str | None = None,
+    any: bool = False,
 ) -> Rows:
+    """The first rows of an input. A sort and a filter are a lens: nothing is saved."""
+    lens = lenses.from_query(sort, filter, any)
     with db.connection() as conn:
-        table = store.get(conn, table_id)
-        if table is None:
-            raise AppError("not_found", NOT_FOUND)
-        total, found = store.preview(conn, table, limit)
-    columns = [RowColumn(name=c["name"], type=c["type"]) for c in table["columns"]]
-    return Rows(total=total, columns=columns, rows=found)
+        table = _table(conn, table_id)
+        relation = sql.Identifier("raw", table["name"])
+        return reading.read(conn, relation, table["columns"], table["rows"], lens, limit)
+
+
+@router.get("/{table_id}/rows.csv")
+def rows_csv(
+    table_id: str,
+    sort: str | None = None,
+    filter: str | None = None,
+    any: bool = False,
+    cols: str | None = None,
+) -> StreamingResponse:
+    """Every row of an input that passes the lens, the columns shown, as a file."""
+    lens = lenses.from_query(sort, filter, any)
+    with db.connection() as conn:
+        table = _table(conn, table_id)
+    relation = sql.Identifier("raw", table["name"])
+    shown = [c for c in (cols or "").split(",") if c]
+    cut, lines = reading.download(relation, table["columns"], lens, shown)
+    return csv_response(table["label"] or table["name"], cut, lines)
+
+
+def csv_response(name: str, cut: bool, lines: Any) -> StreamingResponse:
+    safe = "".join(ch if ch.isalnum() or ch in " ._-" else "_" for ch in name) or "rows"
+    headers = {
+        "Content-Disposition": f'attachment; filename="{safe}.csv"',
+        "X-Rows-Cut": "true" if cut else "false",
+    }
+    return StreamingResponse(lines, media_type="text/csv", headers=headers)
+
+
+def _table(conn: Any, table_id: str) -> dict[str, Any]:
+    table = store.get(conn, table_id)
+    if table is None:
+        raise AppError("not_found", NOT_FOUND)
+    return table

@@ -212,3 +212,24 @@ export type NoteState = {
 
 /** One note of the workspace, as GET /api/notes lists it. */
 export type NoteItem = { id: string; title: string };
+
+// Phase 4: the lens on a table under the page (api/tables/lens.py), Left out and follow (api/follow/).
+export type LensOp = "is" | "not" | "has" | "gt" | "lt" | "blank";
+export type LensRule = { column: string; op: LensOp; value: string };
+export type LensFilter = { any: boolean; rules: LensRule[] };
+export type LensSort = { column: string; dir: "asc" | "desc" };
+/** hide is the page's own: the rows calls always send every column. */
+export type Lens = { hide: string[]; sort: LensSort[]; filter: LensFilter };
+
+export type LeftOut = {
+  from: string; // the card of the table read
+  on: string[]; // the columns compared, as the table names them. Empty: cannot be matched
+  total: number | null;
+  columns: string[];
+  rows: (string | null)[][];
+};
+
+export type FollowedAt =
+  | { matched: string[]; rules: LensRule[]; total: number; columns: { name: string; type: string }[]; rows: (string | null)[][]; stop?: undefined }
+  | { matched: []; rules: []; stop: string | null };
+export type FollowAsk = { from: string; row?: Record<string, string | null>; filter?: LensFilter };

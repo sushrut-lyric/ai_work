@@ -21,6 +21,7 @@ type Props = {
   onRename: ((name: string) => Promise<boolean>) | null; // null while a name cannot be changed
   notesMenu: ReactNode;
   stale?: ReactNode; // the out of date bar, when a table changed since the run
+  strip?: ReactNode; // the follow strip, while a row or a filter is followed back
   onFind: (id: string) => void;
 };
 
@@ -49,7 +50,7 @@ function Facts({ tables, note, version }: Pick<Props, "tables" | "note" | "versi
   return <>A new note. Nothing here yet.</>;
 }
 
-export function Title({ tables, note, version, names, onNames, allOpen, onExpandAll, onRename, notesMenu, stale, onFind }: Props) {
+export function Title({ tables, note, version, names, onNames, allOpen, onExpandAll, onRename, notesMenu, stale, strip, onFind }: Props) {
   return (
     <section id="title" className="k-title">
       <div style={{ minWidth: 0 }}>
@@ -58,6 +59,7 @@ export function Title({ tables, note, version, names, onNames, allOpen, onExpand
           <Facts tables={tables} note={note} version={version} />
         </div>
         {stale}
+        {strip}
       </div>
       <div className="k-title-r">
         {note && note.groups.length > 1 && (

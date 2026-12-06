@@ -7,6 +7,8 @@ from psycopg import sql
 from api import db
 from api.errors import AppError
 from api.notes.schema import Check
+from api.tables import reading
+from api.tables.lens import Lens
 from api.tables.schema import RowColumn, Rows
 
 NOT_RUN = "This check has not run yet."
@@ -23,19 +25,12 @@ TYPE_WORDS = {
 }
 
 
-def read(conn: psycopg.Connection[Any], run_id: int, ran: dict[str, Any], limit: int) -> Rows:
+def read(
+    conn: psycopg.Connection[Any], run_id: int, ran: dict[str, Any], limit: int, lens: Lens
+) -> Rows:
     """`ran` is the state of one step of the run: its table, its row count and its columns."""
     relation = sql.Identifier(f"r_{run_id}", ran["table"])
-    columns = ran["columns"]
-    select = sql.SQL(", ").join(
-        sql.SQL("{}::text").format(sql.Identifier(c["name"])) for c in columns
-    )
-    found = conn.execute(sql.SQL("select {} from {} limit {}").format(select, relation, limit))
-    return Rows(
-        total=ran["rows"],
-        columns=[RowColumn(name=c["name"], type=c["type"]) for c in columns],
-        rows=[list(r) for r in found.fetchall()],
-    )
+    return reading.read(conn, relation, ran["columns"], ran["rows"], lens, limit)
 
 
 def of_check(run_id: int, ran: dict[str, Any] | None, check: Check, limit: int) -> Rows:

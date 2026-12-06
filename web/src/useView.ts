@@ -6,7 +6,7 @@ import type { Names } from "./page/elements";
 const NAMES_KEY = "poc-names"; // Show is kept in the browser
 
 type Mode = "flow" | "code";
-export type Tab = "data" | "explore" | "before" | "after"; // the rows, Explore, or the rows only one side has
+export type Tab = "data" | "left" | "explore" | "before" | "after"; // the rows, Left out, Explore, or the rows only one side has
 
 function savedNames(): Names {
   try {

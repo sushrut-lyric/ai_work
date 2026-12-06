@@ -1,0 +1,59 @@
+// What the builder is looking into: the lens on each table, the row picked, and what is followed back.
+// Plain state, never saved: a change to the note, another note or a reload clears it all.
+import { useEffect, useState } from "react";
+
+import { api } from "./api";
+import type { FollowAsk, FollowedAt, Lens, LensFilter } from "./types";
+
+export type Pick = { on: string; i: number; row: Record<string, string | null> };
+
+/** A row or a filter followed back: the card it started on and, by card, what the server found upstream. */
+export type Followed = {
+  shown: string; // the card the builder followed from: a step or an output
+  ask: FollowAsk;
+  filter: LensFilter | null; // null for one row
+  n: number; // rows followed
+  at: Record<string, FollowedAt>;
+};
+
+export function useFollow(stamp: string, say: (text: string) => void) {
+  const [lenses, setLenses] = useState<Record<string, Lens>>({});
+  const [pick, setPick] = useState<Pick | null>(null);
+  const [follow, setFollow] = useState<Followed | null>(null);
+  useEffect(() => {
+    setLenses({});
+    setPick(null);
+    setFollow(null);
+  }, [stamp]);
+
+  const setLens = (id: string, lens: Lens) => {
+    setLenses((all) => ({ ...all, [id]: lens }));
+    setPick(null); // the picked row may not pass the new lens
+  };
+  const start = async (shown: string, ask: FollowAsk, filter: LensFilter | null, n: number) => {
+    try {
+      const found = await api.follow(ask);
+      setFollow({ shown, ask, filter, n, at: found.at });
+    } catch (failure) {
+      say((failure as Error).message);
+    }
+  };
+  const clear = () => {
+    setFollow(null);
+    setPick(null);
+    setLenses({});
+  };
+  return {
+    lens: (id: string): Lens | undefined => lenses[id],
+    setLens,
+    pick,
+    setPick,
+    follow,
+    followRow: (id: string, p: Pick) => start(id, { from: id, row: p.row }, null, 1),
+    followFilter: (id: string, filter: LensFilter, n: number) => start(id, { from: id, filter }, filter, n),
+    clear,
+    filtersOn: Object.values(lenses).some((l) => l.filter.rules.length > 0),
+  };
+}
+
+export type FollowState = ReturnType<typeof useFollow>;
