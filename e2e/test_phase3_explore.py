@@ -161,7 +161,8 @@ def test_a_chart_asked_of_the_agent_makes_no_version(page: Page) -> None:
 
 
 def test_find_opens_a_card_in_a_closed_group(page: Page) -> None:
-    page.locator("#expand-all").click()  # Collapse all
+    # The note has one group, so there is no Collapse all: fold it from its head
+    page.locator(".g-block.open .g-label").first.click(position={"x": 4, "y": 8})
     expect(page.locator('[data-el="s3"]')).to_have_count(0)
     page.locator("#find-btn").click()
     page.locator("#find").fill("rates_by_container")

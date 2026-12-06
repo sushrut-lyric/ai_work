@@ -13,8 +13,10 @@ def result_of(
     """`saves` is what each save_note call gave back. `stopped` is why the ask ended early.
     `owns` is what compare_with_query found, `visuals` what save_visuals added."""
     made = _made(saves, stopped)
-    made["own"] = owns[-1] if owns and made["changed"] else None
-    made["visuals"] = visuals or []
+    if owns and made["changed"]:
+        made["own"] = owns[-1]
+    if visuals:
+        made["visuals"] = visuals
     return made
 
 

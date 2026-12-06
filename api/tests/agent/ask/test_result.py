@@ -50,8 +50,6 @@ def test_a_good_save_gives_the_version_steps_and_assumptions() -> None:
         "assumptions": [{"text": "Latest quarter", "step": "s1"}],
         "diff": None,
         "reran": 1,
-        "own": None,
-        "visuals": [],
     }
 
 
@@ -84,8 +82,6 @@ def test_no_save_says_nothing_changed_whatever_the_text_was() -> None:
     assert result_of([], None) == {
         "changed": False,
         "reason": "The note is as it was.",
-        "own": None,
-        "visuals": [],
     }
 
 
