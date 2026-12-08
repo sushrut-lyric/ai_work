@@ -167,13 +167,16 @@ VERSION_RUNS = (
 
 
 def stale_run_ids(conn: psycopg.Connection[Any], note_id: str) -> list[int]:
-    """Runs whose schema is no longer needed: all but the draft's and the latest good ones."""
+    """Runs whose schema is no longer needed: all but the draft's, the latest good ones, and the
+    one Undo goes back to, which after an Undo and a new change is not among the latest."""
     found = conn.execute(
         "select id from app.runs where note_id = %s and status <> 'running' and id not in ("
-        f"select r.id from {VERSION_RUNS} and v.status = 'draft' union all ("
+        f"select r.id from {VERSION_RUNS} and v.status = 'draft' union all "
+        f"select r.id from {VERSION_RUNS} and v.n = "
+        "(select undo_to from app.notes where id = %s) union all ("
         f"select r.id from {VERSION_RUNS} and v.status in ('current', 'old') "
         "order by r.id desc limit %s))",
-        (note_id, note_id, note_id, settings.KEPT_RUNS),
+        (note_id, note_id, note_id, note_id, note_id, settings.KEPT_RUNS),
     ).fetchall()
     return [int(r[0]) for r in found]
 

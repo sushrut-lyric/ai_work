@@ -130,9 +130,10 @@ def _shape_problems(note: Note, inputs: set[str], add: Any) -> None:
     for output in note.outputs:
         if output.step not in step_ids:
             add(output.id, f"The output saves {output.step}, which is not a step.")
+    table_ids = {f"t_{name}" for name in inputs}  # a check from Explore may sit on a table (G12)
     for check in note.checks:
-        if check.on not in step_ids | output_ids:
-            add(check.id, f"The check is on {check.on}, which is not a step or an output.")
+        if check.on not in step_ids | output_ids | table_ids:
+            add(check.id, f"The check is on {check.on}, which is not a step, an output or a table.")
     for assumption in note.assumptions:
         if assumption.step not in step_ids:
             add("assumptions", f"An assumption names {assumption.step}, which is not a step.")

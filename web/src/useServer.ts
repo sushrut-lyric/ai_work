@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { SignedOut, api, openNote } from "./api";
-import type { Attached, NoteItem, NoteState, Rejection, Steps, Table } from "./types";
+import type { Attached, CheckRule, NoteItem, NoteState, Rejection, Steps, Table } from "./types";
 
 const POLL_MS = 1000; // while the agent works, the state is read this often
 
@@ -167,6 +167,7 @@ export function useServer() {
     openNote: switchTo,
     deleteNote,
     rename: (id: string, name: string) => change(() => api.rename(id, name)),
+    addCheck: (on: string, rule: CheckRule, title: string) => change(() => api.addCheck(on, rule, title)),
     restoreTable: async (id: string) => {
       const done = await guard(() => api.restoreTable(id));
       await Promise.all([refresh(), refreshNote()]);

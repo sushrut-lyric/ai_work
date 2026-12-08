@@ -105,8 +105,9 @@ def create_version(
 def make_current(
     conn: psycopg.Connection[Any], note_id: str, n: int, undo_to: int | None = None
 ) -> None:
-    """One statement, so it is one trip to the database. With `undo_to` (Make current), Undo
-    from n goes back there; every other move leaves what Make current wrote as it was."""
+    """One statement, so it is one trip to the database. With `undo_to`, Undo from n goes back
+    there: the version that was current before a change or Make current, even when a version
+    between them was undone. Without it (Undo itself, a plan built) it is left as it was."""
     undo = ", undo_from = %(n)s, undo_to = %(to)s" if undo_to is not None else ""
     conn.execute(
         "with was as (update app.versions set status = 'old' "

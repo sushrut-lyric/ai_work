@@ -30,12 +30,13 @@ def save_note(ctx: Context, args: Reply) -> Reply:
         return keep_plan(ctx, note)
     with db.connection() as conn:
         previous = runs.run_of_current(conn, ctx.note_id)
+        was = notes.current(conn, ctx.note_id)
         version = notes.create_version(conn, ctx.note_id, note, ctx.ask_id)
     result = runner.run_version(ctx.note_id, version, note, ctx.tables, previous)
     with db.connection() as conn:
         shown = runs.state_of(conn, result.run_id)
         if result.ok:
-            notes.make_current(conn, ctx.note_id, version)
+            notes.make_current(conn, ctx.note_id, version, undo_to=was[0] if was else None)
         else:
             notes.set_status(conn, ctx.note_id, version, "failed")
     if result.ok:

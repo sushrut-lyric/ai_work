@@ -8,6 +8,7 @@ import { Toast } from "./base/parts";
 import { CodeView } from "./details/CodeView";
 import { Details } from "./details/Details";
 import { TableBelow } from "./details/TableBelow";
+import { checkLookOf } from "./checkLook";
 import { Login } from "./Login";
 import { find, readersOf, label, refOf, type El } from "./page/elements";
 import type { Look } from "./page/look";
@@ -235,6 +236,7 @@ export function App() {
                   nameOf={nameOf}
                   onKeep={ed.edit ? (words, id) => prefill(words, [refOf(note!, id, view.names)]) : null}
                   at={atLook}
+                  check={checkLookOf({ server, note, draft: draft !== null, busy: busy !== null || ed.running, names: view.names, fresh, say: ed.say, prefill, open })}
                   size={{ max: panels.tableMax, setMax: panels.setTableMax, height: panels.tableH, drag: panels.dragTable }}
                 />
               )}

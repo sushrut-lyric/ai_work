@@ -148,6 +148,38 @@ def test_a_visual_is_previewed_renamed_clicked_and_removed_with_undo(page: Page)
     expect(page.locator("#explore .px-vis[data-vis]")).to_contain_text("Carriers in the output")
 
 
+def added_then_undone(page: Page, before: int) -> None:
+    """Add the check on the form, see its card, then Undo takes it away (G12)."""
+    page.locator("#ck-add").click()
+    expect(page.locator("#toast")).to_contain_text("Check added")
+    expect(page.locator('[data-el^="c"]')).to_have_count(before + 1)
+    page.locator("#toast-undo").click()
+    expect(page.locator('[data-el^="c"]')).to_have_count(before)
+
+
+def test_a_check_from_a_column_a_bar_and_a_filter(page: Page) -> None:
+    page.click('[data-el="o1"]')
+    before = page.locator('[data-el^="c"]').count()
+    page.locator("#bt-explore").click()
+    page.locator("#explore [id^=ck-col-]").first.click()
+    expect(page.locator("#ck-s-filled")).to_contain_text("passes now")
+    page.locator("#ck-s-filled").click()
+    expect(page.locator("#ck-result")).to_contain_text("Passes on the rows as they are")
+    added_then_undone(page, before)
+
+    page.locator("#explore [id^=vck-]").first.click()  # the bar kept from the visual test
+    page.locator("#vck-val").fill("1")
+    expect(page.locator("#ck-result")).to_contain_text("Passes")
+    added_then_undone(page, before)
+
+    page.locator("#explore .px-bar-row").first.click()  # filters the Data tab to one carrier
+    page.locator("#tt-filter").click()
+    page.locator("#lens-check").click()
+    expect(page.locator("#ck-result")).to_contain_text("Fails now on")
+    expect(page.locator("#ck-title")).to_have_value(re.compile(r"^No row where "))
+    added_then_undone(page, before)
+
+
 def test_fewer_steps_builds_a_note_that_only_checks(page: Page) -> None:
     page.locator("#notes-btn").click()
     page.locator("#new-note").click()

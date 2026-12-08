@@ -81,7 +81,8 @@ type CheckState = "planned" | "running" | "passed" | "failed" | "error";
 
 export type CheckView = {
   id: string;
-  on: string; // id of the step or output it guards
+  on: string; // id of the step, output or table it guards
+  at: string | null; // the step it sits beside: for a check on a table, the first step that reads it (G12)
   title: string;
   sql: string;
   reads: string[];
@@ -217,6 +218,16 @@ export type ChatItem = {
   draft: string | null;
   steps: Steps; // what the ask box said: Fewer steps or More steps (G8)
 };
+
+/** A check written by rule from Explore (api/checks/rules.py), and what a try of it found. */
+export type CheckRule =
+  | { kind: "filled" | "unique"; column: string }
+  | { kind: "between"; column: string; low: string; high: string }
+  | { kind: "one_of"; column: string; values: string[] }
+  | { kind: "visual"; form: VisualForm; op: "least" | "most" | "exactly"; value: string }
+  | { kind: "no_match"; filter: LensFilter };
+export type CheckTry = { title: string; sql: string; passed: boolean; rows: number };
+export type CheckOffer = { rule: CheckRule; title: string; passed: boolean; rows: number };
 
 /** Fewer steps, or More steps: one idea per step. */
 export type Steps = "fewest" | "clear";

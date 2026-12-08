@@ -21,7 +21,8 @@ type Props = {
 /** The checks that guard a step, or an output made by it. */
 export function checksAt(note: NoteView, group: GroupView, stepId: string): CheckView[] {
   const outs = note.outputs.filter((o) => group.outputs.includes(o.id));
-  return note.checks.filter((c) => c.on === stepId || outs.some((o) => o.id === c.on && o.step === stepId));
+  const at = (c: CheckView) => c.at ?? c.on; // the server places it; a draft view read before G12 may not
+  return note.checks.filter((c) => at(c) === stepId || outs.some((o) => o.id === at(c) && o.step === stepId));
 }
 
 /** Cards of the group a draft added, modified or deleted. */

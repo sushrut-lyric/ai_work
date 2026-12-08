@@ -1,5 +1,5 @@
 // The one file that knows a URL. Every call the page makes to the server is a function here.
-import type { Attached, CodeBlock, Current, ColumnProfile, FollowAsk, FollowedAt, LeftOut, Lens, NoteItem, NoteState, Ran, RowsView, Steps, Table, UploadResult, VersionItem, Visual, VisualForm } from "./types";
+import type { Attached, CheckOffer, CheckRule, CheckTry, CodeBlock, Current, ColumnProfile, FollowAsk, FollowedAt, LeftOut, Lens, NoteItem, NoteState, Ran, RowsView, Steps, Table, UploadResult, VersionItem, Visual, VisualForm } from "./types";
 
 const OPEN_KEY = "poc-note"; // the note this browser opened last
 const FIRST_NOTE = "n1";
@@ -159,6 +159,15 @@ export const api = {
   /** POST /api/notes/{id}/visuals/preview: the form drawn while it is picked. Nothing is kept. */
   previewVisual: (form: VisualForm) =>
     call<Visual>(`/api/notes/${NOTE}/visuals/preview`, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(form) }),
+  /** GET /api/notes/{id}/checks/suggest: the checks that fit a column, each tried. */
+  suggestChecks: (on: string, column: string) =>
+    call<CheckOffer[]>(`/api/notes/${NOTE}/checks/suggest?on=${encodeURIComponent(on)}&column=${encodeURIComponent(column)}`),
+  /** POST /api/notes/{id}/checks/try: passes now, or fails on N rows. Nothing is kept. */
+  tryCheck: (on: string, rule: CheckRule) =>
+    call<CheckTry>(`/api/notes/${NOTE}/checks/try`, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ on, rule }) }),
+  /** POST /api/notes/{id}/checks: a new version with the check, at once. Nothing runs again. */
+  addCheck: (on: string, rule: CheckRule, title: string) =>
+    call<{ version: number; id: string }>(`/api/notes/${NOTE}/checks`, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ on, rule, title }) }),
   deleteVisual: (id: string) =>
     call<{ removed: VisualForm & { id: string }; visuals: Visual[] }>(`/api/notes/${NOTE}/visuals/${id}`, { method: "DELETE" }),
   /** GET /api/notes: the notes of the workspace. */

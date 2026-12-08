@@ -54,7 +54,7 @@ def make(note_id: str, ask_id: int | None, note: Note, tables: list[Table]) -> M
         if not ran.ok:
             notes.set_status(conn, note_id, version, "failed")
         elif direct:
-            notes.make_current(conn, note_id, version)
+            notes.make_current(conn, note_id, version, undo_to=current[0])
         else:
             if waiting:
                 _drop(conn, note_id, waiting[0], "replaced")
@@ -104,7 +104,8 @@ def _decide(note_id: str, status: str) -> int:
         if waiting is None:
             raise AppError("not_found", NO_DRAFT)
         if status == "current":
-            notes.make_current(conn, note_id, waiting[0])
+            now = notes.current(conn, note_id)
+            notes.make_current(conn, note_id, waiting[0], undo_to=now[0] if now else None)
         else:
             notes.set_status(conn, note_id, waiting[0], status)
     return waiting[0]

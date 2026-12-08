@@ -37,6 +37,8 @@ def build_view(
             if o["id"] in found:
                 o["compare"] = {"with": compared["with"], **found[o["id"]]}
     checks = [_check(c.model_dump(), check_runs.get(c.id, {}), by_table) for c in note.checks]
+    for c in checks:
+        c["at"] = _beside(c["on"], steps, outputs)
     view = {
         "title": note.title,
         "status": status,
@@ -122,6 +124,14 @@ def _check(check: View, ran: View, by_table: dict[str, str]) -> View:
     run["state"] = ran.get("state", "planned")
     reads = [by_table[n] for n in ran.get("reads", []) if n in by_table]
     return check | {"reads": reads, "run": run, "mark": None, "was": None}
+
+
+def _beside(on: str, steps: list[View], outputs: list[View]) -> str | None:
+    """The step a check is drawn beside: its own, its output's, or for a table the first step
+    that reads it (G12). None when no step reads the table."""
+    if on.startswith("t_"):
+        return next((s["id"] for s in steps if on in s["reads"]), None)
+    return next((o["step"] for o in outputs if o["id"] == on), on)
 
 
 def _upstream(step_id: str, reads_of: dict[str, list[str]]) -> set[str]:

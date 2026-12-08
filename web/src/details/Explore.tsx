@@ -5,7 +5,7 @@ import { api } from "../api";
 import { Slot } from "../base/parts";
 import type { AtLook } from "../page/look";
 import type { ColumnProfile, Visual as VisualData, VisualForm as Form } from "../types";
-import { Visual, Columns } from "./Visual";
+import { Visual, Columns, type CheckHere } from "./Visual";
 import { VisualForm } from "./VisualForm";
 
 type Props = {
@@ -14,11 +14,12 @@ type Props = {
   say: (text: string, undo?: (() => void) | null) => void; // the toast, with Undo
   at: AtLook | null; // @ on a visual, null while an ask cannot be sent
   onBar: (column: string, value: string | number | null) => void; // a bar's value filters the Data tab
+  check: CheckHere | null; // G12: + Check on a column and Make it a check on a KPI or a bar
 };
 
 type Got = { key: string; profile: ColumnProfile[] | null; visuals: VisualData[] };
 
-export function Explore({ id, stamp, say, at, onBar }: Props) {
+export function Explore({ id, stamp, say, at, onBar, check }: Props) {
   const key = `${id}:${stamp}`;
   const [got, setGot] = useState<Got | null>(null);
   const [form, setForm] = useState(false);
@@ -63,7 +64,7 @@ export function Explore({ id, stamp, say, at, onBar }: Props) {
   const mine = data.visuals.filter((v) => v.on === id);
   return (
     <div id="explore" className="px-explore">
-      {data.profile ? <Columns profile={data.profile} /> : <div className="k-meta">The columns could not be read.</div>}
+      {data.profile ? <Columns profile={data.profile} check={check} /> : <div className="k-meta">The columns could not be read.</div>}
       {mine.map((v) => (
         <Visual
           key={v.id}
@@ -73,6 +74,7 @@ export function Explore({ id, stamp, say, at, onBar }: Props) {
           onRemove={() => void remove(v.id)}
           onRename={(title) => rename(v.id, title)}
           onBar={v.by ? (value) => onBar(v.by!, value) : null}
+          check={check}
         />
       ))}
       {data.profile &&

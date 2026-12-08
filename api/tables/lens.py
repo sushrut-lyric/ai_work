@@ -94,12 +94,12 @@ def _rule(r: Rule, col: sql.Identifier, number: bool) -> tuple[sql.Composable, l
     if r.op == "not":
         return sql.SQL("{}::text is distinct from %s").format(col), [r.value]
     if r.op == "has":
-        return sql.SQL("{}::text ilike %s").format(col), [f"%{_escape(r.value)}%"]
+        return sql.SQL("{}::text ilike %s").format(col), [f"%{like_escape(r.value)}%"]
     sign = sql.SQL(">" if r.op == "gt" else "<")
     return sql.SQL("{} {} %s::numeric").format(col, sign), [r.value]
 
 
-def _escape(value: str) -> str:
+def like_escape(value: str) -> str:
     """contains: the value is matched as typed, so % and _ are not wildcards."""
     return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 

@@ -1,5 +1,6 @@
 // Explore's widgets: Each column, shown for every table, and one visual of the builder's, as the server drew it.
 import { Tooltip } from "@mantine/core";
+import { Fragment, useState } from "react";
 
 import { Editable } from "../base/Editable";
 import { fmt, plural } from "../base/format";
@@ -7,6 +8,11 @@ import { I } from "../base/icons";
 import { At } from "../base/marks";
 import type { AtLook } from "../page/look";
 import type { Attached, ColumnProfile, Visual as VisualData } from "../types";
+import { ColumnChecks, VisualCheck } from "./ExploreChecks";
+import type { CheckLook } from "./NewCheck";
+
+/** Where a check from Explore goes: the card's table, its name, and what the page allows. */
+export type CheckHere = { on: string; where: string; look: CheckLook };
 
 const BAR_SHOWN = 20; // a bar shows 20 values, a pivot 20 rows by 10 columns
 const PIVOT_ROWS = 20;
@@ -17,8 +23,9 @@ const show = (value: string | number | null): string => (value === null ? "null"
 const share = (n: number, of: number): string => `${of ? Math.round((n / of) * 1000) / 10 : 0}%`;
 
 /** One row per column: what it holds. From the profile the server keeps, nothing worked out here but a share. */
-export function Columns({ profile }: { profile: ColumnProfile[] }) {
+export function Columns({ profile, check }: { profile: ColumnProfile[]; check: CheckHere | null }) {
   const rows = profile.length ? profile[0].rows : 0;
+  const [open, setOpen] = useState<string | null>(null);
   return (
     <div id="vis-columns" className="px-vis wide">
       <div className="px-vis-h">
@@ -31,11 +38,13 @@ export function Columns({ profile }: { profile: ColumnProfile[] }) {
             {["Column", "Type", "Count", "Empty", "Empty %", "Distinct", "Smallest", "Largest", "Most common"].map((h) => (
               <th key={h}>{h}</th>
             ))}
+            {check && <th />}
           </tr>
         </thead>
         <tbody>
           {profile.map((c) => (
-            <tr key={c.name}>
+            <Fragment key={c.name}>
+            <tr className={"px-colrow" + (open === c.name ? " on" : "")}>
               <td className="mono">{c.name}</td>
               <td>{c.type}</td>
               <td className="num">{fmt(c.rows - c.nulls)}</td>
@@ -45,7 +54,24 @@ export function Columns({ profile }: { profile: ColumnProfile[] }) {
               <td>{c.min}</td>
               <td>{c.max}</td>
               <td>{c.top.slice(0, 3).map(([value, n]) => `${value} (${fmt(n)})`).join(", ")}</td>
+              {check && (
+                <td className="px-ckcell">
+                  <Tooltip label="A check on this column. You see its result before it is added" withArrow openDelay={300}>
+                    <button id={"ck-col-" + c.name} className="ask txt" onClick={() => setOpen(open === c.name ? null : c.name)}>
+                      + Check
+                    </button>
+                  </Tooltip>
+                </td>
+              )}
             </tr>
+            {check && open === c.name && (
+              <tr>
+                <td colSpan={10}>
+                  <ColumnChecks on={check.on} where={check.where} column={c.name} look={check.look} onClose={() => setOpen(null)} />
+                </td>
+              </tr>
+            )}
+            </Fragment>
           ))}
         </tbody>
       </table>
@@ -60,9 +86,10 @@ type VisualProps = {
   onRemove: () => void;
   onRename: (title: string) => Promise<unknown>;
   onBar: ((value: string | number | null) => void) | null; // a bar's value filters the Data tab
+  check: CheckHere | null;
 };
 
-export function Visual({ v, fresh, at, onRemove, onRename, onBar }: VisualProps) {
+export function Visual({ v, fresh, at, onRemove, onRename, onBar, check }: VisualProps) {
   const item: Attached = { key: "vis:" + v.id, type: "visual", id: v.id, label: `Visual: ${v.title}` };
   return (
     <div className={"px-vis" + (fresh ? " new" : "")} data-vis={v.id}>
@@ -79,6 +106,7 @@ export function Visual({ v, fresh, at, onRemove, onRename, onBar }: VisualProps)
         </Tooltip>
       </div>
       <VisualBody v={v} onBar={v.kind === "bar" ? onBar : null} />
+      {check && <VisualCheck v={v} where={check.where} look={check.look} />}
     </div>
   );
 }

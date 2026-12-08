@@ -29,8 +29,10 @@ def sample() -> tuple[Note, list[Table], dict[str, Any]]:
 def test_the_view_matches_the_recorded_one() -> None:
     note, tables, expected = sample()
     got = build_view(note, run_from(expected, tables), tables)
-    for key in ("title", "status", "steps", "outputs", "checks", "groups", "edges"):
+    for key in ("title", "status", "steps", "outputs", "groups", "edges"):
         assert got[key] == expected[key], key
+    assert [{k: v for k, v in c.items() if k != "at"} for c in got["checks"]] == expected["checks"]
+    assert [c["at"] for c in got["checks"]] == ["s5", "s5", "s4"]  # c1 and c2 are on o1, its step
     assert [{k: v for k, v in i.items() if k != "read_by"} for i in got["inputs"]] == expected[
         "inputs"
     ]
