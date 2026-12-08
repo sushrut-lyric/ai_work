@@ -56,7 +56,7 @@ def test_a_kpi_and_a_bar_become_checks() -> None:
     assert query.endswith('having max("cost_usd") > 3031.47')
     bar = Form(on="o1", title="t", kind="bar", agg="count", by="carrier")
     title, query = check(kind="visual", form=bar.model_dump(), op="least", value="4")
-    assert title == "Every carrier has rows at least 4"
+    assert title == "Every carrier has at least 4 rows"
     assert 'group by "carrier" having count(*) < 4' in query
     pivot = bar.model_copy(update={"kind": "pivot", "across": "port"})
     with pytest.raises(AppError):

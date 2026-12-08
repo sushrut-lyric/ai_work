@@ -917,6 +917,7 @@
     .msg .done { display: flex; flex-direction: column; gap: 4px; }
     .msg .asm { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; padding: 5px 0; border-top: 1px solid var(--other-border-default); line-height: 1.4; }
     .msg .asm .k-link { flex-shrink: 0; }
+    .msg .asm > .px-line { flex-shrink: 0; } /* Change and See the step stay whole beside a long assumption */
     table.pv th .ty { display: block; font-size: 11px; color: var(--other-text-subtle); opacity: .8; }
     .job.plain { cursor: default; }
     .job.plain:hover { background: none; }

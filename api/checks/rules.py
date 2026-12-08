@@ -80,13 +80,16 @@ def _visual(rule: Rule, t: sql.Identifier, types: dict[str, str]) -> tuple[str, 
     what = f"{AGG_WORD[form.agg]}{' ' + (form.measure or '') if measure else ''}"
     expect = f"{OP_WORD[op]} {_number(rule.value)}"
     breaks = sql.SQL(BREAKS[op])
+    counted = form.agg == "count"
     if form.kind == "kpi":
         q = sql.SQL("select {a} as value from {t} having {a} {b} {n}")
-        return f"The {what} is {expect}", q.format(a=agg, t=t, b=breaks, n=n).as_string(None)
+        title = f"The table has {expect} rows" if counted else f"The {what} is {expect}"
+        return title, q.format(a=agg, t=t, b=breaks, n=n).as_string(None)
     by = _column(form.by, types)
     q = sql.SQL("select {by}, {a} as value from {t} group by {by} having {a} {b} {n}")
     found = q.format(by=by, a=agg, t=t, b=breaks, n=n).as_string(None)
-    return f"Every {form.by} has {what} {expect}", found
+    each = f"{expect} rows" if counted else f"its {what} {expect}"
+    return f"Every {form.by} has {each}", found
 
 
 def _column(name: str | None, types: dict[str, str]) -> sql.Identifier:
