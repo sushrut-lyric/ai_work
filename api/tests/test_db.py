@@ -5,6 +5,7 @@ from collections.abc import Iterator
 import psycopg
 import pytest
 from psycopg import sql
+from psycopg.types.json import Jsonb
 
 from api import db
 
@@ -79,3 +80,45 @@ def test_migration_010_gives_the_tables_already_there_to_n1_and_moves_their_rows
         moved = conn.execute("select count(*) from raw_n1.zz_old").fetchone()
         assert owner == ("n1",) and moved == (2,)
         assert conn.execute("select to_regclass('raw.zz_old')").fetchone() == (None,)
+
+
+def test_migration_011_gives_a_table_to_the_notes_that_read_it() -> None:
+    """After 010 on the deployed database, n1 had never been built but owned every table, and
+    n2 read them all. A table moves to the one note that reads it, and is copied to a second."""
+    migration = (db.MIGRATIONS / "011_tables_to_readers.sql").read_text().encode()
+    columns = "(note_id, id, name, label, file_name, sha256, rows, columns, profile)"
+    with db.connection() as conn, conn.transaction(force_rollback=True):
+        for n in ("zz_a", "zz_b", "zz_c"):
+            conn.execute("insert into app.notes (id) values (%s)", (n,))
+        conn.execute("create schema raw_zz_a")
+        for name in ("zz_one", "zz_two"):
+            conn.execute(sql.SQL("create table raw_zz_a.{} (a int)").format(sql.Identifier(name)))
+            conn.execute(
+                sql.SQL("insert into raw_zz_a.{} values (1), (2)").format(sql.Identifier(name))
+            )
+            conn.execute(
+                f"insert into app.tables {columns} values "
+                "('zz_a', %s, %s, 'zz', 'zz.csv', 'x', 2, '[]', '[]')",
+                (f"t_{name}", name),
+            )
+        for n, reads in (("zz_b", {"zz_one": "h", "zz_two": "h"}), ("zz_c", {"zz_two": "h"})):
+            conn.execute(
+                "insert into app.versions (note_id, n, doc, status)"
+                " values (%s, 1, '{}', 'current')",
+                (n,),
+            )
+            conn.execute(
+                "insert into app.runs (note_id, version_n, status, inputs)"
+                " values (%s, 1, 'ok', %s)",
+                (n, Jsonb(reads)),
+            )
+        conn.execute(migration)
+        conn.execute(migration)  # safe to run again, as every start does
+        owners = conn.execute(
+            "select name, array_agg(note_id order by note_id) from app.tables "
+            "where name like 'zz\\_%' group by name order by name"
+        ).fetchall()
+        assert owners == [("zz_one", ["zz_b"]), ("zz_two", ["zz_b", "zz_c"])]
+        for home in ("raw_zz_b.zz_one", "raw_zz_b.zz_two", "raw_zz_c.zz_two"):
+            assert conn.execute(f"select count(*) from {home}").fetchone() == (2,)
+        assert conn.execute("select to_regclass('raw_zz_a.zz_one')").fetchone() == (None,)
