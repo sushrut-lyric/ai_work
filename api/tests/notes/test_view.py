@@ -29,9 +29,22 @@ def sample() -> tuple[Note, list[Table], dict[str, Any]]:
 def test_the_view_matches_the_recorded_one() -> None:
     note, tables, expected = sample()
     got = build_view(note, run_from(expected, tables), tables)
-    for key in ("title", "status", "steps", "outputs", "checks", "groups", "edges", "inputs"):
+    for key in ("title", "status", "steps", "outputs", "checks", "groups", "edges"):
         assert got[key] == expected[key], key
+    assert [{k: v for k, v in i.items() if k != "read_by"} for i in got["inputs"]] == expected[
+        "inputs"
+    ]
     assert got["assumptions"] == expected["assumptions"]
+
+
+def test_an_input_names_the_steps_that_read_it() -> None:
+    note, tables, expected = sample()
+    got = build_view(note, run_from(expected, tables), tables)
+    for i in got["inputs"]:
+        readers = [s["id"] for s in got["steps"] if i["id"] in s["reads"]]
+        assert i["read_by"] == readers
+        assert i["used"] == bool(readers)
+    assert all(i["read_by"] for i in got["inputs"])
 
 
 def test_a_filter_says_how_many_rows_it_removed() -> None:

@@ -37,11 +37,10 @@ def build_view(
             if o["id"] in found:
                 o["compare"] = {"with": compared["with"], **found[o["id"]]}
     checks = [_check(c.model_dump(), check_runs.get(c.id, {}), by_table) for c in note.checks]
-    used = {p for s in steps for p in s["reads"]}
     view = {
         "title": note.title,
         "status": status,
-        "inputs": [_input(t, t.id in used) for t in tables],
+        "inputs": [_input(t, [s["id"] for s in steps if t.id in s["reads"]]) for t in tables],
         "steps": steps,
         "outputs": outputs,
         "checks": checks,
@@ -55,8 +54,10 @@ def build_view(
     return marks.mark(view, build_view(base[0], base[1], tables), base[0], note)
 
 
-def _input(table: Table, used: bool) -> View:
-    return table.model_dump(exclude={"table"}) | {"table": table.table, "used": used}
+def _input(table: Table, read_by: list[str]) -> View:
+    """`read_by`: the steps that read it, which is why its cross is off on the page (G5)."""
+    view = table.model_dump(exclude={"table"}) | {"table": table.table}
+    return view | {"used": bool(read_by), "read_by": read_by}
 
 
 def _step(step: View, ran: View, by_table: dict[str, str], rows_of: dict[str, int | None]) -> View:

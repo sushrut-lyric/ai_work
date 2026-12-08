@@ -1,0 +1,95 @@
+# The 8 Dec gaps in a browser, model replayed: × with Undo, marks kept after Accept, the table
+# filling the page, the wide agent closing Details, and a reply drawn as paragraphs and a list.
+import re
+from collections.abc import Iterator
+
+import pytest
+from playwright.sync_api import Page, expect, sync_playwright
+
+from api.agent.ask.replay import scripted
+from e2e.conftest import PASSPHRASE, wipe
+from e2e.test_phase1 import BUILD_MS, FILES, FIXTURES, NOTE, WAIT_MS
+from e2e.test_phase2 import CHANGE, ask, q3_change, turns
+
+UNUSED = "Factory leg costs.csv"  # the sample note reads the other three
+
+
+def reply(text: str) -> None:
+    scripted.load([{"content": [{"type": "text", "text": text}], "stop_reason": "end_turn"}])
+
+
+@pytest.fixture(scope="module")
+def page(base_url: str) -> Iterator[Page]:
+    wipe()
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        opened = browser.new_page(viewport={"width": 1600, "height": 900})
+        opened.set_default_timeout(WAIT_MS)
+        expect.set_options(timeout=WAIT_MS)
+        opened.goto(base_url)
+        opened.get_by_placeholder("Passphrase").fill(PASSPHRASE)
+        opened.keyboard.press("Enter")
+        opened.wait_for_load_state("networkidle")
+        files = [str(FIXTURES / name) for name in [*FILES, UNUSED]]
+        opened.set_input_files("input[type=file]", files)
+        expect(opened.locator('[data-el="t_factory_leg_costs"]')).to_be_visible()
+        turns("save_note", NOTE, "Built.")
+        ask(opened, "Price each ocean carrier.")
+        expect(opened.locator('[data-el="o1"]')).to_contain_text("912", timeout=BUILD_MS)
+        yield opened
+        browser.close()
+
+
+def test_a_table_a_step_reads_cannot_be_deleted(page: Page) -> None:
+    page.hover('[data-el="t_ocean_freight_rates"]')
+    cross = page.locator("#rm-t_ocean_freight_rates")
+    expect(cross).to_have_class(re.compile(r"\boff\b"))
+    cross.hover()
+    expect(page.get_by_text("reads this table. Change that step first")).to_be_visible()
+
+
+def test_a_table_no_step_reads_is_deleted_with_undo(page: Page) -> None:
+    page.hover('[data-el="t_factory_leg_costs"]')
+    page.locator("#rm-t_factory_leg_costs").click()
+    expect(page.locator('[data-el="t_factory_leg_costs"]')).to_have_count(0)
+    page.get_by_role("button", name="Undo").click()
+    expect(page.locator('[data-el="t_factory_leg_costs"]')).to_be_visible()
+
+
+def test_after_accept_the_marks_stay_until_cleared(page: Page) -> None:
+    turns("change_note", q3_change(), "Changed the quarter to 2026Q3.")
+    ask(page, CHANGE)
+    expect(page.locator("#accept")).to_be_visible(timeout=BUILD_MS)
+    page.locator("#accept").click()
+    expect(page.locator("#tray")).to_have_count(0)
+    expect(page.locator("#fresh")).to_contain_text("in version 2, marked on the cards")
+    expect(page.locator('[data-el="s2"]')).to_have_class(re.compile(r"\bpend modified\b"))
+    expect(page.locator('[data-el="s2"] .px-new')).to_have_text("new")
+    page.locator("#fresh-clear").click()
+    expect(page.locator("#fresh")).to_have_count(0)
+    expect(page.locator('[data-el="s2"]')).not_to_have_class(re.compile(r"\bpend\b"))
+
+
+def test_the_table_fills_the_page_and_esc_brings_it_back(page: Page) -> None:
+    page.click('[data-el="o1"]')
+    page.locator("#bot-max").click()
+    expect(page.locator(".center.tb-max")).to_have_count(1)
+    page.keyboard.press("Escape")
+    expect(page.locator(".center.tb-max")).to_have_count(0)
+
+
+def test_widening_the_agent_closes_details_when_three_do_not_fit(page: Page) -> None:
+    page.click('[data-el="o1"]')
+    expect(page.locator("#details")).to_be_visible()
+    page.locator("#agent-wide").click()
+    expect(page.locator("#details")).to_have_count(0)
+    page.locator("#agent-wide").click()  # back to narrow for the tests after
+
+
+def test_a_reply_is_drawn_as_paragraphs_and_a_list(page: Page) -> None:
+    reply("It covers two things.\n\n- **Stock date:** the last day\n- **Window:** 30 days")
+    ask(page, "What does it cover?")
+    last = page.locator(".msg .reply").last
+    expect(last.locator("li")).to_have_count(2, timeout=BUILD_MS)
+    expect(last.locator("li b").first).to_have_text("Stock date:")
+    expect(last.locator("p")).to_have_text("It covers two things.")

@@ -1,7 +1,7 @@
 // Under the page: the rows of the selected card through its lens, Left out for a step, Explore, and
 // what a followed row came from. The words of the count line are in RowsCount.
 import { Tooltip } from "@mantine/core";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 
 import { api } from "../api";
 import { fmt, plural } from "../base/format";
@@ -31,7 +31,11 @@ type Props = {
   find: FollowState;
   nameOf: (id: string) => string; // a card's name, for Left out and a step that stops a follow
   onKeep: ((words: string, id: string) => void) | null; // Make it a step. null when the note cannot change now
+  size: Size;
 };
+
+/** G1: the table fills the page, or keeps the height its top edge was dragged to. */
+export type Size = { max: boolean; setMax: (max: boolean) => void; height: number; drag: (e: MouseEvent<HTMLElement>) => void };
 
 function ready(el: El): boolean {
   const state = stateOf(el);
@@ -49,7 +53,7 @@ function tabsOf(el: El): [Tab, string][] {
   return [...both, ["before", `Only ${words.before}`], ["after", `Only ${words.after}`]];
 }
 
-export function TableBelow({ el, name, stamp, folded, onFold, tab: asked, onTab, say, find, nameOf, onKeep }: Props) {
+export function TableBelow({ el, name, stamp, folded, onFold, tab: asked, onTab, say, find, nameOf, onKeep, size }: Props) {
   const tabs = tabsOf(el);
   const tab = tabs.some(([t]) => t === asked) ? asked : "data";
   const can = ready(el);
@@ -89,7 +93,8 @@ export function TableBelow({ el, name, stamp, folded, onFold, tab: asked, onTab,
   };
   const keep = onKeep && lens?.filter.rules.length ? () => onKeep(`Add a step after "${name}" that keeps only the rows where ${filterWord(lens.filter)}.`, el.id) : null;
   return (
-    <div id="bottom" className={"preview" + (folded ? " min short" : "")} style={folded ? undefined : { height: 236 }}>
+    <div id="bottom" className={"preview" + (folded ? " min short" : size.max ? " max" : "")} style={folded || size.max ? undefined : { height: size.height }}>
+      {!folded && <div id="bot-drag" className="tb-drag" title="Drag to resize. Double-click to fill the page" onMouseDown={size.drag} onDoubleClick={() => size.setMax(!size.max)} />}
       <div className="pv-h" style={{ gap: 16 }} onClick={() => folded && onFold(false)}>
         <b>{name}</b>
         {tabs.length > 1 && (
@@ -104,8 +109,15 @@ export function TableBelow({ el, name, stamp, folded, onFold, tab: asked, onTab,
         {el.kind === "check" && <span className="k-meta">Rows that break it</span>}
         {rows && <RowsCount el={el} rows={rows} tab={tab} lens={lens} find={find} matched={shown?.kind === "rows" ? shown.matched : null} canPick={canPick} picked={picked} />}
         {tools && !folded && <TableTools cols={rows.columns} lens={lens ?? noLens()} set={set} locked={shown?.kind === "rows" ? shown.locked : []} keep={keep} onDownload={() => void download()} />}
+        {!folded && (
+          <Tooltip label={size.max ? "Back to the flow. Esc does it too" : "Fill the page with the table. The flow folds to its title"} withArrow openDelay={300}>
+            <button id="bot-max" className={"iconbtn sm" + (size.max ? " on" : "")} style={{ marginLeft: "auto" }} onClick={(e) => { e.stopPropagation(); size.setMax(!size.max); }}>
+              <I n={size.max ? "minimize" : "maximize"} s={13} />
+            </button>
+          </Tooltip>
+        )}
         <Tooltip label={folded ? "Open the table" : "Fold the table"} withArrow openDelay={300}>
-          <button id="bot-fold" className="iconbtn sm" style={{ marginLeft: tools ? 0 : "auto" }} onClick={(e) => { e.stopPropagation(); onFold(!folded); }}>
+          <button id="bot-fold" className="iconbtn sm" style={folded ? { marginLeft: "auto" } : undefined} onClick={(e) => { e.stopPropagation(); onFold(!folded); if (!folded) size.setMax(false); }}>
             <I n={folded ? "chevUp" : "chevDown"} s={12} />
           </button>
         </Tooltip>

@@ -9,8 +9,9 @@ import { CodeView } from "./details/CodeView";
 import { Details } from "./details/Details";
 import { TableBelow } from "./details/TableBelow";
 import { Login } from "./Login";
-import { find, label, refOf, type El } from "./page/elements";
+import { find, readersOf, label, refOf, type El } from "./page/elements";
 import type { Look } from "./page/look";
+import { FreshStrip } from "./page/FreshStrip";
 import { FollowStrip } from "./page/FollowStrip";
 import { menusOf } from "./page/Menus";
 import { Page } from "./page/Page";
@@ -20,6 +21,7 @@ import { Stale } from "./page/Stale";
 import { stateWord, Title } from "./page/Title";
 import type { Attached, Table } from "./types";
 import { useEdit } from "./useEdit";
+import { useFresh } from "./useFresh";
 import { followLook, useFollow } from "./useFollow";
 import { useOpening } from "./useOpening";
 import { usePanels } from "./usePanels";
@@ -40,11 +42,12 @@ export function App() {
   const [att, setAtt] = useState<Attached[]>([]); // what @ points the next ask at
   const [planFirst, setPlanFirst] = useState(false);
   const [clearAsk, setClearAsk] = useState(false);
+  const fresh = useFresh();
   const { open, explore } = useOpening(note, view, state?.chat.at(-1));
 
   const table = tables.find((t) => t.id === view.sel);
-  const el: El | null = !view.sel ? null : note ? find(note, view.sel) : table ? { kind: "input", id: table.id, x: { ...table, used: false } } : null;
-  const panels = usePanels(el !== null && view.detailsOpen && view.mode === "flow");
+  const el: El | null = !view.sel ? null : note ? find(note, view.sel) : table ? { kind: "input", id: table.id, x: { ...table, used: false, read_by: [] } } : null;
+  const panels = usePanels(el !== null && view.detailsOpen && view.mode === "flow", () => view.setDetailsOpen(false));
   const prefill = (words: string, at: Attached[]) => {
     setText(words);
     setAtt(at);
@@ -76,6 +79,8 @@ export function App() {
     draft: draft !== null,
     at: atLook,
     edit: ed.edit,
+    fresh: draft ? null : fresh.fresh?.marks ?? null,
+    tables: busy || draft ? null : { remove: (id, name) => void ed.deleteTable(id, name), readers: (id) => readersOf(note, id) },
     follow: followLook(trace.follow, note),
   };
   const nameOf = (id: string) => {
@@ -83,6 +88,7 @@ export function App() {
     return found ? label(found, view.names) : id;
   };
   const ask = async (words: string) => {
+    fresh.clear();
     const started = await server.ask(words, att, planFirst && !state?.note);
     if (started) setAtt([]);
     return started;
@@ -94,6 +100,7 @@ export function App() {
   const remove = (target: Table) => void ed.deleteTable(target.id, target.name);
   const switchNote = async (act: () => Promise<unknown>) => {
     view.setSel(null);
+    fresh.clear();
     setSaid([]);
     setAtt([]);
     await act();
@@ -106,7 +113,7 @@ export function App() {
     await switchNote(async () => (await server.clearNote()) && ed.say("Note cleared. It is empty, with its name."));
   };
   const word = stateWord(server.loaded, note, state?.version ?? null, tables.length);
-  const menus = menusOf({ server, busy: busy !== null || ed.running, switchNote, say: ed.say, onMakeCurrent: (n) => void ed.makeCurrent(n), canRename, onClear: () => setClearAsk(true) });
+  const menus = menusOf({ server, busy: busy !== null || ed.running, switchNote, say: ed.say, onMakeCurrent: (n) => { fresh.clear(); void ed.makeCurrent(n); }, canRename, onClear: () => setClearAsk(true) });
 
   return (
     <div className="app">
@@ -139,11 +146,15 @@ export function App() {
           onAsk={ask}
           onSee={open}
           onExplore={explore}
-          onUndo={() => void ed.undo()}
+          onUndo={() => { fresh.clear(); void ed.undo(); }}
           draft={draft}
           att={att}
           onToggleAtt={toggleAtt}
-          onDecide={ed.decide}
+          onDecide={async (accept) => {
+            const was = draft;
+            const version = await ed.decide(accept);
+            if (accept && version && was) fresh.keep(was, version);
+          }}
           plan={plan}
           onPlan={ed.plan}
           planFirst={server.loaded && !note ? planFirst : null}
@@ -153,7 +164,7 @@ export function App() {
           onReset={panels.resetAgent}
           onAssume={ed.edit ? (words, step) => prefill(`Change this: "${words}". Instead, `, [refOf(note!, step, view.names)]) : null}
         />
-        <div className="center">
+        <div className={"center" + (panels.tableMax && el && !plan && view.mode === "flow" ? " tb-max" : "")}>
           {view.mode === "code" && state?.note && !plan ? (
             <CodeView note={state.note} stamp={stamp} onOpen={open} />
           ) : (
@@ -180,7 +191,7 @@ export function App() {
                           notesMenu={menus.notes}
                           versionsMenu={menus.versions}
                           onFind={open}
-                          strip={trace.follow && <FollowStrip follow={trace.follow} from={nameOf(trace.follow.shown)} filtersOn={trace.filtersOn} onClear={trace.clear} />}
+                          strip={trace.follow ? <FollowStrip follow={trace.follow} from={nameOf(trace.follow.shown)} filtersOn={trace.filtersOn} onClear={trace.clear} /> : !draft && fresh.fresh && <FreshStrip fresh={fresh.fresh} onClear={fresh.clear} />}
                           stale={state?.stale && state.note && <Stale stale={state.stale} tables={tables} running={ed.running || busy !== null || draft !== null} onRun={() => void ed.run()} />}
                         />
                         <Page
@@ -220,6 +231,7 @@ export function App() {
                   find={trace}
                   nameOf={nameOf}
                   onKeep={ed.edit ? (words, id) => prefill(words, [refOf(note!, id, view.names)]) : null}
+                  size={{ max: panels.tableMax, setMax: panels.setTableMax, height: panels.tableH, drag: panels.dragTable }}
                 />
               )}
             </>

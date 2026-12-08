@@ -5,6 +5,7 @@ import { plural } from "../base/format";
 import type { Busy, ChatItem, Current, Ran, Result } from "../types";
 import { CurrentBlock } from "./CurrentBlock";
 import { RanBlock } from "./RanBlock";
+import { Reply } from "./Reply";
 import { Block, DraftBlock, type Moves } from "./Result";
 
 const isRan = (r: Result | Ran | Current): r is Ran => "kind" in r && r.kind === "ran";
@@ -68,7 +69,7 @@ export function Messages({ said, chat, busy, version, canUndo, ...moves }: Props
           {m.status !== "running" && (
             <div className="msg">
               <div className="who">Agent</div>
-              {m.reply && <div>{m.reply}</div>}
+              {m.reply && <Reply text={m.reply} />}
               {m.result && (
                 <div style={{ marginTop: m.reply ? 8 : 0 }}>
                   {isRan(m.result) ? (

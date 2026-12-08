@@ -56,6 +56,12 @@ export function stateOf(el: El): StepView["run"]["state"] | CheckView["run"]["st
 const KIND_WORD = { input: "Input", step: "Step", output: "Output", check: "Check" } as const;
 
 /** What @ on a card or a group attaches: its id and type, and a label for the chip. */
+/** The titles of the steps that read an input, from the server's `read_by` (G5). */
+export function readersOf(note: NoteView | null, id: string): string[] {
+  const input = note?.inputs.find((i) => i.id === id);
+  return (input?.read_by ?? []).map((s) => note?.steps.find((x) => x.id === s)?.title ?? s);
+}
+
 export function refOf(note: NoteView, id: string, names: Names): Attached {
   const group = note.groups.find((g) => g.id === id);
   if (group) return { key: id, type: "group", id, label: `Group: ${group.name}` };

@@ -65,11 +65,7 @@ export function useEdit({ server, note, canEdit, names, prefill, onGone }: Props
         "-",
         { t: "Remove", do: () => void removeCheck(id, el.x.title) },
       ];
-    return [
-      { t: "Use another table instead", agent: true, do: () => ask(`Use another table instead of "${el.x.name}": `) },
-      "-",
-      { t: "Delete", off: el.x.used ? "A step reads this table" : null, do: () => void deleteTable(id, el.x.name) },
-    ];
+    return []; // an input has @ and × on the card (G5), no menu
   };
 
   const edit: EditLook | null = canEdit
@@ -78,6 +74,7 @@ export function useEdit({ server, note, canEdit, names, prefill, onGone }: Props
   const decide = async (accept: boolean) => {
     const version = await (accept ? server.accept() : server.reject());
     if (version) say(accept ? `Version ${version} is current.` : "Draft rejected. The note is as it was.");
+    return version;
   };
   const plan = async (build: boolean) => {
     const done = await (build ? server.buildPlan() : server.discardPlan());

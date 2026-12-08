@@ -22,6 +22,9 @@ export type EditLook = {
   setMenu: (id: string | null) => void;
 };
 
+/** × on an input card: null while a draft waits or the agent works. */
+export type TablesLook = { remove: (id: string, name: string) => void; readers: (id: string) => string[] };
+
 export type Look = {
   names: Names;
   sel: string | null;
@@ -33,6 +36,8 @@ export type Look = {
   draft: boolean; // the page shows a draft: cards carry their marks
   at: AtLook | null; // null while an ask cannot be sent
   edit: EditLook | null;
+  tables: TablesLook | null;
+  fresh: Record<string, Mark> | null; // after Accept, the marks the draft had (G9)
   follow: FollowLook | null; // while a row or a filter is followed back
 };
 
@@ -51,6 +56,12 @@ export function followFact(look: Look, id: string, table: string, rows: number |
   return `${fmt(at.total)} of ${plural(rows ?? 0, "row")}`;
 }
 
+/** The mark a card wears: its own in a draft, else the one kept after Accept. */
+export function shownMark(look: Look, id: string, mark: Mark | null, ref = false): Mark | null {
+  if (look.draft) return mark;
+  return ref ? null : look.fresh?.[id] ?? null;
+}
+
 export function classes(look: Look, id: string, base: string, ref: boolean, mark: Mark | null = null): string {
   const onPath =
     look.path && id !== look.focus && (look.path.up.has(id) || look.path.down.has(id));
@@ -59,7 +70,7 @@ export function classes(look: Look, id: string, base: string, ref: boolean, mark
     base,
     !ref && look.sel === id ? "sel" : "",
     ref ? "ref" : "",
-    look.draft && mark ? `pend ${mark}` : "",
+    shownMark(look, id, mark, ref) ? `pend ${shownMark(look, id, mark, ref)}` : "",
     onPath ? "onp" : "",
     look.peek === id ? "peek" : "",
   ]

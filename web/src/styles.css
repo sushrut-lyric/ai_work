@@ -907,6 +907,11 @@
     .rej .k-ic { padding-top: 2px; }
     .add-logic:disabled { opacity: .6; cursor: default; }
     .msg .st { display: flex; align-items: center; gap: 8px; }
+    .msg .reply p { margin: 0 0 6px; line-height: 1.45; }
+    .msg .reply p:last-child, .msg .reply ul:last-child { margin-bottom: 0; }
+    .msg .reply ul { margin: 0 0 6px; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; line-height: 1.45; }
+    .msg .reply b { font-weight: 600; }
+    .msg .reply code { font-family: var(--mantine-font-family-monospace, monospace); font-size: 12px; }
     .dotpulse { width: 6px; height: 6px; border-radius: 50%; background: var(--other-text-subtle); animation: dotpulse 1s ease-in-out infinite; flex-shrink: 0; }
     @keyframes dotpulse { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
     .msg .done { display: flex; flex-direction: column; gap: 4px; }
