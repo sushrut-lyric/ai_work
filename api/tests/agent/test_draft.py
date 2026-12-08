@@ -110,3 +110,16 @@ def test_what_was_attached_reaches_the_model(client: TestClient, workspace: list
     assert '"attached":[{"type":"step","id":"s2"' in context and "join" in context
     assert '{"type":"group","id":"g1","name":' in context and '"steps":[{"id":"s1"' in context
     assert state["chat"][-1]["attached"] == [item, group]
+
+
+def test_a_check_the_agent_adds_is_a_draft_and_runs_no_step(
+    client: TestClient, workspace: list[Table]
+) -> None:
+    say(client, use("save_note", note_args(workspace)))
+    before = runs_of(NOTE)
+    sql = "select * from big where id is null"
+    check = {"id": "c9", "title": "Every id is there", "on": "s1", "sql": sql}
+    state = say(client, use("change_note", change_args(workspace, checks=[check])))
+    assert state["version"] == 1 and state["draft"]["counts"]["added"] == 1
+    assert all(s["run"]["state"] == "reused" for s in state["draft"]["steps"])
+    assert state["chat"][-1]["draft"] == "draft" and runs_of(NOTE) == before + 1

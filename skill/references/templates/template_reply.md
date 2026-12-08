@@ -21,6 +21,7 @@ I built the table of purchase order values with the supplier name on each order.
 1. What the check says, in the builder's words. Name it by what it says, never by its id.
 2. Whether it passed, or how many rows broke it and which ones, from a tool result.
 3. If another check fails, say so in one sentence.
+4. That it waits as a draft to accept or reject.
 
 ## After a change
 

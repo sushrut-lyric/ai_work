@@ -37,7 +37,7 @@ function VisualsLine({ made, onExplore }: { made: VisualMade[]; onExplore: (id: 
   const word = made.length === 1 ? KIND_WORD[made[0].kind] ?? "a visual" : `${made.length} ${kinds.length === 1 ? kinds[0] + "s" : "visuals"}`;
   return (
     <div id="visuals-added">
-      Added {word} under the page, in Explore:{" "}
+      Nothing in the note changed. Added {word} under the page, in Explore:{" "}
       {made.map((v, i) => (
         <Fragment key={v.id}>
           {i > 0 && ", "}
@@ -46,7 +46,6 @@ function VisualsLine({ made, onExplore }: { made: VisualMade[]; onExplore: (id: 
           </button>
         </Fragment>
       ))}
-      . Nothing in the note changed.
     </div>
   );
 }
@@ -68,7 +67,6 @@ function Cards({ word, cards, onSee }: { word: string; cards: CardRef[]; onSee?:
           )}
         </Fragment>
       ))}
-      .
     </div>
   );
 }
@@ -93,11 +91,11 @@ function Checks({ checks, onSee }: { checks: NonNullable<Done["checks"]>; onSee:
       <div>
         {plural(checks.n, "check")}:{" "}
         {checks.failed.length || checks.errored.length ? `${passed} passed, ${checks.failed.length} failed` : "all passed"}
-        {checks.failed.length > 0 && <>: {list(checks.failed)}</>}.
+        {checks.failed.length > 0 ? <>: {list(checks.failed)}</> : "."}
       </div>
       {checks.errored.length > 0 && (
         <div>
-          Could not run: {list(checks.errored)}. The card says why.
+          The card says why these could not run: {list(checks.errored)}
         </div>
       )}
     </>
