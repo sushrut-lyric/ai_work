@@ -162,7 +162,10 @@ def test_the_runner_role_cannot_read_app_or_raw(
     workspace: list[Table],
 ) -> None:
     result = runner.run_version(NOTE_ID, 1, two_steps(workspace), workspace, None)
-    for query in ("select * from app.notes", f"select * from raw.{workspace[0].table}"):
+    for query in (
+        "select * from app.notes",
+        f"select * from {workspace[0].home}.{workspace[0].table}",
+    ):
         with (
             pytest.raises(psycopg.errors.InsufficientPrivilege),
             db.as_runner(f"r_{result.run_id}") as conn,
@@ -227,9 +230,9 @@ def test_a_table_no_step_reads_can_be_deleted_while_runs_are_kept(workspace: lis
     note = make_note(("big", f"select * from {orders.table} where amount >= 20"))
     assert runner.run_version(NOTE_ID, 1, note, workspace, None).ok
     with db.connection() as conn:
-        tables.delete(conn, {"id": customers.id, "name": customers.table})
+        tables.delete(conn, {"note_id": NOTE_ID, "id": customers.id, "name": customers.table})
     with pytest.raises(psycopg.errors.DependentObjectsStillExist), db.connection() as conn:
-        tables.delete(conn, {"id": orders.id, "name": orders.table})
+        tables.delete(conn, {"note_id": NOTE_ID, "id": orders.id, "name": orders.table})
 
 
 def test_views_old_runs_made_on_tables_they_never_read_are_dropped(workspace: list[Table]) -> None:
@@ -237,12 +240,12 @@ def test_views_old_runs_made_on_tables_they_never_read_are_dropped(workspace: li
     note = make_note(("big", f"select * from {orders.table} where amount >= 20"))
     run = runner.run_version(NOTE_ID, 1, note, workspace, None)
     with db.connection() as conn:  # what a run made before it viewed only the tables it reads
-        schemas.make_view(conn, f"r_{run.run_id}", customers.table)
+        schemas.make_view(conn, f"r_{run.run_id}", customers)
     schemas.drop_unread_inputs()
     with db.connection() as conn:
-        tables.delete(conn, {"id": customers.id, "name": customers.table})
+        tables.delete(conn, {"note_id": NOTE_ID, "id": customers.id, "name": customers.table})
     with pytest.raises(psycopg.errors.DependentObjectsStillExist), db.connection() as conn:
-        tables.delete(conn, {"id": orders.id, "name": orders.table})
+        tables.delete(conn, {"note_id": NOTE_ID, "id": orders.id, "name": orders.table})
 
 
 def test_a_question_after_a_change_that_renames_a_column_reads_the_new_name(

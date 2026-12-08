@@ -43,8 +43,10 @@ def after_the_update() -> tuple[dict[str, Any], dict[str, Any]]:
 
 def test_the_view_after_a_run_on_new_data_matches_the_recorded_one() -> None:
     got, expected = after_the_update()
-    for key in ("steps", "outputs", "checks", "counts"):
+    for key in ("steps", "outputs", "counts"):
         assert got[key] == expected[key], key
+    # recorded.json is read only and older than `at` (G12), which test_view covers
+    assert [{k: v for k, v in c.items() if k != "at"} for c in got["checks"]] == expected["checks"]
 
 
 def test_what_moved_puts_the_check_that_now_fails_first_then_the_output() -> None:

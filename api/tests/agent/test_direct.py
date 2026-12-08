@@ -99,13 +99,13 @@ def test_removing_a_check_makes_a_version_where_no_step_runs_and_undo_brings_it_
     assert client.delete(f"/api/notes/{NOTE}/checks/c9").status_code == 404
 
 
-def test_a_table_a_note_reads_names_that_note_when_it_cannot_be_deleted(
+def test_a_table_a_version_reads_names_that_version_when_it_cannot_be_deleted(
     client: TestClient, workspace: list[Table]
 ) -> None:
     build(client, workspace)
-    refused = client.delete(f"/api/tables/{workspace[0].id}")
+    refused = client.delete(f"/api/notes/{NOTE}/tables/{workspace[0].id}")
     assert refused.status_code == 409
-    assert '"Big orders" reads this table' in refused.json()["error"]["message"]
+    assert "Version 1 reads this table" in refused.json()["error"]["message"]
 
 
 def test_a_new_note_keeps_its_own_state_and_can_be_deleted(
@@ -125,3 +125,43 @@ def test_a_new_note_keeps_its_own_state_and_can_be_deleted(
     with db.connection() as conn:
         assert not notes.exists(conn, made["id"])
     assert client.get(f"/api/notes/{made['id']}").status_code == 404
+
+
+def test_an_empty_note_is_renamed_starts_with_no_tables_and_its_tables_go_with_it(
+    client: TestClient, workspace: list[Table]
+) -> None:
+    made = client.post("/api/notes").json()["id"]
+    try:
+        assert client.get(f"/api/notes/{made}/tables").json() == []
+        renamed = client.patch(f"/api/notes/{made}/names", json={"id": "note", "name": "Pantry"})
+        assert renamed.json() == {"was": "Untitled transform"}
+        assert client.get(f"/api/notes/{made}").json()["title"] == "Pantry"
+        assert {n["id"]: n["title"] for n in client.get("/api/notes").json()}[made] == "Pantry"
+        files = [("files", ("zz pantry.csv", b"a\n1\n"))]
+        assert client.post(f"/api/notes/{made}/tables", files=files).json()[0]["ok"] is True
+    finally:
+        assert client.delete(f"/api/notes/{made}").status_code == 200
+    with db.connection() as conn:
+        assert conn.execute("select to_regnamespace(%s)", (f"raw_{made}",)).fetchone() == (None,)
+
+
+def test_a_built_note_renamed_keeps_the_name_in_its_version_too(
+    client: TestClient, workspace: list[Table]
+) -> None:
+    build(client, workspace)
+    renamed = client.patch(f"/api/notes/{NOTE}/names", json={"id": "note", "name": "Orders"})
+    assert renamed.json() == {"was": "Big orders"}
+    state = client.get(f"/api/notes/{NOTE}").json()
+    assert state["title"] == "Orders" and state["note"]["title"] == "Orders"
+
+
+def test_clear_this_note_empties_it_and_keeps_its_name(
+    client: TestClient, workspace: list[Table]
+) -> None:
+    build(client, workspace)
+    client.patch(f"/api/notes/{NOTE}/names", json={"id": "note", "name": "Orders"})
+    assert client.delete(f"/api/notes/{NOTE}/content").json() == {"ok": True}
+    state = client.get(f"/api/notes/{NOTE}").json()
+    assert state["note"] is None and state["chat"] == [] and state["version"] is None
+    assert state["title"] == "Orders"
+    assert client.get(f"/api/notes/{NOTE}/tables").json() == []

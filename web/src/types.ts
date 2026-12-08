@@ -81,7 +81,8 @@ type CheckState = "planned" | "running" | "passed" | "failed" | "error";
 
 export type CheckView = {
   id: string;
-  on: string; // id of the step or output it guards
+  on: string; // id of the step, output or table it guards
+  at: string | null; // the step it sits beside: for a check on a table, the first step that reads it (G12)
   title: string;
   sql: string;
   reads: string[];
@@ -90,7 +91,7 @@ export type CheckView = {
   was: { state: CheckState; rows: number | null } | null;
 };
 
-export type InputView = Table & { used: boolean };
+export type InputView = Table & { used: boolean; read_by: string[] }; // read_by: the steps and checks that read it (G5)
 
 export type GroupView = {
   id: string;
@@ -117,7 +118,7 @@ export type NoteView = {
 };
 
 /** What the builder points at with @. The server is told the type and id, and finds the SQL. */
-export type Attached = { key: string; type: "step" | "output" | "check" | "input" | "group" | "line"; id: string; label: string };
+export type Attached = { key: string; type: "step" | "output" | "check" | "input" | "group" | "line" | "visual"; id: string; label: string };
 
 /** One query for an output, from GET /api/notes/{id}/code. */
 export type CodeBlock = { output: string; table: string; steps: number; text: string };
@@ -215,13 +216,28 @@ export type ChatItem = {
   // for an ask that made a draft, the status of its version: draft (waiting), current or old
   // (accepted), rejected, replaced
   draft: string | null;
+  steps: Steps; // what the ask box said: Fewer steps or More steps (G8)
 };
+
+/** A check written by rule from Explore (api/checks/rules.py), and what a try of it found. */
+export type CheckRule =
+  | { kind: "filled" | "unique"; column: string }
+  | { kind: "between"; column: string; low: string; high: string }
+  | { kind: "one_of"; column: string; values: string[] }
+  | { kind: "visual"; form: VisualForm; op: "least" | "most" | "exactly"; value: string }
+  | { kind: "no_match"; filter: LensFilter };
+export type CheckTry = { title: string; sql: string; passed: boolean; rows: number };
+export type CheckOffer = { rule: CheckRule; title: string; passed: boolean; rows: number };
+
+/** Fewer steps, or More steps: one idea per step. */
+export type Steps = "fewest" | "clear";
 
 export type Busy = { ask_id: number; text: string; status: string };
 
 export type NoteState = {
   note: NoteView | null;
   draft: NoteView | null; // a change that has run and waits for Accept or Reject
+  title: string | null; // the note's name: the builder's, else the agent's, at any stage (G3)
   version: number | null;
   can_undo: boolean;
   stale: string[] | null; // ids of the tables replaced since the run on the page
@@ -251,4 +267,4 @@ export type LeftOut = {
 export type FollowedAt =
   | { matched: string[]; rules: LensRule[]; total: number; columns: { name: string; type: string }[]; rows: (string | null)[][]; stop?: undefined }
   | { matched: []; rules: []; stop: string | null };
-export type FollowAsk = { from: string; row?: Record<string, string | null>; filter?: LensFilter };
+export type FollowAsk = { from: string; row?: Record<string, string | null>; filter?: LensFilter; all?: boolean }; // all: a check, every row that breaks it

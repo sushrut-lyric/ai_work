@@ -66,3 +66,17 @@ def test_a_chart_is_added_and_the_version_stays(
     assert result["changed"] is False and result["visuals"][0]["title"] == "Rows by city"
     drawn = client.get(f"/api/notes/{NOTE}/visuals").json()
     assert drawn[0]["rows"] == [["Oslo", 1], ["Rome", 1]]
+
+
+def test_an_attached_visual_reaches_the_model_as_its_form(
+    client: TestClient,  # noqa: F811
+    workspace: list[Table],
+) -> None:
+    say(client, use("save_note", note_args(workspace)))
+    form = {"on": "o1", "title": "Rows by city", "kind": "bar", "agg": "count", "by": "city"}
+    client.put(f"/api/notes/{NOTE}/visuals", json=form)
+    item = {"key": "v1", "type": "visual", "id": "v1", "label": "Visual: Rows by city"}
+    say(client, use("run_query", {"sql": "select 1"}), [item])
+    context = replay.scripted.calls[0]["messages"][0]["content"][0]["text"]
+    assert '{"type":"visual","id":"v1","title":"Rows by city","form":{"on":"o1"' in context
+    assert '"by":"city"' in context

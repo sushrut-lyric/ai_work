@@ -12,7 +12,14 @@ from api.tables.schema import Column, Table
 def a_table() -> Table:
     columns = [Column(name="carrier", label="Carrier", type="text")]
     return Table(
-        id="t_rates", table="rates", name="Rates", file="r.csv", rows=3, columns=columns, hash="h"
+        id="t_rates",
+        table="rates",
+        name="Rates",
+        file="r.csv",
+        rows=3,
+        columns=columns,
+        hash="h",
+        home="raw_n1",
     )
 
 
@@ -85,7 +92,14 @@ def test_the_context_says_how_each_check_ended() -> None:
 def test_a_table_of_sixty_columns_is_profiled_for_forty_and_names_the_rest() -> None:
     columns = [Column(name=f"c{i}", label=f"C{i}", type="text") for i in range(60)]
     wide = Table(
-        id="t_w", table="wide", name="Wide", file="w.csv", rows=1, columns=columns, hash="h"
+        id="t_w",
+        table="wide",
+        name="Wide",
+        file="w.csv",
+        rows=1,
+        columns=columns,
+        hash="h",
+        home="raw_n1",
     )
     ctx = Context("n1", 1, [wide], {}, "ask_1", ["wide"])
     body = json.loads(prompt.context(ctx, None, []))

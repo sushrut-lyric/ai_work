@@ -23,7 +23,7 @@ class Made:
     version: int
     run_id: int
     ok: bool
-    draft: bool  # False when only checks changed and the version became current at once
+    draft: bool  # False for the builder's own change to checks: current at once
 
 
 def base(conn: psycopg.Connection[Any], note_id: str) -> tuple[int, Note] | None:
@@ -34,14 +34,15 @@ def base(conn: psycopg.Connection[Any], note_id: str) -> tuple[int, Note] | None
 def make(note_id: str, ask_id: int | None, note: Note, tables: list[Table]) -> Made:
     """Runs the changed note, copying every step whose SQL and inputs did not change.
 
-    A change to checks alone, with no draft waiting, becomes current at once: no data changes.
+    The builder's own change to checks alone (no ask), with no draft waiting, becomes current
+    at once: no data changes. Every change the agent makes is a draft until Accept (G9).
     """
     with db.connection() as conn:
         current = notes.current(conn, note_id)
         waiting = notes.building(conn, note_id, "draft")
         if current is None:
             raise AppError("not_found", "There is no note to change yet.")
-        direct = waiting is None and only_checks(current[1], note)
+        direct = ask_id is None and waiting is None and only_checks(current[1], note)
         copy_from = runs.kept_run_of(conn, note_id, waiting[0]) if waiting else None
         copy_from = copy_from or runs.run_of_current(conn, note_id)
         status = "building" if direct else "drafting"
@@ -53,7 +54,7 @@ def make(note_id: str, ask_id: int | None, note: Note, tables: list[Table]) -> M
         if not ran.ok:
             notes.set_status(conn, note_id, version, "failed")
         elif direct:
-            notes.make_current(conn, note_id, version)
+            notes.make_current(conn, note_id, version, undo_to=current[0])
         else:
             if waiting:
                 _drop(conn, note_id, waiting[0], "replaced")
@@ -103,7 +104,8 @@ def _decide(note_id: str, status: str) -> int:
         if waiting is None:
             raise AppError("not_found", NO_DRAFT)
         if status == "current":
-            notes.make_current(conn, note_id, waiting[0])
+            now = notes.current(conn, note_id)
+            notes.make_current(conn, note_id, waiting[0], undo_to=now[0] if now else None)
         else:
             notes.set_status(conn, note_id, waiting[0], status)
     return waiting[0]

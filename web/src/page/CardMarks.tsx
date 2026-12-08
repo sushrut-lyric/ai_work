@@ -2,17 +2,19 @@
 import { At, Mark } from "../base/marks";
 import { More } from "../base/More";
 import type { Mark as MarkKind } from "../types";
-import type { Look } from "./look";
+import { shownMark, type Look } from "./look";
 
 export function CardMarks({ look, id, mark, ready }: { look: Look; id: string; mark: MarkKind | null; ready: boolean }) {
   const at = look.at;
   const edit = look.edit;
   const items = edit && ready ? edit.menuFor(id) : [];
+  const shown = shownMark(look, id, mark);
   return (
     <>
       {at && ready && <At item={at.refOf(id)} on={at.keys.includes(id)} onToggle={at.toggle} />}
       {edit && items.length > 0 && <More id={"c:" + id} items={items} open={edit.menu === "c:" + id} onOpen={edit.setMenu} hover />}
-      {look.draft && mark && <Mark kind={mark} />}
+      {shown && <Mark kind={shown} />}
+      {shown && !look.draft && <span className="k-meta px-new">new</span>}
     </>
   );
 }

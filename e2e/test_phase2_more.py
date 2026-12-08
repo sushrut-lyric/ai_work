@@ -108,7 +108,9 @@ def test_the_agent_resizes_by_its_edge_and_double_click_puts_it_back(page: Page)
 def test_f11_f12_a_new_note_planned_first_then_built_then_deleted(page: Page) -> None:
     page.locator("#notes-btn").click()
     page.locator("#new-note").click()
-    expect(page.locator("#state")).to_contain_text("4 tables, nothing built")
+    expect(page.locator("#state")).to_contain_text("New note")  # a new note has its own tables (G4)
+    page.set_input_files("input[type=file]", [str(FIXTURES / name) for name in FILES])
+    expect(page.locator("#state")).to_contain_text(f"{len(FILES)} tables, nothing built")
     page.get_by_text("Plan first", exact=True).click()  # the switch draws over a hidden checkbox
     expect(page.locator("#plan-first")).to_be_checked()
     turns("save_note", NOTE, "Here is the plan.")

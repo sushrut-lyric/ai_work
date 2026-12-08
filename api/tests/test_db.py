@@ -58,3 +58,24 @@ def test_the_runner_role_does_not_outlast_the_block(scratch_schema: str) -> None
         pass
     with db.connection() as conn:
         assert conn.execute("select current_user").fetchone() != ("sql_runner",)
+
+
+def test_migration_010_gives_the_tables_already_there_to_n1_and_moves_their_rows() -> None:
+    """What the shared database had before M18: tables of no note, rows in raw. Rolled back."""
+    migration = (db.MIGRATIONS / "010_note_tables.sql").read_text().encode()
+    with db.connection() as conn, conn.transaction(force_rollback=True):
+        conn.execute("alter table app.tables drop constraint tables_note_key")
+        conn.execute("alter table app.tables drop constraint tables_note_name_key")
+        conn.execute("alter table app.tables alter column note_id drop not null")
+        conn.execute("create table raw.zz_old (a int)")
+        conn.execute("insert into raw.zz_old values (1), (2)")
+        conn.execute(
+            "insert into app.tables (id, name, label, file_name, sha256, rows, columns, profile) "
+            "values ('t_zz_old', 'zz_old', 'zz old', 'zz old.csv', 'x', 2, '[]', '[]')"
+        )
+        conn.execute(migration)
+        conn.execute(migration)  # safe to run again, as every start does
+        owner = conn.execute("select note_id from app.tables where id = 't_zz_old'").fetchone()
+        moved = conn.execute("select count(*) from raw_n1.zz_old").fetchone()
+        assert owner == ("n1",) and moved == (2,)
+        assert conn.execute("select to_regclass('raw.zz_old')").fetchone() == (None,)

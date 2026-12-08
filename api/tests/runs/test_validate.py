@@ -104,7 +104,30 @@ def test_an_empty_note_needs_steps_and_outputs() -> None:
     )
     found = [p["problem"] for p in problems(empty, [])]
     assert "A note needs at least one step." in found
-    assert "A note needs at least one output." in found
+    assert "A note needs at least one output or one check." in found
+
+
+def test_a_note_that_only_verifies_needs_no_output() -> None:
+    only = Note.model_validate(
+        {
+            "title": "t",
+            "steps": [
+                {
+                    "id": "s1",
+                    "table": "a",
+                    "title": "x",
+                    "tag": "filter",
+                    "parts": [{"line": None, "sql": "select 1 as n"}],
+                }
+            ],
+            "outputs": [],
+            "checks": [
+                {"id": "c1", "on": "s1", "title": "n is one", "sql": "select * from a where n <> 1"}
+            ],
+            "assumptions": [],
+        }
+    )
+    assert not [p for p in problems(only, []) if p["where"] == "note"]
 
 
 def test_too_many_steps_and_checks() -> None:

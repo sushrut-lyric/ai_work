@@ -29,9 +29,24 @@ def sample() -> tuple[Note, list[Table], dict[str, Any]]:
 def test_the_view_matches_the_recorded_one() -> None:
     note, tables, expected = sample()
     got = build_view(note, run_from(expected, tables), tables)
-    for key in ("title", "status", "steps", "outputs", "checks", "groups", "edges", "inputs"):
+    for key in ("title", "status", "steps", "outputs", "groups", "edges"):
         assert got[key] == expected[key], key
+    assert [{k: v for k, v in c.items() if k != "at"} for c in got["checks"]] == expected["checks"]
+    assert [c["at"] for c in got["checks"]] == ["s5", "s5", "s4"]  # c1 and c2 are on o1, its step
+    assert [{k: v for k, v in i.items() if k != "read_by"} for i in got["inputs"]] == expected[
+        "inputs"
+    ]
     assert got["assumptions"] == expected["assumptions"]
+
+
+def test_an_input_names_the_steps_that_read_it() -> None:
+    note, tables, expected = sample()
+    got = build_view(note, run_from(expected, tables), tables)
+    for i in got["inputs"]:
+        readers = [s["id"] for s in got["steps"] if i["id"] in s["reads"]]
+        assert i["read_by"] == readers
+        assert i["used"] == bool(readers)
+    assert all(i["read_by"] for i in got["inputs"])
 
 
 def test_a_filter_says_how_many_rows_it_removed() -> None:
@@ -86,3 +101,26 @@ def test_a_plan_draws_its_lines_from_the_sql_with_nothing_run() -> None:
     assert got["status"] == "plan"
     assert all(s["run"]["state"] == "planned" and s["run"]["rows"] is None for s in got["steps"])
     assert got["edges"] == expected["edges"] and got["groups"] == expected["groups"]
+
+
+def test_the_loose_group_shows_the_tables_its_steps_read() -> None:
+    """A note with checks and no output (Fewer steps, G8) still draws the tables it reads."""
+    note, tables, expected = sample()
+    note.outputs = []
+    note.checks = [c for c in note.checks if c.on.startswith("s")]
+    got = build_view(note, run_from(expected, tables), tables)
+    assert [g["id"] for g in got["groups"]] == ["g0"]
+    read = {r for s in got["steps"] for r in s["reads"] if r.startswith("t_")}
+    assert set(got["groups"][0]["inputs"]) == read == {t.id for t in tables}
+
+
+def test_a_table_only_a_check_reads_is_used_and_names_the_check() -> None:
+    note, tables, expected = sample()
+    extra = tables[0].model_copy(update={"id": "t_extra", "table": "extra"})
+    ran = run_from(expected, tables)
+    ran["checks"]["c3"]["reads"].append("extra")
+    got = build_view(note, ran, [*tables, extra])
+    found = next(i for i in got["inputs"] if i["id"] == "t_extra")
+    assert (found["used"], found["read_by"]) == (True, ["c3"])
+    group = next(g for g in got["groups"] if "s4" in g["steps"])  # c3 sits beside s4
+    assert "t_extra" in group["inputs"]

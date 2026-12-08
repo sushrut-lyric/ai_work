@@ -60,7 +60,7 @@ def scratch(database: None) -> Iterator[psycopg.Connection[Any]]:
 def load(conn: psycopg.Connection[Any], csv: str) -> tuple[list[str], list[str]]:
     labels, rows = read_file("t.csv", csv.encode())
     names = ingest.sql_names(labels)
-    return names, ingest.load(conn, "zz_t", names, rows)
+    return names, ingest.load(conn, "raw", "zz_t", names, rows)
 
 
 def test_types_are_found_by_postgres(scratch: psycopg.Connection[Any]) -> None:
@@ -127,6 +127,6 @@ def test_the_sample_files_load_with_their_row_counts(
     scratch: psycopg.Connection[Any], file: str, rows: int
 ) -> None:
     labels, found = read_file(file, (OCEAN / file).read_bytes())
-    ingest.load(scratch, "zz_sample", ingest.sql_names(labels), found)
+    ingest.load(scratch, "raw", "zz_sample", ingest.sql_names(labels), found)
     counted = scratch.execute("select count(*) from raw.zz_sample").fetchone()
     assert counted == (rows,)

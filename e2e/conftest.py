@@ -25,17 +25,14 @@ def wipe() -> None:
     """Empties tables, notes and runs, and leaves the one empty note the app expects."""
     with db.connection() as conn:
         runs = [f"r_{r[0]}" for r in conn.execute("select id from app.runs")]
-        # every table in raw, not the listed ones: a file still loading when a run stopped has none
-        names = [
+        # every note's schema of tables, not the listed ones: a file still loading has no row
+        homes = [
             r[0]
-            for r in conn.execute(
-                "select table_name from information_schema.tables where table_schema = 'raw'"
-            )
+            for r in conn.execute("select nspname from pg_namespace where nspname like 'raw\\_%'")
         ]
-    schemas.drop(runs)  # first: a kept run holds views on the raw tables
+    schemas.drop(runs)  # first: a kept run holds views on the uploaded tables
+    schemas.drop(homes)
     with db.connection() as conn:
-        for name in names:
-            conn.execute(f'drop table if exists raw."{name}" cascade')
         conn.execute(
             "truncate app.run_checks, app.run_steps, app.runs, app.versions, app.asks, "
             "app.notes, app.tables cascade"

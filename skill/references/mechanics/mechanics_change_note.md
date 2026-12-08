@@ -15,10 +15,9 @@ Every list is required. Send an empty list for the ones you do not use.
 
 ## What comes back
 
-- `ok` true and `draft` true: the draft has run and waits for the builder. The current version is unchanged.
-- `ok` true and `draft` false: only checks changed and nothing was waiting, so the new version is current at once.
+- `ok` true and `draft` true: the draft has run and waits for the builder. The current version is unchanged. This holds for every change, a change to checks alone included.
 - `marks`: the ids `added`, `modified` and `deleted` against the current version, and `affected`, the steps you did not change that ran again because their input changed.
-- `compared`: for each output in both versions, made by the database: `rows_before`, `rows_after`, `only_before` and `only_after` (rows only one side has, on the common columns), `columns_added`, `columns_removed`, and `same`. Missing when only checks changed.
+- `compared`: for each output in both versions, made by the database: `rows_before`, `rows_after`, `only_before` and `only_after` (rows only one side has, on the common columns), `columns_added`, `columns_removed`, and `same`.
 - `problems` not empty: nothing was kept. Each names where and what, such as an id that is not there to delete, or a step that reads one you deleted. Fix exactly that and call again.
 - A step has state `failed`: read its `error`, fix that step, call again. A check has state `failed`: a finding, kept. State `error`: fix its query, as `mechanics_checks.md` says.
 

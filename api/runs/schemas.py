@@ -17,12 +17,12 @@ def make(conn: psycopg.Connection[Any], schema: str, tables: list[Table]) -> Non
     conn.execute(sql.SQL("create schema {}").format(name))
     conn.execute(sql.SQL("grant usage, create on schema {} to {}").format(name, runner))
     for table in tables:
-        make_view(conn, schema, table.table)
+        make_view(conn, schema, table)
 
 
-def make_view(conn: psycopg.Connection[Any], schema: str, table: str) -> None:
-    """One input in a run schema: a view onto its raw table, named as the table."""
-    tables_store.make_view(conn, schema, table, table)
+def make_view(conn: psycopg.Connection[Any], schema: str, table: Table) -> None:
+    """One input in a run schema: a view onto the uploaded table, named as the table."""
+    tables_store.make_view(conn, schema, table.table, table.home, table.table)
 
 
 def copyable(conn: psycopg.Connection[Any], previous_run: int | None) -> dict[str, str]:
@@ -84,8 +84,10 @@ def drop_unread_inputs() -> None:
 
 
 def recover() -> None:
-    """Running runs are interrupted and building versions fail. Their schemas and ask schemas go."""
+    """Running runs are interrupted and building versions fail. Their schemas and ask schemas go,
+    and the tables deleted before the restart are dropped: Undo is gone with the page."""
     with db.connection() as conn:
+        tables_store.purge(conn)
         ids = store.interrupt_running(conn)
         notes.fail_building(conn)
         scratch = conn.execute(

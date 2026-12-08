@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { SignedOut, api, openNote } from "./api";
-import type { Attached, NoteItem, NoteState, Rejection, Table } from "./types";
+import type { Attached, CheckRule, NoteItem, NoteState, Rejection, Steps, Table } from "./types";
 
 const POLL_MS = 1000; // while the agent works, the state is read this often
 
@@ -102,8 +102,8 @@ export function useServer() {
   );
 
   const ask = useCallback(
-    async (text: string, attached: Attached[] = [], planFirst = false): Promise<boolean> => {
-      const started = await guard(() => api.ask(text, attached, planFirst));
+    async (text: string, attached: Attached[] = [], planFirst = false, steps: Steps = "clear"): Promise<boolean> => {
+      const started = await guard(() => api.ask(text, attached, planFirst, steps));
       await refreshNote();
       return Boolean(started);
     },
@@ -140,10 +140,10 @@ export function useServer() {
       openNote.to(id);
       setLoaded(false);
       setState(null);
-      await Promise.all([refreshNote(), refreshNotes()]);
+      await Promise.all([refreshNote(), refreshNotes(), refresh()]); // each note has its own tables
       setLoaded(true);
     },
-    [refreshNote, refreshNotes],
+    [refresh, refreshNote, refreshNotes],
   );
 
   const newNote = useCallback(async () => {
@@ -167,6 +167,17 @@ export function useServer() {
     openNote: switchTo,
     deleteNote,
     rename: (id: string, name: string) => change(() => api.rename(id, name)),
+    addCheck: (on: string, rule: CheckRule, title: string) => change(() => api.addCheck(on, rule, title)),
+    restoreTable: async (id: string) => {
+      const done = await guard(() => api.restoreTable(id));
+      await Promise.all([refresh(), refreshNote()]);
+      return Boolean(done);
+    },
+    clearNote: async () => {
+      const done = await guard(api.clearNote);
+      await Promise.all([refresh(), refreshNote(), refreshNotes()]);
+      return Boolean(done);
+    },
     removeCheck: (id: string) => change(() => api.removeCheck(id)),
     buildPlan: async () => {
       const timer = setInterval(() => void refreshNote(), POLL_MS); // the steps show as they run

@@ -1,5 +1,5 @@
 # The shapes the tables API sends, as the page reads them (web/src/types.ts mirrors this file).
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class Column(BaseModel):
@@ -16,6 +16,8 @@ class Table(BaseModel):
     rows: int
     columns: list[Column]
     hash: str
+    # The schema that holds its rows: never sent to the page, so empty when read back from one
+    home: str = Field(default="", exclude=True)
 
 
 class UploadResult(BaseModel):

@@ -30,6 +30,7 @@ class Walk:
     ids: dict[str, str]  # a table name to its card: a step id, or t_<name> for an input
     columns: dict[str, list[dict[str, Any]]]  # a table name to its columns: name and type
     outputs: dict[str, str]  # an output to the step it is
+    checks: dict[str, tuple[str, list[str]]]  # a check that ran: its SQL and the tables it reads
 
     @property
     def schema(self) -> str:
@@ -53,9 +54,10 @@ def load(conn: psycopg.Connection[Any], note_id: str, element: str) -> Walk:
     picked = shown.for_element(shown.load(conn, note_id), element)
     if picked is None or picked.run_id is None:
         raise AppError("not_found", NOT_RUN)
-    ran = runs.state_of(conn, picked.run_id)["steps"]
+    state = runs.state_of(conn, picked.run_id)
+    ran = state["steps"]
     done = [s for s in picked.note.steps if ran.get(s.id, {}).get("state") in ("ran", "reused")]
-    columns = {t["name"]: list(t["columns"]) for t in tables.list_tables(conn)}
+    columns = {t["name"]: list(t["columns"]) for t in tables.list_tables(conn, note_id)}
     columns |= {s.table: list(ran[s.id]["columns"]) for s in done}
     columns_of = {table: [c["name"] for c in cs] for table, cs in columns.items()}
     ids = {name: f"t_{name}" for name in columns} | {s.table: s.id for s in done}
@@ -71,7 +73,12 @@ def load(conn: psycopg.Connection[Any], note_id: str, element: str) -> Walk:
         for s in done
     ]
     outputs = {o.id: o.step for o in picked.note.outputs}
-    return Walk(picked.run_id, steps, ids, columns, outputs)
+    checks = {
+        c.id: (c.sql.strip().rstrip(";"), list(state["checks"][c.id]["reads"] or []))
+        for c in picked.note.checks
+        if state["checks"].get(c.id, {}).get("state") in ("passed", "failed")
+    }
+    return Walk(picked.run_id, steps, ids, columns, outputs, checks)
 
 
 def _carried(found: Any) -> Carried:

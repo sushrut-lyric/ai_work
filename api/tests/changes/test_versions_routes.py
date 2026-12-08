@@ -93,7 +93,9 @@ def test_a_version_whose_input_changed_runs_first(
 ) -> None:
     build(client, workspace)
     build(client, workspace, second=OSLO.format(t=workspace[1].table))
-    sent = client.post("/api/tables", files=[("files", ("zz runner customers.csv", PARIS))])
+    sent = client.post(
+        f"/api/notes/{NOTE}/tables", files=[("files", ("zz runner customers.csv", PARIS))]
+    )
     assert sent.status_code == 200
     made = client.post(f"/api/notes/{NOTE}/versions/1/current").json()
     assert made["ok"] and made["ran"] + made["reused"] == 2 and made["ran"] >= 1

@@ -1,5 +1,5 @@
 // The one file that knows a URL. Every call the page makes to the server is a function here.
-import type { Attached, CodeBlock, Current, ColumnProfile, FollowAsk, FollowedAt, LeftOut, Lens, NoteItem, NoteState, Ran, RowsView, Table, UploadResult, VersionItem, Visual, VisualForm } from "./types";
+import type { Attached, CheckOffer, CheckRule, CheckTry, CodeBlock, Current, ColumnProfile, FollowAsk, FollowedAt, LeftOut, Lens, NoteItem, NoteState, Ran, RowsView, Steps, Table, UploadResult, VersionItem, Visual, VisualForm } from "./types";
 
 const OPEN_KEY = "poc-note"; // the note this browser opened last
 const FIRST_NOTE = "n1";
@@ -73,24 +73,26 @@ export const api = {
     const body = (await response.json()) as { error?: { message?: string } };
     return body.error?.message ?? "The passphrase was refused.";
   },
-  /** GET /api/tables */
-  listTables: () => call<Table[]>("/api/tables"),
-  /** POST /api/tables: one result for each file, in the order sent. */
+  /** GET /api/notes/{id}/tables: the open note's tables. Each note has its own. */
+  listTables: () => call<Table[]>(`/api/notes/${NOTE}/tables`),
+  /** POST /api/notes/{id}/tables: one result for each file, in the order sent. */
   uploadTables(files: File[]): Promise<UploadResult[]> {
     const form = new FormData();
     files.forEach((file) => form.append("files", file));
-    return call<UploadResult[]>("/api/tables", { method: "POST", body: form });
+    return call<UploadResult[]>(`/api/notes/${NOTE}/tables`, { method: "POST", body: form });
   },
-  /** DELETE /api/tables/{id} */
-  deleteTable: (id: string) => call<{ ok: boolean }>(`/api/tables/${id}`, { method: "DELETE" }),
-  /** GET /api/tables/{id}/rows, through the lens when there is one. */
-  rows: (id: string, lens?: Lens | null) => call<RowsView>(`/api/tables/${id}/rows?limit=100${lensQuery(lens)}`),
+  /** DELETE /api/notes/{id}/tables/{table}: hidden at once, so Undo can bring it back. */
+  deleteTable: (id: string) => call<{ ok: boolean }>(`/api/notes/${NOTE}/tables/${id}`, { method: "DELETE" }),
+  /** POST /api/notes/{id}/tables/{table}/restore: Undo of a delete. */
+  restoreTable: (id: string) => call<{ ok: boolean }>(`/api/notes/${NOTE}/tables/${id}/restore`, { method: "POST" }),
+  /** GET /api/notes/{id}/tables/{table}/rows, through the lens when there is one. */
+  rows: (id: string, lens?: Lens | null) => call<RowsView>(`/api/notes/${NOTE}/tables/${id}/rows?limit=100${lensQuery(lens)}`),
   /** GET /api/notes/{id}/rows/{element}: the first rows of a step, or of the step an output is. */
   elementRows: (id: string, lens?: Lens | null) => call<RowsView>(`/api/notes/${NOTE}/rows/${id}?limit=100${lensQuery(lens)}`),
-  /** GET /api/tables/{id}/rows.csv or /api/notes/{id}/rows/{element}.csv: every row that passes, as a file.
+  /** GET /api/notes/{id}/tables/{table}/rows.csv or /api/notes/{id}/rows/{element}.csv: every row that passes, as a file.
    * Resolves to whether the file stopped at the server's cap. */
   async download(id: string, input: boolean, lens: Lens, cols: string[], name: string): Promise<boolean> {
-    const path = input ? `/api/tables/${id}/rows.csv` : `/api/notes/${NOTE}/rows/${id}.csv`;
+    const path = input ? `/api/notes/${NOTE}/tables/${id}/rows.csv` : `/api/notes/${NOTE}/rows/${id}.csv`;
     const response = await fetch(`${path}?${lensQuery(lens, cols).slice(1)}`, { credentials: "same-origin" });
     if (response.status === 401) throw new SignedOut();
     if (!response.ok) throw new Error(`The rows could not be downloaded (status ${response.status}).`);
@@ -115,11 +117,11 @@ export const api = {
   /** GET /api/notes/{id}: the whole state of the note, and what the agent is doing. */
   getNote: () => call<NoteState>(`/api/notes/${NOTE}`),
   /** POST /api/notes/{id}/asks: starts an ask and answers at once. */
-  ask: (text: string, attached: Attached[], planFirst = false) =>
+  ask: (text: string, attached: Attached[], planFirst = false, steps: Steps = "clear") =>
     call<{ ask_id: number }>(`/api/notes/${NOTE}/asks`, {
       method: "POST",
       headers: JSON_HEADERS,
-      body: JSON.stringify({ text, attached, plan_first: planFirst }),
+      body: JSON.stringify({ text, attached, plan_first: planFirst, steps }),
     }),
   /** POST /api/notes/{id}/draft/accept: the draft becomes current. It has run, so nothing runs. */
   acceptDraft: () => call<{ version: number }>(`/api/notes/${NOTE}/draft/accept`, { method: "POST" }),
@@ -151,12 +153,29 @@ export const api = {
   putVisual: (form: VisualForm) =>
     call<{ id: string; visuals: Visual[] }>(`/api/notes/${NOTE}/visuals`, { method: "PUT", headers: JSON_HEADERS, body: JSON.stringify(form) }),
   /** DELETE /api/notes/{id}/visuals/{visual}: answers with the form removed, so Undo can put it back. */
+  /** PATCH /api/notes/{id}/visuals/{visual} {title}: its name. Nothing runs. Answers with the name it had. */
+  renameVisual: (id: string, title: string) =>
+    call<{ was: string; visuals: Visual[] }>(`/api/notes/${NOTE}/visuals/${id}`, { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify({ title }) }),
+  /** POST /api/notes/{id}/visuals/preview: the form drawn while it is picked. Nothing is kept. */
+  previewVisual: (form: VisualForm) =>
+    call<Visual>(`/api/notes/${NOTE}/visuals/preview`, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(form) }),
+  /** GET /api/notes/{id}/checks/suggest: the checks that fit a column, each tried. */
+  suggestChecks: (on: string, column: string) =>
+    call<CheckOffer[]>(`/api/notes/${NOTE}/checks/suggest?on=${encodeURIComponent(on)}&column=${encodeURIComponent(column)}`),
+  /** POST /api/notes/{id}/checks/try: passes now, or fails on N rows. Nothing is kept. */
+  tryCheck: (on: string, rule: CheckRule) =>
+    call<CheckTry>(`/api/notes/${NOTE}/checks/try`, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ on, rule }) }),
+  /** POST /api/notes/{id}/checks: a new version with the check, at once. Nothing runs again. */
+  addCheck: (on: string, rule: CheckRule, title: string) =>
+    call<{ version: number; id: string }>(`/api/notes/${NOTE}/checks`, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ on, rule, title }) }),
   deleteVisual: (id: string) =>
     call<{ removed: VisualForm & { id: string }; visuals: Visual[] }>(`/api/notes/${NOTE}/visuals/${id}`, { method: "DELETE" }),
   /** GET /api/notes: the notes of the workspace. */
   listNotes: () => call<NoteItem[]>("/api/notes"),
   /** POST /api/notes: a new empty note. */
   newNote: () => call<NoteItem>("/api/notes", { method: "POST" }),
-  /** DELETE /api/notes/{id}: the note, its versions, runs and chat. Refused for the only note. */
+  /** DELETE /api/notes/{id}/content: Clear this note. Everything in it goes; its name stays. */
+  clearNote: () => call<{ ok: boolean }>(`/api/notes/${NOTE}/content`, { method: "DELETE" }),
+  /** DELETE /api/notes/{id}: the note, its versions, runs, chat and tables. Refused for the only note. */
   deleteNote: (id: string) => call<{ ok: boolean }>(`/api/notes/${id}`, { method: "DELETE" }),
 };

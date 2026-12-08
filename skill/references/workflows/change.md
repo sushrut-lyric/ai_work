@@ -11,7 +11,7 @@ The state is `built` or `draft` and the builder wants something different: anoth
 
 ## 2 Plan
 
-1. **The fewest operations.** Change the step that holds the thing asked about, and nothing else. Steps after it run again by themselves when their input changes: do not put them unless their SQL must change.
+1. **The fewest operations.** Change the step that holds the thing asked about, and nothing else. With `steps` `fewest`, something new goes into the step it follows when one SELECT can do both, rather than a new step; never merge steps the builder did not ask about. Steps after it run again by themselves when their input changes: do not put them unless their SQL must change.
 2. Keep the `id` and the `table` of every step you change. A new step gets a new id, the next free one, and an `after`: the id of the step it follows.
 3. A step you delete: fix or delete, in the same call, every step, output and check that reads it.
 4. Inside a step you change, keep every part you do not need to touch exactly as it is, word for word, plain line included. Change the part that holds the value, and its plain line so it says the new value.
@@ -32,11 +32,11 @@ Open `references/mechanics/mechanics_change_note.md`, then call `change_note` on
 
 ## 5 Report
 
-Fill "After a change" in `references/templates/template_reply.md`. Do not say the change is applied: it is a draft until the builder accepts it. A change to checks alone is applied at once, and the result says `draft` false.
+Fill "After a change" in `references/templates/template_reply.md`. Do not say the change is applied: it is a draft until the builder accepts it. A change to checks alone is a draft too.
 
 ## When the builder asks for a check only
 
-The ask is "Add a check: ..." Find the step or output the rule is about, write one check with the next free id as `mechanics_checks.md` says, and call `change_note` with it in `put_checks` and every other list empty. No step runs again and the check is applied at once. Reply as "After a check only" says.
+The ask is "Add a check: ..." Find the step or output the rule is about, write one check with the next free id as `mechanics_checks.md` says, and call `change_note` with it in `put_checks` and every other list empty. No step runs again. The check comes back as a draft, like any change: the builder sees it marked and accepts or rejects it. Reply as "After a check only" says.
 
 ## When the ask comes from a card's menu
 
@@ -46,5 +46,5 @@ The page pre-fills these asks and attaches the card. Each is a change like any o
 - **"Add an output: ..."**: a new output, and the steps it needs, after the steps of the attached group. Reuse a step that already makes what is needed rather than writing it twice. When the builder pastes or lists columns, the output has exactly those columns, named as they wrote them, in their order, and `asked_columns` lists them. Never invent a column: one that no table has is left out of the SQL, still listed in `asked_columns`, and named in an assumption as having no source. The page shows it as "no source".
 - **"Delete the step ..."**: delete it, and in the same call fix or delete every step, output and check that reads it. Say in an assumption what you rewired.
 - **"Stop saving the output ..."**: delete the output. Its step stays if another step, output or check reads it; else delete the step too.
-- **"Change this check so that ..."**: put the check with the same id and a new `title` and `sql`. Nothing else changes, so it is applied at once.
+- **"Change this check so that ..."**: put the check with the same id and a new `title` and `sql`. Nothing else changes, and it comes back as a draft.
 - **"Change this: "<an assumption>". Instead, ..."**: the attached step is where the assumption lives. Change the part of it that holds the choice, and replace the assumption with one that says the new choice.

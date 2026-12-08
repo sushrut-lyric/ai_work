@@ -13,6 +13,7 @@ from api.runs import store as runs
 from api.tables import intake
 from api.tables import store as tables
 from api.tables.schema import Table
+from api.visuals import store as visual_forms
 
 Messages = list[dict[str, Any]]
 
@@ -25,8 +26,8 @@ def begin(ask_id: int) -> tuple[Context, Messages]:
             h | {"did": result.one_line(h["reply"], h["result"])}
             for h in store.finished(conn, note_id, settings.HISTORY_ASKS)
         ]
-        found = [intake.as_table(r) for r in tables.list_tables(conn)]
-        profiles = tables.profiles(conn)
+        found = [intake.as_table(r) for r in tables.list_tables(conn, note_id)]
+        profiles = tables.profiles(conn, note_id)
         current = notes.current(conn, note_id)
         run_id = runs.run_of_current(conn, note_id)
         ran_all = runs.state_of(conn, run_id) if run_id else {"steps": {}, "checks": {}}
@@ -48,14 +49,16 @@ def begin(ask_id: int) -> tuple[Context, Messages]:
         cid: {"state": c["state"], "rows": c["rows"], "error": c["error"]}
         for cid, c in ran_all["checks"].items()
     }
-    body = prompt.context(ctx, ctx.before, history, rows, ended)
+    body = prompt.context(ctx, ctx.before, history, rows, ended, ask["steps"])
     if draft and draft_ran:
         body = prompt.with_draft(body, draft[1], draft_ran)
     if ask["attached"]:
         # What the page shows: the draft if one waits, else the current version
         shown, shown_ran = (draft[1], draft_ran) if draft and draft_ran else (ctx.before, ran_all)
         groups = _groups(shown, shown_ran, found) if shown else []
-        body = prompt.with_attached(body, ask["attached"], shown, groups)
+        with db.connection() as conn:
+            drawn = visual_forms.visuals_of(conn, note_id)
+        body = prompt.with_attached(body, ask["attached"], shown, groups, drawn)
     content = [{"type": "text", "text": body}, {"type": "text", "text": ask["text"]}]
     return ctx, [{"role": "user", "content": content}]
 

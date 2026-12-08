@@ -16,9 +16,10 @@ def exists(conn: psycopg.Connection[Any], note_id: str) -> bool:
 
 
 def list_notes(conn: psycopg.Connection[Any]) -> list[dict[str, Any]]:
-    """Each note, oldest first, with the title of its current version, else of its plan."""
+    """Each note, oldest first, with the name the builder gave it, else the title of its current
+    version, else of its plan."""
     found = conn.execute(
-        "select n.id, coalesce(c.doc ->> 'title', p.doc ->> 'title') from app.notes n "
+        "select n.id, coalesce(n.title, c.doc ->> 'title', p.doc ->> 'title') from app.notes n "
         "left join app.versions c on c.note_id = n.id and c.n = n.current_version "
         "left join app.versions p on p.note_id = n.id and p.status = 'plan' "
         "order by n.created_at, n.id"
@@ -39,6 +40,25 @@ def create_note(conn: psycopg.Connection[Any]) -> str:
 def delete_versions(conn: psycopg.Connection[Any], note_id: str) -> None:
     """First when a note is deleted: a version points at the ask that made it."""
     conn.execute("delete from app.versions where note_id = %s", (note_id,))
+
+
+def title_of(conn: psycopg.Connection[Any], note_id: str) -> str | None:
+    """The name the builder gave the note, which wins over the title the agent wrote."""
+    row = conn.execute("select title from app.notes where id = %s", (note_id,)).fetchone()
+    return row[0] if row else None
+
+
+def set_title(conn: psycopg.Connection[Any], note_id: str, title: str) -> None:
+    conn.execute("update app.notes set title = %s where id = %s", (title, note_id))
+
+
+def empty(conn: psycopg.Connection[Any], note_id: str) -> None:
+    """Clear this note: after its versions are deleted, nothing is current. Its name stays."""
+    conn.execute(
+        "update app.notes set current_version = null, undo_from = null, undo_to = null, "
+        "visuals = '[]'::jsonb where id = %s",
+        (note_id,),
+    )
 
 
 def delete_note(conn: psycopg.Connection[Any], note_id: str) -> None:
@@ -85,8 +105,9 @@ def create_version(
 def make_current(
     conn: psycopg.Connection[Any], note_id: str, n: int, undo_to: int | None = None
 ) -> None:
-    """One statement, so it is one trip to the database. With `undo_to` (Make current), Undo
-    from n goes back there; every other move leaves what Make current wrote as it was."""
+    """One statement, so it is one trip to the database. With `undo_to`, Undo from n goes back
+    there: the version that was current before a change or Make current, even when a version
+    between them was undone. Without it (Undo itself, a plan built) it is left as it was."""
     undo = ", undo_from = %(n)s, undo_to = %(to)s" if undo_to is not None else ""
     conn.execute(
         "with was as (update app.versions set status = 'old' "
@@ -134,12 +155,13 @@ def building(
 
 def versions(
     conn: psycopg.Connection[Any], note_id: str
-) -> tuple[list[tuple[int, str, Note | None]], tuple[int | None, int | None]]:
+) -> tuple[list[tuple[int, str, Note | None]], tuple[int | None, int | None], str | None]:
     """Each version that can still be shown, newest first, the note only where the page needs it.
-    With them, in the same trip, where Undo goes after Make current: (undo_from, undo_to)."""
+    With them, in the same trip, where Undo goes after Make current: (undo_from, undo_to), and the
+    name the builder gave the note."""
     found = conn.execute(
         "select v.n, v.status, case when v.status in ('building', 'current', 'draft', "
-        "'drafting', 'plan') then v.doc end, n.undo_from, n.undo_to "
+        "'drafting', 'plan') then v.doc end, n.undo_from, n.undo_to, n.title "
         "from app.notes n left join app.versions v on v.note_id = n.id "
         "and v.status in ('building', 'current', 'old', 'draft', 'drafting', 'plan') "
         "where n.id = %s order by v.n desc",
@@ -148,10 +170,10 @@ def versions(
     undo = (found[0][3], found[0][4]) if found else (None, None)
     rows = [
         (int(n), status, Note.model_validate(doc) if doc else None)
-        for n, status, doc, _, _ in found
+        for n, status, doc, _, _, _ in found
         if n is not None
     ]
-    return rows, undo
+    return rows, undo, found[0][5] if found else None
 
 
 def fail_building(conn: psycopg.Connection[Any]) -> None:

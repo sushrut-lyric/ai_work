@@ -7,7 +7,7 @@ client = TestClient(app)  # not used as a context manager, so startup (and the d
 
 
 def test_an_api_path_without_the_cookie_is_refused_in_the_one_error_shape() -> None:
-    response = client.get("/api/tables")
+    response = client.get("/api/notes/n1/tables")
     assert response.status_code == 401
     body = response.json()
     assert body["error"]["code"] == "passphrase"

@@ -17,7 +17,7 @@ def of_element(note_id: str, element: str) -> list[dict[str, Any]]:
     """An input (t_<name>) or a step or an output of the version the page shows."""
     with db.connection() as conn:
         if element.startswith("t_"):
-            found = tables.profiles(conn).get(element.removeprefix("t_"))
+            found = tables.profiles(conn, note_id).get(element.removeprefix("t_"))
             if found is None:
                 raise AppError("not_found", NO_TABLE)
             return found

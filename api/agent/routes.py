@@ -1,7 +1,7 @@
 # The note API: HTTP only. Ask, read the state, undo, decide on a draft or a plan, and the
 # direct actions: rename, remove a check, delete the note.
 import threading
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import psycopg
 from fastapi import APIRouter, BackgroundTasks
@@ -29,6 +29,7 @@ class AskBody(BaseModel):
     text: Text
     attached: list[Any] = []  # what the builder pointed at with @: a step, a line, a check, a group
     plan_first: bool = False  # keep the first note as a plan, and run nothing
+    steps: Literal["fewest", "clear"] = "clear"  # Fewer steps, or More steps: one idea each (G8)
 
 
 class NameBody(BaseModel):
@@ -55,11 +56,18 @@ def idle(note_id: str, no_draft: bool = False) -> None:
 def start_ask(note_id: str, body: AskBody) -> dict[str, int]:
     with db.connection() as conn:
         known(conn, note_id)
-        if tables.count(conn) == 0:
+        if tables.count(conn, note_id) == 0:
             raise AppError("table_missing", "Upload a table first, then say what you need.")
         version = skill_files.version()
         ask_id = store.create(
-            conn, note_id, body.text, body.attached, settings.MODEL, version, body.plan_first
+            conn,
+            note_id,
+            body.text,
+            body.attached,
+            settings.MODEL,
+            version,
+            body.plan_first,
+            body.steps,
         )
     threading.Thread(target=loop.answer, args=(ask_id,), daemon=True).start()
     return {"ask_id": ask_id}
@@ -76,6 +84,14 @@ def get_note(note_id: str) -> dict[str, Any]:
 def delete_note(note_id: str) -> dict[str, bool]:
     idle(note_id)
     forget.delete_note(note_id)
+    return {"ok": True}
+
+
+@router.delete("/{note_id}/content")
+def clear_note(note_id: str) -> dict[str, bool]:
+    """Clear this note: everything in it goes, after a confirm on the page. No Undo."""
+    idle(note_id)
+    forget.clear_note(note_id)
     return {"ok": True}
 
 

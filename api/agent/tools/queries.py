@@ -37,7 +37,7 @@ def describe_table(ctx: Context, args: Reply) -> Reply:
     reply: Reply = {"table": name, "rows": table.rows, "columns": profile}
     if settings.SAMPLE_ROWS:
         with db.connection() as conn:
-            row = store.get_by_name(conn, name)
+            row = store.get_by_name(conn, ctx.note_id, name)
             assert row is not None
             _, sample = store.preview(conn, row, settings.SAMPLE_ROWS)
         reply["sample_rows"] = sample

@@ -14,23 +14,23 @@ function facts(state: string, rows: number | null, removed: number): string {
   return `${plural(rows, "row")}${removed ? ` · ${fmt(removed)} removed` : ""}`;
 }
 
-/** A step. `ref` draws it as a reference card in the group of a step that reads it. */
-export function StepCard({ step, look, ref }: { step: StepView; look: Look; ref?: string }) {
+/** A step. `fromGroup` draws it as a reference card in the group of a step that reads it. */
+export function StepCard({ step, look, fromGroup }: { step: StepView; look: Look; fromGroup?: string }) {
   const { state, rows } = step.run;
   const base = state === "planned" ? "plan" : state === "running" ? "run" : "";
-  const el = (ref ? "ref:" : "") + step.id;
+  const el = (fromGroup ? "ref:" : "") + step.id;
   return (
-    <div data-el={el} className={classes(look, step.id, base, ref !== undefined, step.mark)} {...handlers(look, step.id)}>
+    <div data-el={el} className={classes(look, step.id, base, fromGroup !== undefined, step.mark)} {...handlers(look, step.id)}>
       <div className="r1">
         <span className="t">{look.names === "desc" ? step.title : step.table}</span>
-        <span className="mk">{ref === undefined && <CardMarks look={look} id={step.id} mark={step.mark} ready={state !== "planned" && step.mark !== "deleted"} />}</span>
+        <span className="mk">{fromGroup === undefined && <CardMarks look={look} id={step.id} mark={step.mark} ready={state !== "planned" && step.mark !== "deleted"} />}</span>
       </div>
       <div className="r2">
         <Tooltip label={TAG_HELP[step.tag]} withArrow openDelay={300}>
           <span className={"k-tag" + (state === "planned" ? " solo" : "")}>{TAGS[step.tag]}</span>
         </Tooltip>
         <span className="k-meta num">
-          {ref !== undefined ? `from ${ref}` : followFact(look, step.id, step.id, rows) ?? facts(state, rows, step.removed) + wasRows(step.was, rows, fmt)}
+          {fromGroup !== undefined ? `from ${fromGroup}` : followFact(look, step.id, step.id, rows) ?? facts(state, rows, step.removed) + wasRows(step.was, rows, fmt)}
         </span>
       </div>
     </div>

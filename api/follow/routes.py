@@ -13,12 +13,13 @@ from api.notes import store as notes
 from api.tables import lens as lenses
 
 router = APIRouter(prefix="/api/notes")
-WHICH = "Follow one row or one filter."
+WHICH = "Follow one row, one filter, or every row of a check."
 
 
 class FollowAsk(BaseModel):
-    from_: str = Field(alias="from")  # a step or an output
+    from_: str = Field(alias="from")  # a step, an output, or from phase 5 a check
     row: dict[str, str | None] | None = None
+    all: bool = False  # a check only: every row that breaks it
     filter: lenses.Filter | None = None
     table: str | None = None  # only this card upstream, with the builder's lens on top
     lens: lenses.Lens | None = None
@@ -40,10 +41,18 @@ def left_out(note_id: str, step: str) -> list[dict[str, Any]]:
 
 @router.post("/{note_id}/follow")
 def follow(note_id: str, ask: FollowAsk) -> dict[str, Any]:
-    if (ask.row is None) == (ask.filter is None):
+    if [ask.row is not None, ask.filter is not None, ask.all].count(True) != 1:
         raise AppError("invalid_lens", WHICH)
     _known(note_id)
     with db.connection() as conn:
         walk = steps.load(conn, note_id, ask.from_)
-    rule = ask.filter if ask.filter is not None else following.row_filter(ask.row or {})
+    if ask.all and ask.from_ not in walk.checks:
+        raise AppError("invalid_lens", WHICH)
+    rule = (
+        lenses.Filter()
+        if ask.all
+        else ask.filter
+        if ask.filter is not None
+        else following.row_filter(ask.row or {})
+    )
     return following.follow(walk, ask.from_, rule, ask.table, ask.lens)
