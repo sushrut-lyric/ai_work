@@ -82,26 +82,17 @@ export function SortPop({ cols, lens, set, close }: PopProps) {
 
 const blank = (): LensRule => ({ column: "", op: "is", value: "" });
 
-type FilterProps = PopProps & { keep: (() => void) | null; check: (() => void) | null; locked: LensRule[]; line: string | null };
+type FilterProps = PopProps & { keep: (() => void) | null; locked: LensRule[]; line: string | null };
 
-export function FilterPop({ cols, lens, set, close, keep, check, locked, line }: FilterProps) {
+export function FilterPop({ cols, lens, set, close, keep, locked, line }: FilterProps) {
   const [f, setF] = useState<LensFilter>(lens.filter.rules.length ? lens.filter : { any: false, rules: locked.length || line ? [] : [blank()] });
   const put = (i: number, r: Partial<LensRule>) => setF({ ...f, rules: f.rules.map((x, j) => (j === i ? { ...x, ...r } : x)) });
   const ok = f.rules.filter((r) => r.column && (r.op === "blank" || r.value !== ""));
   const number = (name: string) => NUMBER_TYPES.includes(cols.find((c) => c.name === name)?.type ?? "");
-  const left = (keep || check) && (
-    <>
-      {keep && (
-        <Tooltip label="Asks the agent for a step that keeps these rows. It comes back as a draft." withArrow openDelay={300}>
-          <Button id="lens-keep" size="compact-xs" variant="subtle" color="dark" onClick={() => { keep(); close(); }}>Make it a step</Button>
-        </Tooltip>
-      )}
-      {check && (
-        <Tooltip label="A check that no row matches the filter as applied. You see its result before it is added." withArrow multiline w={240} openDelay={300}>
-          <Button id="lens-check" size="compact-xs" variant="subtle" color="dark" onClick={check}>Make it a check</Button>
-        </Tooltip>
-      )}
-    </>
+  const left = keep && (
+    <Tooltip label="Asks the agent for a step that keeps these rows. It comes back as a draft." withArrow openDelay={300}>
+      <Button id="lens-keep" size="compact-xs" variant="subtle" color="dark" onClick={() => { keep(); close(); }}>Make it a step</Button>
+    </Tooltip>
   );
   return (
     <Pop title={null} close={close} left={left} can={ok.length > 0 || lens.filter.rules.length > 0} onApply={() => set({ ...lens, filter: { any: f.any, rules: ok } })} onReset={() => setF({ any: false, rules: [blank()] })}>

@@ -1,9 +1,9 @@
 // How the cards look and what they do, worked out once per draw from the page's state: what is
-// selected and hovered, @, the menus, the marks a change left, the × on a table, what is followed.
+// selected and hovered, @, the menus, the × on a table, what is followed.
 import { find, label, readersOf, refOf } from "./page/elements";
 import type { AtLook, EditLook, Look } from "./page/look";
 import { pathOf } from "./page/path";
-import type { Attached, Mark, NoteView } from "./types";
+import type { Attached, NoteView } from "./types";
 import { followLook, type Followed } from "./useFollow";
 import type { useView } from "./useView";
 
@@ -16,7 +16,6 @@ type Props = {
   toggleAtt: (item: Attached) => void;
   open: (id: string) => void;
   edit: EditLook | null;
-  marks: Record<string, Mark> | null;
   deleteTable: (id: string, name: string) => void;
   follow: Followed | null;
 };
@@ -41,7 +40,6 @@ export function lookOf(p: Props): Look {
     draft,
     at: atLookOf(p),
     edit: p.edit,
-    fresh: draft ? null : p.marks,
     tables: busy || draft ? null : { remove: p.deleteTable, readers: (id) => readersOf(note, id) },
     follow: followLook(p.follow, note),
   };

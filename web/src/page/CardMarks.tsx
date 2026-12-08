@@ -8,13 +8,12 @@ export function CardMarks({ look, id, mark, ready }: { look: Look; id: string; m
   const at = look.at;
   const edit = look.edit;
   const items = edit && ready ? edit.menuFor(id) : [];
-  const shown = shownMark(look, id, mark);
+  const shown = shownMark(look, mark);
   return (
     <>
       {at && ready && <At item={at.refOf(id)} on={at.keys.includes(id)} onToggle={at.toggle} />}
       {edit && items.length > 0 && <More id={"c:" + id} items={items} open={edit.menu === "c:" + id} onOpen={edit.setMenu} hover />}
       {shown && <Mark kind={shown} />}
-      {shown && !look.draft && <span className="k-meta px-new">new</span>}
     </>
   );
 }

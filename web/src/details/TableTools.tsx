@@ -7,8 +7,6 @@ import { I } from "../base/icons";
 import type { Lens, LensRule } from "../types";
 import { lensOn, noLens } from "./lens";
 import { ColumnsPop, FilterPop, SortPop, type Col } from "./LensPops";
-import { Added, NewCheck } from "./NewCheck";
-import type { CheckHere } from "./Visual";
 
 type Props = {
   cols: Col[];
@@ -18,12 +16,10 @@ type Props = {
   line: string | null; // what is followed, in words, when it is no rule on this table (G7)
   keep: (() => void) | null; // Make it a step: fills the ask box. null when the note cannot change now
   onDownload: () => void;
-  check: CheckHere | null; // G12: the filter made a check, that no row matches it
 };
 
-export function TableTools({ cols, lens, set, locked, line, keep, onDownload, check }: Props) {
-  const [open, setOpen] = useState<"cols" | "sort" | "filter" | "check" | null>(null);
-  const [added, setAdded] = useState<string | null>(null);
+export function TableTools({ cols, lens, set, locked, line, keep, onDownload }: Props) {
+  const [open, setOpen] = useState<"cols" | "sort" | "filter" | null>(null);
   const pop = (id: "cols" | "sort" | "filter") => (e: { stopPropagation: () => void }) => {
     e.stopPropagation();
     setOpen(open === id ? null : id);
@@ -32,7 +28,7 @@ export function TableTools({ cols, lens, set, locked, line, keep, onDownload, ch
   const sorts = lens.sort.length;
   const rules = lens.filter.rules.length + locked.length + (line ? 1 : 0);
   const close = () => setOpen(null);
-  const mine = lens.filter.rules.length > 0 && !locked.length && !line; // only the builder's own rules make a step or a check
+  const mine = lens.filter.rules.length > 0 && !locked.length && !line; // only the builder's own rules make a step
   return (
     <span className="tt-bar" onClick={(e) => e.stopPropagation()}>
       {lensOn(lens) && (
@@ -64,16 +60,7 @@ export function TableTools({ cols, lens, set, locked, line, keep, onDownload, ch
       {open === "cols" && <ColumnsPop cols={cols} lens={lens} set={set} close={close} />}
       {open === "sort" && <SortPop cols={cols} lens={lens} set={set} close={close} />}
       {open === "filter" && (
-        <FilterPop cols={cols} lens={lens} set={set} close={close} locked={locked} line={line} keep={mine ? keep : null} check={mine && check ? () => { setAdded(null); setOpen("check"); } : null} />
-      )}
-      {open === "check" && check && (
-        <div className="tt-pop" onClick={(e) => e.stopPropagation()}>
-          {added ? (
-            <Added id={added} look={check.look} />
-          ) : (
-            <NewCheck on={check.on} rule={{ kind: "no_match", filter: lens.filter }} where={check.where} look={check.look} onDone={(id) => (id ? setAdded(id) : close())} />
-          )}
-        </div>
+        <FilterPop cols={cols} lens={lens} set={set} close={close} locked={locked} line={line} keep={mine ? keep : null} />
       )}
     </span>
   );
