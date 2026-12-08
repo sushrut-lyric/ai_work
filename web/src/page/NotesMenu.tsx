@@ -1,4 +1,5 @@
-// The notes of the workspace, top right of the title: open one, make a new one, delete this one.
+// The notes of the workspace, top right of the title: open one, make a new one, rename, clear or
+// delete this one.
 import { useEffect, useState } from "react";
 
 import { I } from "../base/icons";
@@ -10,11 +11,13 @@ type Props = {
   onShow: () => void; // the list is read again each time the menu opens
   onPick: (id: string) => void;
   onNew: () => void;
+  onRename: (() => void) | null; // null while the name cannot change
+  onClear: (() => void) | null; // null while there is nothing to clear, or the agent works
   onDelete: () => void;
   busy: boolean;
 };
 
-export function NotesMenu({ notes, current, onShow, onPick, onNew, onDelete, busy }: Props) {
+export function NotesMenu({ notes, current, onShow, onPick, onNew, onRename, onClear, onDelete, busy }: Props) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const close = () => setOpen(false);
@@ -57,6 +60,15 @@ export function NotesMenu({ notes, current, onShow, onPick, onNew, onDelete, bus
             <span className="via">
               <I n="plus" s={11} />
             </span>
+          </button>
+          <button id="rename-note" className="mi" disabled={!onRename} onClick={pick(() => onRename?.())}>
+            <span>Rename this note</span>
+            <span className="via">
+              <I n="edit" s={11} />
+            </span>
+          </button>
+          <button id="clear-note" className="mi" disabled={!onClear} onClick={pick(() => onClear?.())}>
+            <span>Clear this note</span>
           </button>
           <button id="delete-note" className="mi" disabled={busy || notes.length < 2} onClick={pick(onDelete)}>
             <span>Delete this note</span>

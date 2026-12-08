@@ -1,7 +1,6 @@
 # What a built note can show: the rows of a step, an output or a check, and the code of each output.
 from typing import Any
 
-import psycopg
 from fastapi import APIRouter, Query, UploadFile
 from fastapi.responses import StreamingResponse
 from psycopg import sql
@@ -19,7 +18,7 @@ from api.tables.routes import csv_response
 from api.tables.schema import Rows, UploadResult
 
 router = APIRouter(prefix="/api/notes")
-held = APIRouter(prefix="/api/tables")  # upload and delete: only the runs know who reads a table
+held = APIRouter(prefix="/api/notes")  # upload and delete: only the runs know who reads a table
 NO_NOTE = "There is no note yet. Say what you need and the agent builds one."
 NO_ROWS = "This step has no rows yet. It has not run."
 NO_TABLE = "That table is not here. It may have been deleted."
@@ -31,34 +30,49 @@ def _known(note_id: str) -> None:
             raise AppError("not_found", "That note is not here. It may have been deleted.")
 
 
-@held.post("")
-def upload(files: list[UploadFile]) -> list[UploadResult]:
+@held.post("/{note_id}/tables")
+def upload(note_id: str, files: list[UploadFile]) -> list[UploadResult]:
+    _known(note_id)
     # One byte more than the limit is read, so a file over it is seen but never held whole.
     payload = [(f.filename or "file", f.file.read(settings.MAX_FILE_BYTES + 1)) for f in files]
     with db.connection() as conn:
-        return intake.add_files(conn, payload, lambda name: store.running_reads(conn, name))
+        reads = lambda name: store.running_reads(conn, note_id, name)  # noqa: E731
+        return intake.add_files(conn, note_id, payload, reads)
 
 
-@held.delete("/{table_id}")
-def delete_table(table_id: str) -> dict[str, bool]:
-    try:
-        with db.connection() as conn:
-            table = tables.get(conn, table_id)
-            if table is None:
-                raise AppError("not_found", NO_TABLE)
-            tables.delete(conn, table)
-    except psycopg.errors.DependentObjectsStillExist:
-        raise AppError("table_in_use", _in_use(table_id.removeprefix("t_"))) from None
+@held.delete("/{note_id}/tables/{table_id}")
+def delete_table(note_id: str, table_id: str) -> dict[str, bool]:
+    """Hidden at once, dropped when the note's tables change next: Undo can bring it back."""
+    with db.connection() as conn:
+        tables.purge(conn, note_id)
+        table = tables.get(conn, note_id, table_id)
+        if table is None:
+            raise AppError("not_found", NO_TABLE)
+        views = tables.views_onto(conn, table)
+        held_by = [int(s.removeprefix("r_")) for s, _ in views if s.startswith("r_")]
+        if held_by:
+            raise AppError("table_in_use", _in_use(store.versions_of_runs(conn, held_by)))
+        tables.set_gone(conn, table, True)
     return {"ok": True}
 
 
-def _in_use(table: str) -> str:
-    """Which note reads the table: a kept run of it holds a view on it."""
+@held.post("/{note_id}/tables/{table_id}/restore")
+def restore_table(note_id: str, table_id: str) -> dict[str, bool]:
+    """Undo of a delete, while the table is only hidden."""
     with db.connection() as conn:
-        readers = set(store.notes_reading(conn, table))
-        titles = [n["title"] or n["id"] for n in notes.list_notes(conn) if n["id"] in readers]
-    named = ", ".join(f'"{t}"' for t in titles) or "A note"
-    return f"{named} reads this table, so it cannot be deleted."
+        table = tables.get(conn, note_id, table_id, gone=True)
+        if table is None:
+            raise AppError("not_found", "That table cannot come back now.")
+        tables.set_gone(conn, table, False)
+    return {"ok": True}
+
+
+def _in_use(versions: list[int]) -> str:
+    """Which versions read the table: a kept run of each holds a view on it."""
+    if len(versions) == 1:
+        return f"Version {versions[0]} reads this table, so it cannot be deleted."
+    named = ", ".join(str(v) for v in versions[:-1]) + f" and {versions[-1]}"
+    return f"Versions {named} read this table, kept for Undo, so it cannot be deleted."
 
 
 # Before the rows call, whose {element} would take "o1.csv" whole

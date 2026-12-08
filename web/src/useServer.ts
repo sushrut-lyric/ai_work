@@ -140,10 +140,10 @@ export function useServer() {
       openNote.to(id);
       setLoaded(false);
       setState(null);
-      await Promise.all([refreshNote(), refreshNotes()]);
+      await Promise.all([refreshNote(), refreshNotes(), refresh()]); // each note has its own tables
       setLoaded(true);
     },
-    [refreshNote, refreshNotes],
+    [refresh, refreshNote, refreshNotes],
   );
 
   const newNote = useCallback(async () => {
@@ -167,6 +167,16 @@ export function useServer() {
     openNote: switchTo,
     deleteNote,
     rename: (id: string, name: string) => change(() => api.rename(id, name)),
+    restoreTable: async (id: string) => {
+      const done = await guard(() => api.restoreTable(id));
+      await Promise.all([refresh(), refreshNote()]);
+      return Boolean(done);
+    },
+    clearNote: async () => {
+      const done = await guard(api.clearNote);
+      await Promise.all([refresh(), refreshNote(), refreshNotes()]);
+      return Boolean(done);
+    },
     removeCheck: (id: string) => change(() => api.removeCheck(id)),
     buildPlan: async () => {
       const timer = setInterval(() => void refreshNote(), POLL_MS); // the steps show as they run

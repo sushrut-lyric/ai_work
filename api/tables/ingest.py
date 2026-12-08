@@ -1,4 +1,4 @@
-# Names the table and its columns, then loads rows into raw.<table> with the types Postgres finds.
+# Names a table and its columns, then loads its rows into the note's schema, typed by Postgres.
 import re
 import unicodedata
 from typing import Any
@@ -39,11 +39,16 @@ def sql_names(labels: list[str]) -> list[str]:
 
 
 def load(
-    conn: psycopg.Connection[Any], table: str, names: list[str], rows: list[list[str | None]]
+    conn: psycopg.Connection[Any],
+    home: str,
+    table: str,
+    names: list[str],
+    rows: list[list[str | None]],
 ) -> list[str]:
-    """Creates raw.<table> from the rows and returns the type of each column."""
-    staging = sql.Identifier("raw", f"_stage_{table}")
-    target = sql.Identifier("raw", table)
+    """Creates <home>.<table> from the rows and returns the type of each column."""
+    conn.execute(sql.SQL("create schema if not exists {}").format(sql.Identifier(home)))
+    staging = sql.Identifier(home, f"_stage_{table}")
+    target = sql.Identifier(home, table)
     columns = sql.SQL(", ").join(sql.Identifier(n) for n in names)
     conn.execute(
         sql.SQL("create table {} ({})").format(

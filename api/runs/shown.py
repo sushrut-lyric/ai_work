@@ -24,11 +24,12 @@ class Found:
     versions: list[tuple[int, str, Note | None]]  # newest first
     runs: list[dict[str, Any]]  # newest first
     undo: tuple[int | None, int | None] = (None, None)  # after Make current: from, back to
+    title: str | None = None  # the name the builder gave the note, if any
 
 
 def load(conn: psycopg.Connection[Any], note_id: str) -> Found:
-    versions, undo = notes.versions(conn, note_id)
-    return Found(versions, store.runs_of(conn, note_id), undo)
+    versions, undo, title = notes.versions(conn, note_id)
+    return Found(versions, store.runs_of(conn, note_id), undo, title)
 
 
 def _latest(found: Found, status: str) -> tuple[int, Note] | None:

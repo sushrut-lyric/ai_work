@@ -222,6 +222,7 @@ export type Busy = { ask_id: number; text: string; status: string };
 export type NoteState = {
   note: NoteView | null;
   draft: NoteView | null; // a change that has run and waits for Accept or Reject
+  title: string | null; // the note's name: the builder's, else the agent's, at any stage (G3)
   version: number | null;
   can_undo: boolean;
   stale: string[] | null; // ids of the tables replaced since the run on the page

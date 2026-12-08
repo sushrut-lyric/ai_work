@@ -67,7 +67,7 @@ def make_current(note_id: str, n: int) -> dict[str, Any]:
         if n == now.version:
             raise AppError("not_found", ALREADY)
         note = Note.model_validate(target["doc"])
-        on_hand = [intake.as_table(r) for r in tables_store.list_tables(conn)]
+        on_hand = [intake.as_table(r) for r in tables_store.list_tables(conn, note_id)]
         built_on = _built_on(found, n)
         gone = missing(note, {t.table for t in on_hand}, set(built_on))
         if gone:

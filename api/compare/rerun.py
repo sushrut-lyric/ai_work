@@ -31,7 +31,7 @@ def run_now(note_id: str) -> dict[str, Any]:
             raise AppError("not_found", NOTHING_BUILT)
         if shown.pick_draft(found) or shown.drafting_run(found):
             raise AppError("busy", DRAFT_WAITS)
-        on_hand = [intake.as_table(r) for r in tables_store.list_tables(conn)]
+        on_hand = [intake.as_table(r) for r in tables_store.list_tables(conn, note_id)]
         ask_id = asks.create(conn, note_id, RUN_TEXT, [], None, None)  # refused while one works
     try:
         result = _run(note_id, current, on_hand, ask_id)

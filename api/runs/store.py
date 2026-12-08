@@ -211,23 +211,20 @@ def delete_of(conn: psycopg.Connection[Any], note_id: str) -> list[str]:
     return [f"r_{r[0]}" for r in found.fetchall()]
 
 
-def notes_reading(conn: psycopg.Connection[Any], table: str) -> list[str]:
-    """The notes whose kept runs read a table: what holds it when it cannot be deleted."""
+def versions_of_runs(conn: psycopg.Connection[Any], run_ids: list[int]) -> list[int]:
+    """The versions these runs are of, lowest first: what holds a table that cannot be deleted."""
     found = conn.execute(
-        "select distinct r.note_id from app.runs r "
-        "join pg_namespace s on s.nspname = 'r_' || r.id "
-        "join pg_class c on c.relnamespace = s.oid and c.relname = %s and c.relkind = 'v'",
-        (table,),
+        "select distinct version_n from app.runs where id = any(%s) order by 1", (run_ids,)
     ).fetchall()
-    return [str(r[0]) for r in found]
+    return [int(r[0]) for r in found]
 
 
-def running_reads(conn: psycopg.Connection[Any], table: str) -> bool:
-    """A run going right now reads the table, so it cannot be replaced under it."""
+def running_reads(conn: psycopg.Connection[Any], note_id: str, table: str) -> bool:
+    """A run of the note going right now reads the table, so it cannot be replaced under it."""
     row = conn.execute(
-        "select 1 from app.runs r where r.status = 'running' and exists ("
+        "select 1 from app.runs r where r.note_id = %s and r.status = 'running' and exists ("
         "select 1 from app.run_steps s where s.run_id = r.id and s.reads ? %s) limit 1",
-        (table,),
+        (note_id, table),
     ).fetchone()
     return row is not None
 

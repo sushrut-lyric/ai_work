@@ -11,6 +11,7 @@ from api.tests.compare.test_rerun import built, client  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("database")
 ORDERS, CUSTOMERS = "t_zz_runner_orders", "t_zz_runner_customers"
+RAW_O, RAW_C = f"raw_{NOTE}.zz_runner_orders", f"raw_{NOTE}.zz_runner_customers"
 
 
 def by_hand(query: str) -> list[list[str | None]]:
@@ -36,19 +37,17 @@ def test_left_out_agrees_with_anti_joins_and_is_kept(
     built(client, workspace)
     s1 = client.get(f"/api/notes/{NOTE}/left-out/s1").json()
     assert s1[0]["from"] == ORDERS and s1[0]["on"] == ["id", "customer", "amount"]
-    small = by_hand(
-        "select id::text, customer, amount::text from raw.zz_runner_orders where amount < 20"
-    )
+    small = by_hand(f"select id::text, customer, amount::text from {RAW_O} where amount < 20")
     assert s1[0]["total"] == len(small) == 1 and s1[0]["rows"] == small
     s2 = {e["from"]: e for e in client.get(f"/api/notes/{NOTE}/left-out/o1").json()}
     lost = by_hand(
-        "select o.id::text from raw.zz_runner_orders o where o.amount >= 20 and not exists "
-        "(select 1 from raw.zz_runner_customers c where c.customer = o.customer)"
+        f"select o.id::text from {RAW_O} o where o.amount >= 20 and not exists "
+        f"(select 1 from {RAW_C} c where c.customer = o.customer)"
     )
     assert s2["s1"]["on"] == ["id"] and s2["s1"]["rows"] == lost and s2["s1"]["total"] == 1
     unread = by_hand(
-        "select c.city from raw.zz_runner_customers c where not exists (select 1 from "
-        "raw.zz_runner_orders o where o.amount >= 20 and o.customer = c.customer)"
+        f"select c.city from {RAW_C} c where not exists (select 1 from "
+        f"{RAW_O} o where o.amount >= 20 and o.customer = c.customer)"
     )
     assert s2[CUSTOMERS]["on"] == ["city"] and s2[CUSTOMERS]["total"] == len(unread) == 0
     with db.connection() as conn:
@@ -73,11 +72,11 @@ def test_each_row_follows_back_to_the_rows_a_hand_query_finds(
         ]
         assert at["s1"]["matched"] == ["id"] and at["s1"]["total"] == 1
         assert at[ORDERS]["rows"] == by_hand(
-            f"select id::text, customer, amount::text from raw.zz_runner_orders where id = {row[0]}"
+            f"select id::text, customer, amount::text from {RAW_O} where id = {row[0]}"
         )
         assert at[CUSTOMERS]["rules"] == [{"column": "city", "op": "is", "value": row[1]}]
         assert at[CUSTOMERS]["rows"] == by_hand(
-            f"select customer, city from raw.zz_runner_customers where city = '{row[1]}'"
+            f"select customer, city from {RAW_C} where city = '{row[1]}'"
         )
     for row in big["rows"]:
         at = follow(

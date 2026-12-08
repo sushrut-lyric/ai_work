@@ -14,6 +14,7 @@ import type { Look } from "./page/look";
 import { FollowStrip } from "./page/FollowStrip";
 import { menusOf } from "./page/Menus";
 import { Page } from "./page/Page";
+import { ClearBox } from "./page/ClearBox";
 import { pathOf } from "./page/path";
 import { Stale } from "./page/Stale";
 import { stateWord, Title } from "./page/Title";
@@ -38,6 +39,7 @@ export function App() {
   const [said, setSaid] = useState<Said[]>([]);
   const [att, setAtt] = useState<Attached[]>([]); // what @ points the next ask at
   const [planFirst, setPlanFirst] = useState(false);
+  const [clearAsk, setClearAsk] = useState(false);
   const { open, explore } = useOpening(note, view, state?.chat.at(-1));
 
   const table = tables.find((t) => t.id === view.sel);
@@ -97,15 +99,21 @@ export function App() {
     await act();
   };
   const allOpen = view.shut.length === 0;
+  const title = state?.title ?? note?.title ?? "Untitled transform";
+  const canRename = server.loaded && !busy && !draft;
+  const clearNote = async () => {
+    setClearAsk(false);
+    await switchNote(async () => (await server.clearNote()) && ed.say("Note cleared. It is empty, with its name."));
+  };
   const word = stateWord(server.loaded, note, state?.version ?? null, tables.length);
-  const menus = menusOf({ server, busy: busy !== null || ed.running, switchNote, say: ed.say, onMakeCurrent: (n) => void ed.makeCurrent(n) });
+  const menus = menusOf({ server, busy: busy !== null || ed.running, switchNote, say: ed.say, onMakeCurrent: (n) => void ed.makeCurrent(n), canRename, onClear: () => setClearAsk(true) });
 
   return (
     <div className="app">
       <LyricHeader title="Studio" />
       <LyricSecondaryHeader
         workflowName="AI-first transform"
-        pageName={server.loaded ? `[NCT] ${note?.title ?? "Untitled transform"}` : "[NCT]"}
+        pageName={server.loaded ? `[NCT] ${title}` : "[NCT]"}
         views={note && !plan ? [{ value: "flow", label: "Flow" }, { value: "code", label: "Code" }] : undefined}
         view={view.mode}
         onView={(mode) => view.setMode(mode as "flow" | "code")}
@@ -160,6 +168,7 @@ export function App() {
                     ) : (
                       <>
                         <Title
+                          title={title}
                           tables={tables.length}
                           note={note}
                           version={state?.version ?? null}
@@ -167,7 +176,7 @@ export function App() {
                           onNames={view.setNames}
                           allOpen={allOpen}
                           onExpandAll={() => view.setShut(allOpen && note ? note.groups.map((g) => g.id) : [])}
-                          onRename={ed.edit ? (name) => ed.edit!.rename("note", name, note?.title ?? "") : null}
+                          onRename={canRename ? (name) => ed.rename("note", name, title) : null}
                           notesMenu={menus.notes}
                           versionsMenu={menus.versions}
                           onFind={open}
@@ -233,6 +242,7 @@ export function App() {
           />
         )}
       </div>
+      {clearAsk && <ClearBox tables={tables.length} onYes={() => void clearNote()} onNo={() => setClearAsk(false)} />}
     </div>
   );
 }

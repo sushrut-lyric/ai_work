@@ -19,7 +19,7 @@ NOT_READ = "This note does not read this table, so it is not drawn here."
 
 
 def place(
-    conn: psycopg.Connection[Any], found: shown.Found, on: str
+    conn: psycopg.Connection[Any], note_id: str, found: shown.Found, on: str
 ) -> tuple[int, str, list[dict[str, Any]]] | str:
     """The run, the table in its schema and the columns a visual on this card reads, or why not."""
     picked = shown.for_element(found, on)
@@ -29,7 +29,7 @@ def place(
     if on.startswith("t_"):
         name = on.removeprefix("t_")
         read = {t for p in ("steps", "checks") for s in state[p].values() for t in s["reads"]}
-        rows = [r for r in tables_store.list_tables(conn) if r["name"] == name]
+        rows = [r for r in tables_store.list_tables(conn, note_id) if r["name"] == name]
         table = intake.as_table(rows[0]) if rows else None
         if table is None or name not in read:
             return NOT_READ
@@ -48,7 +48,7 @@ def draw(note_id: str) -> list[dict[str, Any]]:
     with db.connection() as conn:
         forms = store.visuals_of(conn, note_id)
         found = shown.load(conn, note_id)
-        placed = [place(conn, found, v["on"]) for v in forms]
+        placed = [place(conn, note_id, found, v["on"]) for v in forms]
     drawn: list[dict[str, Any]] = []
     by_run: dict[int, list[tuple[int, str]]] = {}  # one transaction a run, not one a visual
     for n, (v, where) in enumerate(zip(forms, placed, strict=True)):

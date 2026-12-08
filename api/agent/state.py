@@ -16,7 +16,7 @@ RUN_WITH = "the last run"  # a run's comparison made by Run, not by a draft
 
 def note_state(conn: psycopg.Connection[Any], note_id: str) -> dict[str, Any]:
     """Six queries, whatever the state: the database can be far away, so each trip counts."""
-    tables = [intake.as_table(r) for r in tables_store.list_tables(conn)]
+    tables = [intake.as_table(r) for r in tables_store.list_tables(conn, note_id)]
     chat = store.chat(conn, note_id)
     ask = next(({**c} for c in chat if c["status"] == "running"), None)
     for c in chat:
@@ -44,6 +44,7 @@ def note_state(conn: psycopg.Connection[Any], note_id: str) -> dict[str, Any]:
     return {
         "note": _note_view(found, shown, run, states.get(against or 0), tables) if shown else None,
         "draft": draft,
+        "title": found.title or (shown.note.title if shown else None),
         "version": shown.version if shown else None,
         "can_undo": draft is None and shown_runs.pick_previous(found) is not None,
         "stale": _stale(shown_runs.inputs_of(found, run_id), tables) if not building else None,

@@ -55,7 +55,7 @@ def idle(note_id: str, no_draft: bool = False) -> None:
 def start_ask(note_id: str, body: AskBody) -> dict[str, int]:
     with db.connection() as conn:
         known(conn, note_id)
-        if tables.count(conn) == 0:
+        if tables.count(conn, note_id) == 0:
             raise AppError("table_missing", "Upload a table first, then say what you need.")
         version = skill_files.version()
         ask_id = store.create(
@@ -76,6 +76,14 @@ def get_note(note_id: str) -> dict[str, Any]:
 def delete_note(note_id: str) -> dict[str, bool]:
     idle(note_id)
     forget.delete_note(note_id)
+    return {"ok": True}
+
+
+@router.delete("/{note_id}/content")
+def clear_note(note_id: str) -> dict[str, bool]:
+    """Clear this note: everything in it goes, after a confirm on the page. No Undo."""
+    idle(note_id)
+    forget.clear_note(note_id)
     return {"ok": True}
 
 

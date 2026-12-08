@@ -1031,3 +1031,46 @@
     .tt-ck .ty { margin-left: auto; font-size: 11px; color: var(--other-text-subtle); }
     .tt-locked .tt-in { display: inline-flex; align-items: center; background: var(--other-surface-subtle, #f6f6f6); color: var(--other-text-default); border-color: var(--other-border-light); }
     .tt-gap { width: 26px; height: 26px; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; color: var(--other-text-subtle); }
+
+    /* ── Phase 5: after the walk of 8 Dec 2026 (POC-PLAN 3.8) ── */
+    .ask.rm.off { cursor: not-allowed; color: var(--other-text-disabled, #b8b8b8); }
+    .ask.rm.off:hover { border-color: transparent; color: var(--other-text-disabled, #b8b8b8); }
+    .hl-rm .k-card .ask.rm, .hl-rm .k-card .ask { opacity: 1; }
+    .hl-steps #steps-mode { outline: 2px solid var(--other-text-highlight); outline-offset: 3px; }
+    .px-new { font-size: 11px; margin-left: 2px; }
+    .px-fresh { margin-top: 10px; }
+    .px-fresh .marks { margin-right: 2px; }
+    .tb-drag { position: absolute; top: -4px; left: 0; right: 0; height: 8px; cursor: row-resize; z-index: 6; }
+    .tb-drag:hover, body.dragging .tb-drag { background: linear-gradient(var(--other-text-highlight), var(--other-text-highlight)) center / 100% 2px no-repeat; }
+    #bottom.preview.max { flex: 1 1 auto; height: auto; min-height: 0; }
+    .center.tb-max .center-main { flex: 0 0 auto; max-height: 150px; }
+    .center.tb-max .center-main .center-scroll { overflow: hidden; }
+    .center.tb-max .rows-sec { display: none; }
+    .iconbtn.on { color: var(--other-text-highlight); }
+    .px-steps { flex: none; }
+    .px-steps .mantine-SegmentedControl-label { font-size: 10px; padding: 1px 6px; }
+    @keyframes px-vis-new { 0% { outline-color: var(--other-text-highlight); } 70% { outline-color: var(--other-text-highlight); } 100% { outline-color: transparent; } }
+    .px-vis.new { outline: 2px solid transparent; outline-offset: 2px; animation: px-vis-new 2.4s ease-out; }
+    .px-vis-h .editable { font-weight: 600; }
+    .px-vis:hover .px-vis-h .ask, .px-vis .px-vis-h .ask.on { opacity: 1; }
+    .px-vis-h .ask { align-self: center; }
+    .px-bar-row.can { cursor: pointer; }
+    .px-bar-row.can:hover { background: var(--other-surface-subtle, #f6f6f6); }
+    .px-bar-row.can:hover .px-bar { background: var(--other-text-highlight); }
+    .px-vis-f { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--other-border-light, #eee); }
+    .px-vis-prevw { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--other-border-default); }
+    .px-colrow .px-ckcell { width: 1%; white-space: nowrap; }
+    .px-colrow .ask.txt { opacity: 0; height: 20px; }
+    .px-colrow:hover .ask.txt, .px-colrow.on .ask.txt { opacity: 1; }
+    .px-colrow.on td { background: var(--other-surface-subtle, #f6f6f6); }
+    .px-cksug { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 0 2px; border-top: 1px solid var(--other-border-light, #eee); margin-top: 6px; }
+    .px-cks { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; width: 100%; max-width: 560px; text-align: left; border: 1px solid var(--other-border-default); background: var(--other-surface-normal-default); padding: 6px 10px; cursor: pointer; font: inherit; font-size: 12.5px; color: var(--other-text-highlight); }
+    .px-cks:hover { border-color: var(--other-text-highlight); }
+    .px-newck { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 440px; border: 1px solid var(--other-text-highlight); padding: 10px 12px; background: var(--other-surface-normal-default); }
+    .px-newck .px-ck-t { flex: none; width: 100%; font-weight: 600; }
+    .px-ck-res { align-items: flex-start; line-height: 1.45; }
+    .px-vcheck { display: flex; flex-direction: column; gap: 8px; }
+    .px-added { display: inline-flex; align-items: center; gap: 4px; }
+    .tt-pop .px-newck { border: none; padding: 0; max-width: 360px; }
+    .tt-in.tt-wide { flex: 1; height: auto; min-height: 26px; padding: 4px 6px; white-space: normal; line-height: 1.35; }
+

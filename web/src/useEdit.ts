@@ -42,7 +42,7 @@ export function useEdit({ server, note, canEdit, names, prefill, onGone }: Props
   };
   const deleteTable = async (id: string, name: string) => {
     onGone();
-    if (await server.remove(id)) say(`Table "${name}" deleted. Upload the file again to bring it back.`);
+    if (await server.remove(id)) say(`Table "${name}" deleted.`, () => void server.restoreTable(id));
   };
 
   const menuFor = (id: string): MenuItem[] => {
@@ -106,5 +106,5 @@ export function useEdit({ server, note, canEdit, names, prefill, onGone }: Props
       setRunning(false);
     }
   };
-  return { edit, told, say, clear: () => setTold(null), deleteTable, decide, plan, undo, run, running, makeCurrent };
+  return { edit, told, say, clear: () => setTold(null), rename, deleteTable, decide, plan, undo, run, running, makeCurrent };
 }

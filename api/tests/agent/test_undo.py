@@ -16,7 +16,7 @@ pytestmark = pytest.mark.usefixtures("database")
 
 
 def build(client: TestClient, tables: list[Table], second: str | None = None) -> None:
-    """The first build, or a change to step s2 that is accepted at once."""
+    """The first build, or a change that is accepted at once: every agent change is a draft."""
     built = client.get(f"/api/notes/{NOTE}").json()["note"] is not None
     call = (
         use("change_note", change_args(tables, second))
@@ -27,7 +27,7 @@ def build(client: TestClient, tables: list[Table], second: str | None = None) ->
     replay.scripted.load(script)
     client.post(f"/api/notes/{NOTE}/asks", json={"text": "build"})
     wait_until_idle(client)
-    if built and second:
+    if built:
         assert client.post(f"/api/notes/{NOTE}/draft/accept").status_code == 200
 
 

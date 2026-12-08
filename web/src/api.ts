@@ -73,24 +73,26 @@ export const api = {
     const body = (await response.json()) as { error?: { message?: string } };
     return body.error?.message ?? "The passphrase was refused.";
   },
-  /** GET /api/tables */
-  listTables: () => call<Table[]>("/api/tables"),
-  /** POST /api/tables: one result for each file, in the order sent. */
+  /** GET /api/notes/{id}/tables: the open note's tables. Each note has its own. */
+  listTables: () => call<Table[]>(`/api/notes/${NOTE}/tables`),
+  /** POST /api/notes/{id}/tables: one result for each file, in the order sent. */
   uploadTables(files: File[]): Promise<UploadResult[]> {
     const form = new FormData();
     files.forEach((file) => form.append("files", file));
-    return call<UploadResult[]>("/api/tables", { method: "POST", body: form });
+    return call<UploadResult[]>(`/api/notes/${NOTE}/tables`, { method: "POST", body: form });
   },
-  /** DELETE /api/tables/{id} */
-  deleteTable: (id: string) => call<{ ok: boolean }>(`/api/tables/${id}`, { method: "DELETE" }),
-  /** GET /api/tables/{id}/rows, through the lens when there is one. */
-  rows: (id: string, lens?: Lens | null) => call<RowsView>(`/api/tables/${id}/rows?limit=100${lensQuery(lens)}`),
+  /** DELETE /api/notes/{id}/tables/{table}: hidden at once, so Undo can bring it back. */
+  deleteTable: (id: string) => call<{ ok: boolean }>(`/api/notes/${NOTE}/tables/${id}`, { method: "DELETE" }),
+  /** POST /api/notes/{id}/tables/{table}/restore: Undo of a delete. */
+  restoreTable: (id: string) => call<{ ok: boolean }>(`/api/notes/${NOTE}/tables/${id}/restore`, { method: "POST" }),
+  /** GET /api/notes/{id}/tables/{table}/rows, through the lens when there is one. */
+  rows: (id: string, lens?: Lens | null) => call<RowsView>(`/api/notes/${NOTE}/tables/${id}/rows?limit=100${lensQuery(lens)}`),
   /** GET /api/notes/{id}/rows/{element}: the first rows of a step, or of the step an output is. */
   elementRows: (id: string, lens?: Lens | null) => call<RowsView>(`/api/notes/${NOTE}/rows/${id}?limit=100${lensQuery(lens)}`),
-  /** GET /api/tables/{id}/rows.csv or /api/notes/{id}/rows/{element}.csv: every row that passes, as a file.
+  /** GET /api/notes/{id}/tables/{table}/rows.csv or /api/notes/{id}/rows/{element}.csv: every row that passes, as a file.
    * Resolves to whether the file stopped at the server's cap. */
   async download(id: string, input: boolean, lens: Lens, cols: string[], name: string): Promise<boolean> {
-    const path = input ? `/api/tables/${id}/rows.csv` : `/api/notes/${NOTE}/rows/${id}.csv`;
+    const path = input ? `/api/notes/${NOTE}/tables/${id}/rows.csv` : `/api/notes/${NOTE}/rows/${id}.csv`;
     const response = await fetch(`${path}?${lensQuery(lens, cols).slice(1)}`, { credentials: "same-origin" });
     if (response.status === 401) throw new SignedOut();
     if (!response.ok) throw new Error(`The rows could not be downloaded (status ${response.status}).`);
@@ -157,6 +159,8 @@ export const api = {
   listNotes: () => call<NoteItem[]>("/api/notes"),
   /** POST /api/notes: a new empty note. */
   newNote: () => call<NoteItem>("/api/notes", { method: "POST" }),
-  /** DELETE /api/notes/{id}: the note, its versions, runs and chat. Refused for the only note. */
+  /** DELETE /api/notes/{id}/content: Clear this note. Everything in it goes; its name stays. */
+  clearNote: () => call<{ ok: boolean }>(`/api/notes/${NOTE}/content`, { method: "DELETE" }),
+  /** DELETE /api/notes/{id}: the note, its versions, runs, chat and tables. Refused for the only note. */
   deleteNote: (id: string) => call<{ ok: boolean }>(`/api/notes/${id}`, { method: "DELETE" }),
 };

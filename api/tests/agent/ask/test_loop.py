@@ -308,7 +308,7 @@ def a_check(cid: str, on: str, query: str) -> dict[str, str]:
     return {"id": cid, "on": on, "title": f"Rule {cid}", "sql": query}
 
 
-def test_a_check_only_ask_keeps_every_step_and_is_current_at_once(workspace: list[Table]) -> None:
+def test_a_check_only_ask_keeps_every_step_and_waits_as_a_draft(workspace: list[Table]) -> None:
     ask("one", turn(use("save_note", note_args(workspace))), turn(text("first")))
     rule = a_check("c1", "s1", "select * from big where customer is null")
     done = ask(
@@ -317,8 +317,8 @@ def test_a_check_only_ask_keeps_every_step_and_is_current_at_once(workspace: lis
         turn(text("Added.")),
     )
     block = done["result"]
-    assert block["version"] == 2 and block["reran"] == 0 and block["draft"] is False
-    assert current_version() == 2
+    assert block["version"] == 2 and block["reran"] == 0 and block["draft"] is True
+    assert current_version() == 1  # G9: only Accept makes it a version
     assert [s["state"] for s in block["steps"]] == ["reused", "reused"]
     assert block["diff"]["added"] == [{"id": "c1", "title": "Rule c1"}]
     assert block["checks"] == {

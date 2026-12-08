@@ -22,7 +22,7 @@ def add(note_id: str, forms: list[Form]) -> tuple[list[dict[str, Any]], list[dic
         found = shown.load(conn, note_id)
         for raw in forms:
             form = tidy(raw)
-            where = place(conn, found, form.on)
+            where = place(conn, note_id, found, form.on)
             why = where if isinstance(where, str) else problems(form, where[2])
             if why is None and len(kept) >= settings.MAX_VISUALS:
                 why = FULL

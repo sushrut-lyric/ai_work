@@ -30,7 +30,7 @@ def built(client: TestClient, tables: list[Table]) -> dict[str, Any]:
 
 
 def replace(client: TestClient, data: bytes) -> dict[str, Any]:
-    sent = client.post("/api/tables", files=[("files", (CUSTOMERS, data))]).json()
+    sent = client.post(f"/api/notes/{NOTE}/tables", files=[("files", (CUSTOMERS, data))]).json()
     assert len(sent) == 1
     result: dict[str, Any] = sent[0]
     return result

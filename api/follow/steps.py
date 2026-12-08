@@ -55,7 +55,7 @@ def load(conn: psycopg.Connection[Any], note_id: str, element: str) -> Walk:
         raise AppError("not_found", NOT_RUN)
     ran = runs.state_of(conn, picked.run_id)["steps"]
     done = [s for s in picked.note.steps if ran.get(s.id, {}).get("state") in ("ran", "reused")]
-    columns = {t["name"]: list(t["columns"]) for t in tables.list_tables(conn)}
+    columns = {t["name"]: list(t["columns"]) for t in tables.list_tables(conn, note_id)}
     columns |= {s.table: list(ran[s.id]["columns"]) for s in done}
     columns_of = {table: [c["name"] for c in cs] for table, cs in columns.items()}
     ids = {name: f"t_{name}" for name in columns} | {s.table: s.id for s in done}

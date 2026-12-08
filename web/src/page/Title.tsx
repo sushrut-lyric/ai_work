@@ -11,6 +11,7 @@ import { Find } from "./Find";
 import type { Names } from "./elements";
 
 type Props = {
+  title: string; // the note's name, at any stage (G3)
   tables: number;
   note: NoteView | null;
   version: number | null;
@@ -51,11 +52,13 @@ function Facts({ tables, note, version, menu }: Pick<Props, "tables" | "note" | 
   return <>A new note. Nothing here yet.</>;
 }
 
-export function Title({ tables, note, version, names, onNames, allOpen, onExpandAll, onRename, notesMenu, versionsMenu, stale, strip, onFind }: Props) {
+export function Title({ title, tables, note, version, names, onNames, allOpen, onExpandAll, onRename, notesMenu, versionsMenu, stale, strip, onFind }: Props) {
   return (
     <section id="title" className="k-title">
       <div style={{ minWidth: 0 }}>
-        <h1>{note ? <Editable id="note-title" value={note.title} can={onRename !== null} onSave={(name) => onRename?.(name)} /> : "Untitled transform"}</h1>
+        <h1>
+          <Editable id="note-title" value={title} can={onRename !== null} onSave={(name) => onRename?.(name)} />
+        </h1>
         <div className="k-facts">
           <Facts tables={tables} note={note} version={version} menu={Boolean(versionsMenu)} />
         </div>

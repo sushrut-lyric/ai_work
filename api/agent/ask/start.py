@@ -25,8 +25,8 @@ def begin(ask_id: int) -> tuple[Context, Messages]:
             h | {"did": result.one_line(h["reply"], h["result"])}
             for h in store.finished(conn, note_id, settings.HISTORY_ASKS)
         ]
-        found = [intake.as_table(r) for r in tables.list_tables(conn)]
-        profiles = tables.profiles(conn)
+        found = [intake.as_table(r) for r in tables.list_tables(conn, note_id)]
+        profiles = tables.profiles(conn, note_id)
         current = notes.current(conn, note_id)
         run_id = runs.run_of_current(conn, note_id)
         ran_all = runs.state_of(conn, run_id) if run_id else {"steps": {}, "checks": {}}
