@@ -23,10 +23,13 @@ def client(workspace: list[Table], monkeypatch: pytest.MonkeyPatch) -> TestClien
     return session
 
 
+TEXT_OK = {"type": "text", "text": "ok"}
+
+
 def say(
     client: TestClient, call: dict[str, Any], attached: list[Any] | None = None
 ) -> dict[str, Any]:
-    replay.scripted.load([turn(call), turn({"type": "text", "text": "ok"})])
+    replay.scripted.load([turn(call), turn(TEXT_OK)])
     client.post(f"/api/notes/{NOTE}/asks", json={"text": "go", "attached": attached or []})
     return wait_until_idle(client)
 
@@ -110,6 +113,19 @@ def test_what_was_attached_reaches_the_model(client: TestClient, workspace: list
     assert '"attached":[{"type":"step","id":"s2"' in context and "join" in context
     assert '{"type":"group","id":"g1","name":' in context and '"steps":[{"id":"s1"' in context
     assert state["chat"][-1]["attached"] == [item, group]
+
+
+def test_fewer_steps_reaches_the_model_and_more_is_the_default(
+    client: TestClient, workspace: list[Table]
+) -> None:
+    replay.scripted.load([turn(use("save_note", note_args(workspace))), turn(TEXT_OK)])
+    client.post(f"/api/notes/{NOTE}/asks", json={"text": "go", "steps": "fewest"})
+    wait_until_idle(client)
+    assert '"steps":"fewest"' in replay.scripted.calls[0]["messages"][0]["content"][0]["text"]
+    say(client, use("run_query", {"sql": "select 1"}))
+    assert '"steps":"clear"' in replay.scripted.calls[0]["messages"][0]["content"][0]["text"]
+    wrong = client.post(f"/api/notes/{NOTE}/asks", json={"text": "go", "steps": "most"})
+    assert wrong.status_code == 422
 
 
 def test_a_check_the_agent_adds_is_a_draft_and_runs_no_step(

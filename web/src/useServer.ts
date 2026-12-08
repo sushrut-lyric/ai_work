@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { SignedOut, api, openNote } from "./api";
-import type { Attached, NoteItem, NoteState, Rejection, Table } from "./types";
+import type { Attached, NoteItem, NoteState, Rejection, Steps, Table } from "./types";
 
 const POLL_MS = 1000; // while the agent works, the state is read this often
 
@@ -102,8 +102,8 @@ export function useServer() {
   );
 
   const ask = useCallback(
-    async (text: string, attached: Attached[] = [], planFirst = false): Promise<boolean> => {
-      const started = await guard(() => api.ask(text, attached, planFirst));
+    async (text: string, attached: Attached[] = [], planFirst = false, steps: Steps = "clear"): Promise<boolean> => {
+      const started = await guard(() => api.ask(text, attached, planFirst, steps));
       await refreshNote();
       return Boolean(started);
     },

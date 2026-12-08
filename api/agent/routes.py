@@ -1,7 +1,7 @@
 # The note API: HTTP only. Ask, read the state, undo, decide on a draft or a plan, and the
 # direct actions: rename, remove a check, delete the note.
 import threading
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import psycopg
 from fastapi import APIRouter, BackgroundTasks
@@ -29,6 +29,7 @@ class AskBody(BaseModel):
     text: Text
     attached: list[Any] = []  # what the builder pointed at with @: a step, a line, a check, a group
     plan_first: bool = False  # keep the first note as a plan, and run nothing
+    steps: Literal["fewest", "clear"] = "clear"  # Fewer steps, or More steps: one idea each (G8)
 
 
 class NameBody(BaseModel):
@@ -59,7 +60,14 @@ def start_ask(note_id: str, body: AskBody) -> dict[str, int]:
             raise AppError("table_missing", "Upload a table first, then say what you need.")
         version = skill_files.version()
         ask_id = store.create(
-            conn, note_id, body.text, body.attached, settings.MODEL, version, body.plan_first
+            conn,
+            note_id,
+            body.text,
+            body.attached,
+            settings.MODEL,
+            version,
+            body.plan_first,
+            body.steps,
         )
     threading.Thread(target=loop.answer, args=(ask_id,), daemon=True).start()
     return {"ask_id": ask_id}

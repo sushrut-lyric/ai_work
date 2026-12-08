@@ -19,7 +19,7 @@ import { ClearBox } from "./page/ClearBox";
 import { pathOf } from "./page/path";
 import { Stale } from "./page/Stale";
 import { stateWord, Title } from "./page/Title";
-import type { Attached, Table } from "./types";
+import type { Attached, Steps, Table } from "./types";
 import { useEdit } from "./useEdit";
 import { useFresh } from "./useFresh";
 import { followLook, useFollow } from "./useFollow";
@@ -41,6 +41,7 @@ export function App() {
   const [said, setSaid] = useState<Said[]>([]);
   const [att, setAtt] = useState<Attached[]>([]); // what @ points the next ask at
   const [planFirst, setPlanFirst] = useState(false);
+  const [steps, setSteps] = useState<Steps>("clear");
   const [clearAsk, setClearAsk] = useState(false);
   const fresh = useFresh();
   const { open, explore } = useOpening(note, view, state?.chat.at(-1));
@@ -89,7 +90,7 @@ export function App() {
   };
   const ask = async (words: string) => {
     fresh.clear();
-    const started = await server.ask(words, att, planFirst && !state?.note);
+    const started = await server.ask(words, att, planFirst && !state?.note, steps);
     if (started) setAtt([]);
     return started;
   };
@@ -159,6 +160,8 @@ export function App() {
           onPlan={ed.plan}
           planFirst={server.loaded && !note ? planFirst : null}
           onPlanFirst={setPlanFirst}
+          steps={steps}
+          onSteps={setSteps}
           onWide={panels.toggleWide}
           onDrag={panels.dragAgent}
           onReset={panels.resetAgent}

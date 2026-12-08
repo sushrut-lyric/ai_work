@@ -1,6 +1,6 @@
 # Build a note
 
-The state is `none` or `plan`: you are asked to make the first note from the builder's words. Follow the five steps in order. With `plan`, read the section at the end before step 3.
+The state is `none` or `plan`: you are asked to make the first note from the builder's words. Follow the five steps in order. With `plan`, read the section at the end before step 3. With `steps` `fewest`, read the section "When `steps` is `fewest`" before step 2.
 
 ## 1 Understand
 
@@ -42,3 +42,12 @@ The builder turned on Plan first: they want to read the steps before anything ru
 2. If the message holds a note, it is the plan kept so far: the builder is saying what to change in it. Save the whole revised plan with `save_note`, keeping the ids of steps you did not change.
 3. Look at the data in step 1 as for a build: a plan must be one that would run. You cannot check the output's values in step 4, because nothing ran: skip that part and do not name a row count.
 4. In the reply, say it is a plan and nothing has run, and that the builder can build it from the tray or say what to change.
+
+
+## When `steps` is `fewest`
+
+The builder turned on Fewer steps: they want the shortest note that does the job, and will read the SQL rather than one card per idea.
+
+1. Use as few steps as one SELECT each allows. Clean, filter, join and calculate in the same step when one SELECT can do it. Start a new step only where SQL needs one, or where a value must be checked on its own.
+2. When the ask only verifies the tables (find duplicates, rows that break a rule, values that do not match), save the checks and no output: `outputs` is an empty list. The steps are the ones the checks read, often none beyond reading the tables in a first step.
+3. Everything else is as in a build: look at the data, record assumptions, write checks, verify. Fewer steps is never a reason to skip a check or an assumption.

@@ -11,7 +11,7 @@ The state is `built` or `draft` and the builder wants something different: anoth
 
 ## 2 Plan
 
-1. **The fewest operations.** Change the step that holds the thing asked about, and nothing else. Steps after it run again by themselves when their input changes: do not put them unless their SQL must change.
+1. **The fewest operations.** Change the step that holds the thing asked about, and nothing else. With `steps` `fewest`, something new goes into the step it follows when one SELECT can do both, rather than a new step; never merge steps the builder did not ask about. Steps after it run again by themselves when their input changes: do not put them unless their SQL must change.
 2. Keep the `id` and the `table` of every step you change. A new step gets a new id, the next free one, and an `after`: the id of the step it follows.
 3. A step you delete: fix or delete, in the same call, every step, output and check that reads it.
 4. Inside a step you change, keep every part you do not need to touch exactly as it is, word for word, plain line included. Change the part that holds the value, and its plain line so it says the new value.

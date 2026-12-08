@@ -215,7 +215,11 @@ export type ChatItem = {
   // for an ask that made a draft, the status of its version: draft (waiting), current or old
   // (accepted), rejected, replaced
   draft: string | null;
+  steps: Steps; // what the ask box said: Fewer steps or More steps (G8)
 };
+
+/** Fewer steps, or More steps: one idea per step. */
+export type Steps = "fewest" | "clear";
 
 export type Busy = { ask_id: number; text: string; status: string };
 

@@ -18,6 +18,7 @@ def context(
     history: list[dict[str, Any]],
     rows: dict[str, int | None] | None = None,
     checks: dict[str, dict[str, Any]] | None = None,
+    steps: str = "clear",
 ) -> str:
     """The state, the tables with their profiles, the note with its rows, and the last asks."""
     tables = [
@@ -34,6 +35,7 @@ def context(
     earlier = [{"asked": h["text"], "said": h["reply"], "did": h["did"]} for h in history]
     body = {
         "state": ctx.state,  # none, plan, built or draft
+        "steps": steps,  # fewest or clear: the builder's choice in the ask box (G8)
         "tables": tables,
         "note": note.model_dump() if note else None,
         "rows_of_each_step": rows or {},

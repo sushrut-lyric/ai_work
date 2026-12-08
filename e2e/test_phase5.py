@@ -118,3 +118,43 @@ def test_a_reply_is_drawn_as_paragraphs_and_a_list(page: Page) -> None:
     expect(last.locator("li")).to_have_count(2, timeout=BUILD_MS)
     expect(last.locator("li b").first).to_have_text("Stock date:")
     expect(last.locator("p")).to_have_text("It covers two things.")
+
+
+def test_fewer_steps_builds_a_note_that_only_checks(page: Page) -> None:
+    page.locator("#notes-btn").click()
+    page.locator("#new-note").click()
+    expect(page.locator('[data-el="o1"]')).to_have_count(
+        0
+    )  # the new note is open: tables are its own
+    page.set_input_files("input[type=file]", [str(FIXTURES / "Container options.csv")])
+    expect(page.locator('[data-el="t_container_options"]')).to_contain_text("1,347")
+    page.locator("#steps-fewest").click()
+    only = {
+        "title": "Container sizes",
+        "steps": [
+            {
+                "id": "s1",
+                "table": "sizes",
+                "title": "Read the container options",
+                "tag": "clean",
+                "parts": [{"line": None, "sql": "select * from container_options"}],
+            }
+        ],
+        "outputs": [],
+        "checks": [
+            {
+                "id": "c1",
+                "on": "s1",
+                "title": "Every option has a size",
+                "sql": "select * from sizes where container_size is null",
+            }
+        ],
+        "assumptions": [],
+    }
+    turns("save_note", only, "Checked it.")
+    ask(page, "Does every container option have a size?")
+    expect(page.locator('[data-el="c1"]')).to_be_visible(timeout=BUILD_MS)
+    expect(page.locator("#steps-mode input[value=fewest]")).to_be_checked()
+    expect(page.locator(".msg.me").last).to_contain_text("Fewer steps")
+    sent = scripted.calls[0]["messages"][0]["content"][0]["text"]
+    assert '"steps":"fewest"' in sent

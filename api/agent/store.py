@@ -17,13 +17,15 @@ def create(
     model: str | None,  # None for a press of Run: no model is called
     skill_version: str | None,
     plan_first: bool = False,
+    steps: str = "clear",
 ) -> int:
     try:
         with conn.transaction():
             row = conn.execute(
-                "insert into app.asks (note_id, text, attached, model, skill_version, plan_first) "
-                "values (%s, %s, %s, %s, %s, %s) returning id",
-                (note_id, text, Jsonb(attached), model, skill_version, plan_first),
+                "insert into app.asks "
+                "(note_id, text, attached, model, skill_version, plan_first, steps) "
+                "values (%s, %s, %s, %s, %s, %s, %s) returning id",
+                (note_id, text, Jsonb(attached), model, skill_version, plan_first, steps),
             ).fetchone()
     except psycopg.errors.UniqueViolation:
         raise AppError(
@@ -35,12 +37,12 @@ def create(
 
 def get(conn: psycopg.Connection[Any], ask_id: int) -> dict[str, Any]:
     row = conn.execute(
-        "select id, note_id, text, attached, status, events, plan_first from app.asks "
+        "select id, note_id, text, attached, status, events, plan_first, steps from app.asks "
         "where id = %s",
         (ask_id,),
     ).fetchone()
     assert row is not None
-    keys = ("id", "note_id", "text", "attached", "status", "events", "plan_first")
+    keys = ("id", "note_id", "text", "attached", "status", "events", "plan_first", "steps")
     return dict(zip(keys, row, strict=True))
 
 
@@ -103,13 +105,13 @@ def chat(conn: psycopg.Connection[Any], note_id: str) -> list[dict[str, Any]]:
     rows = conn.execute(
         "select a.id, a.text, a.attached, a.status, a.reply, a.result, "
         "case when (a.result ->> 'draft')::boolean then v.status end, "
-        "case when a.status = 'running' then a.events end "
+        "case when a.status = 'running' then a.events end, a.steps "
         "from app.asks a left join app.versions v "
         "on v.note_id = a.note_id and v.n = (a.result ->> 'version')::int "
         "where a.note_id = %s order by a.id",
         (note_id,),
     ).fetchall()
-    keys = ("id", "text", "attached", "status", "reply", "result", "draft", "events")
+    keys = ("id", "text", "attached", "status", "reply", "result", "draft", "events", "steps")
     return [dict(zip(keys, r, strict=True)) for r in rows]
 
 

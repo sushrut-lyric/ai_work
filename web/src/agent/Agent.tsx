@@ -1,10 +1,10 @@
 // The agent panel on the left: the chat, what the agent is doing, and the ask box.
-import { Button, Switch, Textarea, Tooltip } from "@mantine/core";
+import { Button, SegmentedControl, Switch, Textarea, Tooltip } from "@mantine/core";
 import { useEffect, useRef } from "react";
 
 import { I } from "../base/icons";
 import { Splitter } from "../base/Splitter";
-import type { Attached, Busy, ChatItem, NoteView } from "../types";
+import type { Attached, Busy, ChatItem, NoteView, Steps } from "../types";
 import { Messages, type Said } from "./Messages";
 import { PlanTray } from "./PlanTray";
 import { Tray } from "./Tray";
@@ -34,6 +34,8 @@ type Props = {
   onPlan: (build: boolean) => Promise<void>;
   planFirst: boolean | null; // null once a note exists: the switch is only for the first build
   onPlanFirst: (on: boolean) => void;
+  steps: Steps;
+  onSteps: (steps: Steps) => void;
   onWide: () => void;
   onDrag: (x: number) => void;
   onReset: () => void;
@@ -54,7 +56,7 @@ export const WIDE = 500; // at this width or more the button makes the agent nar
 
 export function Agent(props: Props) {
   const { open, onOpen, said, chat, busy, tables, width, version, canUndo, text, onText, onAsk, onSee, onUndo } = props;
-  const { draft, att, onToggleAtt, onDecide, plan, onPlan, planFirst, onPlanFirst, onWide, onAssume, onDrag, onReset, onExplore } = props;
+  const { draft, att, onToggleAtt, onDecide, plan, onPlan, planFirst, onPlanFirst, steps, onSteps, onWide, onAssume, onDrag, onReset, onExplore } = props;
   const end = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
@@ -168,11 +170,37 @@ export function Agent(props: Props) {
           {planFirst !== null && tables > 0 && (
             <Switch id="plan-first" size="xs" label="Plan first" checked={planFirst} onChange={(e) => onPlanFirst(e.currentTarget.checked)} />
           )}
+          {tables > 0 && !draft && <StepsToggle steps={steps} onSteps={onSteps} />}
           <Button id="send" size="compact-xs" variant="filled" color="dark" ml="auto" disabled={off || !text.trim()} onClick={() => void send()}>
             {busy ? "Working" : "Send"}
           </Button>
         </div>
       </div>
     </aside>
+  );
+}
+
+const FEWER = "Fewer steps. For a quick check or a one-off answer: the agent does the work in as few steps as it can, and builds no output when you only asked to check something.";
+const MORE = "One idea per step. For a pipeline you will keep and change: each step does one thing, so you can read it, follow a row through it and change one part without touching the rest.";
+
+/** G8: sent with each ask. Small, beside Plan first. */
+function StepsToggle({ steps, onSteps }: { steps: Steps; onSteps: (steps: Steps) => void }) {
+  const tip = (id: string, label: string, words: string) => (
+    <Tooltip label={words} withArrow multiline w={250} openDelay={250}>
+      <span id={id}>{label}</span>
+    </Tooltip>
+  );
+  return (
+    <SegmentedControl
+      id="steps-mode"
+      className="px-steps"
+      size="xs"
+      value={steps}
+      onChange={(v) => onSteps(v as Steps)}
+      data={[
+        { value: "fewest", label: tip("steps-fewest", "Fewer steps", FEWER) },
+        { value: "clear", label: tip("steps-clear", "More steps", MORE) },
+      ]}
+    />
   );
 }

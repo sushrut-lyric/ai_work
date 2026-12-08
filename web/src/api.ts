@@ -1,5 +1,5 @@
 // The one file that knows a URL. Every call the page makes to the server is a function here.
-import type { Attached, CodeBlock, Current, ColumnProfile, FollowAsk, FollowedAt, LeftOut, Lens, NoteItem, NoteState, Ran, RowsView, Table, UploadResult, VersionItem, Visual, VisualForm } from "./types";
+import type { Attached, CodeBlock, Current, ColumnProfile, FollowAsk, FollowedAt, LeftOut, Lens, NoteItem, NoteState, Ran, RowsView, Steps, Table, UploadResult, VersionItem, Visual, VisualForm } from "./types";
 
 const OPEN_KEY = "poc-note"; // the note this browser opened last
 const FIRST_NOTE = "n1";
@@ -117,11 +117,11 @@ export const api = {
   /** GET /api/notes/{id}: the whole state of the note, and what the agent is doing. */
   getNote: () => call<NoteState>(`/api/notes/${NOTE}`),
   /** POST /api/notes/{id}/asks: starts an ask and answers at once. */
-  ask: (text: string, attached: Attached[], planFirst = false) =>
+  ask: (text: string, attached: Attached[], planFirst = false, steps: Steps = "clear") =>
     call<{ ask_id: number }>(`/api/notes/${NOTE}/asks`, {
       method: "POST",
       headers: JSON_HEADERS,
-      body: JSON.stringify({ text, attached, plan_first: planFirst }),
+      body: JSON.stringify({ text, attached, plan_first: planFirst, steps }),
     }),
   /** POST /api/notes/{id}/draft/accept: the draft becomes current. It has run, so nothing runs. */
   acceptDraft: () => call<{ version: number }>(`/api/notes/${NOTE}/draft/accept`, { method: "POST" }),

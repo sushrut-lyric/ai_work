@@ -65,6 +65,7 @@ export function Messages({ said, chat, busy, version, canUndo, ...moves }: Props
               </div>
             )}
             <div>{m.text}</div>
+            {m.steps === "fewest" && <div className="k-meta" style={{ marginTop: 4 }}>Fewer steps</div>}
           </div>
           {m.status !== "running" && (
             <div className="msg">

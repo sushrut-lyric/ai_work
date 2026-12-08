@@ -99,8 +99,8 @@ def problems(note: Note, table_names: list[str]) -> list[Problem]:
 def _shape_problems(note: Note, inputs: set[str], add: Any) -> None:
     if not note.steps:
         add("note", "A note needs at least one step.")
-    if not note.outputs:
-        add("note", "A note needs at least one output.")
+    if not note.outputs and not note.checks:  # a note that only verifies has checks alone (G8)
+        add("note", "A note needs at least one output or one check.")
     if len(note.steps) > settings.MAX_STEPS:
         add(
             "note",

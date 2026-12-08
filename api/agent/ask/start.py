@@ -48,7 +48,7 @@ def begin(ask_id: int) -> tuple[Context, Messages]:
         cid: {"state": c["state"], "rows": c["rows"], "error": c["error"]}
         for cid, c in ran_all["checks"].items()
     }
-    body = prompt.context(ctx, ctx.before, history, rows, ended)
+    body = prompt.context(ctx, ctx.before, history, rows, ended, ask["steps"])
     if draft and draft_ran:
         body = prompt.with_draft(body, draft[1], draft_ran)
     if ask["attached"]:
