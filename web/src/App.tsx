@@ -1,7 +1,7 @@
 // The page: header, agent, the note's page with its cards, details, the table under it, and the code.
 import { useState } from "react";
 
-import { Agent, type Said } from "./agent/Agent";
+import { Agent } from "./agent/Agent";
 import { openNote } from "./api";
 import { LyricHeader, LyricSecondaryHeader } from "./base/header";
 import { Toast } from "./base/parts";
@@ -10,20 +10,20 @@ import { Details } from "./details/Details";
 import { TableBelow } from "./details/TableBelow";
 import { checkLookOf } from "./checkLook";
 import { Login } from "./Login";
-import { find, readersOf, label, refOf, type El } from "./page/elements";
-import type { Look } from "./page/look";
+import { find, label, refOf, type El } from "./page/elements";
 import { FreshStrip } from "./page/FreshStrip";
 import { FollowStrip } from "./page/FollowStrip";
 import { menusOf } from "./page/Menus";
 import { Page } from "./page/Page";
 import { ClearBox } from "./page/ClearBox";
-import { pathOf } from "./page/path";
 import { Stale } from "./page/Stale";
 import { stateWord, Title } from "./page/Title";
-import type { Attached, Steps, Table } from "./types";
+import type { Table } from "./types";
+import { useAsk } from "./useAsk";
 import { useEdit } from "./useEdit";
 import { useFresh } from "./useFresh";
-import { followLook, useFollow } from "./useFollow";
+import { useFollow } from "./useFollow";
+import { lookOf, nameIn } from "./pageLook";
 import { useOpening } from "./useOpening";
 import { usePanels } from "./usePanels";
 import { useServer } from "./useServer";
@@ -38,11 +38,6 @@ export function App() {
   const plan = note?.status === "plan" ? note : null;
   const busy = state?.busy ?? null;
   const [showChecks, setShowChecks] = useState(true);
-  const [text, setText] = useState(""); // what is typed in the ask box, which a slot can start for the builder
-  const [said, setSaid] = useState<Said[]>([]);
-  const [att, setAtt] = useState<Attached[]>([]); // what @ points the next ask at
-  const [planFirst, setPlanFirst] = useState(false);
-  const [steps, setSteps] = useState<Steps>("clear");
   const [clearAsk, setClearAsk] = useState(false);
   const fresh = useFresh();
   const { open, explore } = useOpening(note, view, state?.chat.at(-1));
@@ -50,12 +45,8 @@ export function App() {
   const table = tables.find((t) => t.id === view.sel);
   const el: El | null = !view.sel ? null : note ? find(note, view.sel) : table ? { kind: "input", id: table.id, x: { ...table, used: false, read_by: [] } } : null;
   const panels = usePanels(el !== null && view.detailsOpen && view.mode === "flow", () => view.setDetailsOpen(false));
-  const prefill = (words: string, at: Attached[]) => {
-    setText(words);
-    setAtt(at);
-    panels.setAgentOpen(true);
-    setTimeout(() => document.querySelector<HTMLTextAreaElement>("#composer textarea")?.focus(), 80);
-  };
+  const box = useAsk({ server, openAgent: () => panels.setAgentOpen(true), onAsk: fresh.clear });
+  const prefill = box.prefill;
   const built = note !== null && (note.status === "current" || note.status === "draft");
   const ed = useEdit({ server, note, canEdit: built && !draft && !busy, names: view.names, prefill, onGone: () => view.setSel(null) });
   const stamp = `${openNote.current()}:${state?.version ?? 0}:${note?.status ?? ""}:${state?.chat.length ?? 0}`; // rows are read again when it moves
@@ -63,48 +54,15 @@ export function App() {
 
   if (server.signedOut) return <Login onDone={() => window.location.reload()} />;
 
-  const focus = view.hov ?? view.sel;
-  const toggleAtt = (item: Attached) => {
-    setAtt((a) => (a.some((x) => x.key === item.key) ? a.filter((x) => x.key !== item.key) : [...a, item]));
-    panels.setAgentOpen(true);
-  };
-  const canPoint = note !== null && note.status !== "building" && !busy;
-  const atLook = canPoint ? { keys: att.map((a) => a.key), toggle: toggleAtt, refOf: (id: string) => refOf(note, id, view.names) } : null;
-  const look: Look = {
-    names: view.names,
-    sel: view.sel,
-    focus,
-    peek: view.peek,
-    path: note && focus ? pathOf(note.edges, focus) : null,
-    onOpen: open,
-    onHover: view.setHov,
-    draft: draft !== null,
-    at: atLook,
-    edit: ed.edit,
-    fresh: draft ? null : fresh.fresh?.marks ?? null,
-    tables: busy || draft ? null : { remove: (id, name) => void ed.deleteTable(id, name), readers: (id) => readersOf(note, id) },
-    follow: followLook(trace.follow, note),
-  };
-  const nameOf = (id: string) => {
-    const found = note ? find(note, id) : null;
-    return found ? label(found, view.names) : id;
-  };
-  const ask = async (words: string) => {
-    fresh.clear();
-    const started = await server.ask(words, att, planFirst && !state?.note, steps);
-    if (started) setAtt([]);
-    return started;
-  };
-  const upload = async (files: File[]) => {
-    const done = await server.upload(files);
-    if (done) setSaid((before) => [...before, done]);
-  };
+  const looks = { view, note, draft: draft !== null, busy: busy !== null, att: box.att, toggleAtt: box.toggleAtt, open, edit: ed.edit, marks: fresh.fresh?.marks ?? null, deleteTable: (id: string, name: string) => void ed.deleteTable(id, name), follow: trace.follow };
+  const look = lookOf(looks);
+  const atLook = look.at;
+  const nameOf = nameIn(note, view);
   const remove = (target: Table) => void ed.deleteTable(target.id, target.name);
   const switchNote = async (act: () => Promise<unknown>) => {
     view.setSel(null);
     fresh.clear();
-    setSaid([]);
-    setAtt([]);
+    box.reset();
     await act();
   };
   const allOpen = view.shut.length === 0;
@@ -136,22 +94,22 @@ export function App() {
         <Agent
           open={panels.agentOpen}
           onOpen={panels.setAgentOpen}
-          said={said}
+          said={box.said}
           chat={state?.chat ?? []}
           busy={busy}
           tables={tables.length}
           width={panels.agentW}
           version={state?.version ?? null}
           canUndo={state?.can_undo ?? false}
-          text={text}
-          onText={setText}
-          onAsk={ask}
+          text={box.text}
+          onText={box.setText}
+          onAsk={box.ask}
           onSee={open}
           onExplore={explore}
           onUndo={() => { fresh.clear(); void ed.undo(); }}
           draft={draft}
-          att={att}
-          onToggleAtt={toggleAtt}
+          att={box.att}
+          onToggleAtt={box.toggleAtt}
           onDecide={async (accept) => {
             const was = draft;
             const version = await ed.decide(accept);
@@ -159,10 +117,10 @@ export function App() {
           }}
           plan={plan}
           onPlan={ed.plan}
-          planFirst={server.loaded && !note ? planFirst : null}
-          onPlanFirst={setPlanFirst}
-          steps={steps}
-          onSteps={setSteps}
+          planFirst={server.loaded && !note ? box.planFirst : null}
+          onPlanFirst={box.setPlanFirst}
+          steps={box.steps}
+          onSteps={box.setSteps}
           onWide={panels.toggleWide}
           onDrag={panels.dragAgent}
           onReset={panels.resetAgent}
@@ -209,7 +167,7 @@ export function App() {
                           onToggle={view.toggleGroup}
                           showChecks={showChecks}
                           onShowChecks={setShowChecks}
-                          onFiles={upload}
+                          onFiles={box.upload}
                         />
                       </>
                     )}

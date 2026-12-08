@@ -174,6 +174,8 @@ def test_find_opens_a_card_in_a_closed_group(page: Page) -> None:
 def test_a_large_note_opens_with_its_groups_closed(page: Page) -> None:
     page.locator("#notes-btn").click()
     page.locator("#new-note").click()  # save_note builds only a note with nothing in it yet
+    expect(page.locator(".k-facts")).to_contain_text("A new note")  # with its own tables (G4)
+    page.set_input_files("input[type=file]", [str(FIXTURES / name) for name in FILES])
     expect(page.locator(".k-facts")).to_contain_text("Nothing is built yet")
     turns("save_note", large_note(), "Built.")
     ask(page, "Price each ocean carrier, then copy the output 35 times.")
