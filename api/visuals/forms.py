@@ -47,6 +47,19 @@ def remove(note_id: str, visual_id: str) -> dict[str, Any]:
     return gone
 
 
+def rename(note_id: str, visual_id: str, title: str) -> str:
+    """A visual's name, which nothing reads. Returns the name it had, for Undo."""
+    with db.connection() as conn:
+        kept = store.visuals_of(conn, note_id)
+        found = next((v for v in kept if v["id"] == visual_id), None)
+        if found is None:
+            raise AppError("not_found", NOT_HERE)
+        was = str(found["title"])
+        found["title"] = title.strip() or was
+        store.set_visuals(conn, note_id, kept)
+    return was
+
+
 def _next_id(kept: list[dict[str, Any]]) -> str:
     numbers = [int(v["id"][1:]) for v in kept if v["id"][1:].isdigit()]
     return f"v{max(numbers, default=0) + 1}"

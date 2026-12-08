@@ -13,6 +13,7 @@ from api.runs import store as runs
 from api.tables import intake
 from api.tables import store as tables
 from api.tables.schema import Table
+from api.visuals import store as visual_forms
 
 Messages = list[dict[str, Any]]
 
@@ -55,7 +56,9 @@ def begin(ask_id: int) -> tuple[Context, Messages]:
         # What the page shows: the draft if one waits, else the current version
         shown, shown_ran = (draft[1], draft_ran) if draft and draft_ran else (ctx.before, ran_all)
         groups = _groups(shown, shown_ran, found) if shown else []
-        body = prompt.with_attached(body, ask["attached"], shown, groups)
+        with db.connection() as conn:
+            drawn = visual_forms.visuals_of(conn, note_id)
+        body = prompt.with_attached(body, ask["attached"], shown, groups, drawn)
     content = [{"type": "text", "text": body}, {"type": "text", "text": ask["text"]}]
     return ctx, [{"role": "user", "content": content}]
 

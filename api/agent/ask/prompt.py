@@ -61,6 +61,7 @@ def with_attached(
     items: list[dict[str, Any]],
     note: Note | None,
     groups: list[dict[str, Any]] | None = None,
+    visuals: list[dict[str, Any]] | None = None,
 ) -> str:
     """What the builder pointed at with @, as id and SQL, so the agent knows which is meant.
 
@@ -68,7 +69,11 @@ def with_attached(
     """
     found = json.loads(body)
     found["attached"] = [
-        _group(i, note, groups or []) if i.get("type") == "group" else _resolve(i, note)
+        _group(i, note, groups or [])
+        if i.get("type") == "group"
+        else _visual(i, visuals or [])
+        if i.get("type") == "visual"
+        else _resolve(i, note)
         for i in items
         if isinstance(i, dict)
     ]
@@ -114,3 +119,15 @@ def _group(item: dict[str, Any], note: Note | None, groups: list[dict[str, Any]]
         "outputs": [{"id": i, "name": outputs.get(i)} for i in group["outputs"]],
         "tables": group["inputs"],
     }
+
+
+def _visual(item: dict[str, Any], visuals: list[dict[str, Any]]) -> dict[str, Any]:
+    """A visual as its form, the small form the server drew it from (G11)."""
+    said: dict[str, Any] = {"type": "visual", "id": item.get("id")}
+    found = next((v for v in visuals if v.get("id") == item.get("id")), None)
+    if found is None:
+        return said | {"title": item.get("label")}
+    form = {
+        k: found.get(k) for k in ("on", "kind", "agg", "measure", "by", "across") if found.get(k)
+    }
+    return said | {"title": found.get("title"), "form": form}

@@ -117,7 +117,7 @@ export type NoteView = {
 };
 
 /** What the builder points at with @. The server is told the type and id, and finds the SQL. */
-export type Attached = { key: string; type: "step" | "output" | "check" | "input" | "group" | "line"; id: string; label: string };
+export type Attached = { key: string; type: "step" | "output" | "check" | "input" | "group" | "line" | "visual"; id: string; label: string };
 
 /** One query for an output, from GET /api/notes/{id}/code. */
 export type CodeBlock = { output: string; table: string; steps: number; text: string };

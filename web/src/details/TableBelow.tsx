@@ -7,6 +7,7 @@ import { api } from "../api";
 import { fmt, plural } from "../base/format";
 import { I } from "../base/icons";
 import { stateOf, type El } from "../page/elements";
+import type { AtLook } from "../page/look";
 import type { Tab } from "../useView";
 import { sideWords } from "./Compared";
 import { saveCsv } from "./csv";
@@ -32,6 +33,7 @@ type Props = {
   nameOf: (id: string) => string; // a card's name, for Left out and a step that stops a follow
   onKeep: ((words: string, id: string) => void) | null; // Make it a step. null when the note cannot change now
   size: Size;
+  at: AtLook | null;
 };
 
 /** G1: the table fills the page, or keeps the height its top edge was dragged to. */
@@ -53,7 +55,7 @@ function tabsOf(el: El): [Tab, string][] {
   return [...both, ["before", `Only ${words.before}`], ["after", `Only ${words.after}`]];
 }
 
-export function TableBelow({ el, name, stamp, folded, onFold, tab: asked, onTab, say, find, nameOf, onKeep, size }: Props) {
+export function TableBelow({ el, name, stamp, folded, onFold, tab: asked, onTab, say, find, nameOf, onKeep, size, at }: Props) {
   const tabs = tabsOf(el);
   const tab = tabs.some(([t]) => t === asked) ? asked : "data";
   const can = ready(el);
@@ -93,6 +95,13 @@ export function TableBelow({ el, name, stamp, folded, onFold, tab: asked, onTab,
       say((failure as Error).message);
     }
   };
+  /** A bar's value, clicked in Explore: the Data tab filtered to it (G11). */
+  const filterTo = (column: string, value: string | number | null) => {
+    const rule = value === null ? { column, op: "blank" as const, value: "" } : { column, op: "is" as const, value: String(value) };
+    find.setLens(el.id, { ...noLens(), filter: { any: false, rules: [rule] } });
+    onTab("data");
+    say(`Showing the rows where ${column} is ${value ?? "empty"}. Clear all filters to see them all.`);
+  };
   const keep = onKeep && lens?.filter.rules.length ? () => onKeep(`Add a step after "${name}" that keeps only the rows where ${filterWord(lens.filter)}.`, el.id) : null;
   return (
     <div id="bottom" className={"preview" + (folded ? " min short" : size.max ? " max" : "")} style={folded || size.max ? undefined : { height: size.height }}>
@@ -127,7 +136,7 @@ export function TableBelow({ el, name, stamp, folded, onFold, tab: asked, onTab,
       {!folded && (
         <div className="pv-b">
           {tab === "explore" ? (
-            <Explore id={el.id} stamp={stamp} say={say} />
+            <Explore id={el.id} stamp={stamp} say={say} at={at} onBar={filterTo} />
           ) : !shown ? (
             <Meta>Loading</Meta>
           ) : shown.kind === "failed" ? (

@@ -64,3 +64,29 @@ def test_removing_gives_back_the_form_for_undo(
     gone = client.delete(f"/api/notes/{NOTE}/visuals/v1").json()
     assert gone["removed"]["by"] == "city" and gone["visuals"] == []
     assert client.delete(f"/api/notes/{NOTE}/visuals/v1").status_code == 404
+
+
+def test_a_visual_is_renamed_and_nothing_runs(
+    client: TestClient,  # noqa: F811
+    workspace: list[Table],
+) -> None:
+    built(client, workspace)
+    put(client, on="o1", kind="bar", agg="count", by="city")
+    sent = client.patch(f"/api/notes/{NOTE}/visuals/v1", json={"title": "Orders by city"}).json()
+    assert sent["was"] == "t" and sent["visuals"][0]["title"] == "Orders by city"
+    assert client.get(f"/api/notes/{NOTE}").json()["version"] == 1
+    gone = client.patch(f"/api/notes/{NOTE}/visuals/v9", json={"title": "x"})
+    assert gone.status_code == 404
+
+
+def test_a_preview_draws_the_form_and_keeps_nothing(
+    client: TestClient,  # noqa: F811
+    workspace: list[Table],
+) -> None:
+    built(client, workspace)
+    form = {"on": "o1", "title": "t", "kind": "bar", "agg": "count", "by": "city"}
+    drawn = client.post(f"/api/notes/{NOTE}/visuals/preview", json=form).json()
+    assert drawn["ok"] is True and drawn["rows"] == [["Oslo", 1], ["Rome", 1]]
+    bad = client.post(f"/api/notes/{NOTE}/visuals/preview", json=form | {"by": "nope"}).json()
+    assert bad["ok"] is False and bad["why"]
+    assert client.get(f"/api/notes/{NOTE}/visuals").json() == []

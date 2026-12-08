@@ -153,6 +153,12 @@ export const api = {
   putVisual: (form: VisualForm) =>
     call<{ id: string; visuals: Visual[] }>(`/api/notes/${NOTE}/visuals`, { method: "PUT", headers: JSON_HEADERS, body: JSON.stringify(form) }),
   /** DELETE /api/notes/{id}/visuals/{visual}: answers with the form removed, so Undo can put it back. */
+  /** PATCH /api/notes/{id}/visuals/{visual} {title}: its name. Nothing runs. Answers with the name it had. */
+  renameVisual: (id: string, title: string) =>
+    call<{ was: string; visuals: Visual[] }>(`/api/notes/${NOTE}/visuals/${id}`, { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify({ title }) }),
+  /** POST /api/notes/{id}/visuals/preview: the form drawn while it is picked. Nothing is kept. */
+  previewVisual: (form: VisualForm) =>
+    call<Visual>(`/api/notes/${NOTE}/visuals/preview`, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(form) }),
   deleteVisual: (id: string) =>
     call<{ removed: VisualForm & { id: string }; visuals: Visual[] }>(`/api/notes/${NOTE}/visuals/${id}`, { method: "DELETE" }),
   /** GET /api/notes: the notes of the workspace. */

@@ -65,6 +65,20 @@ def draw(note_id: str) -> list[dict[str, Any]]:
     return drawn
 
 
+def preview(note_id: str, form: Form) -> dict[str, Any]:
+    """One form drawn as the page would draw it, kept nowhere: what the form shows while the
+    builder picks (G11)."""
+    with db.connection() as conn:
+        where = place(conn, note_id, shown.load(conn, note_id), form.on)
+    why = where if isinstance(where, str) else problems(form, where[2])
+    drawn: dict[str, Any] = {**form.model_dump(), "ok": why is None, "why": why, "rows": []}
+    if why is None and not isinstance(where, str):
+        with db.as_runner(f"r_{where[0]}") as runner:
+            rows = runner.execute(visual_sql(form, where[1]).encode()).fetchall()
+        drawn["rows"] = [[_plain(x) for x in r] for r in rows]
+    return drawn
+
+
 def _plain(value: Any) -> Any:
     """A decimal is sent as written, so 3031.47 is not shown as 3031.4699999."""
     return str(value) if isinstance(value, Decimal) else value

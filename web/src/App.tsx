@@ -234,6 +234,7 @@ export function App() {
                   find={trace}
                   nameOf={nameOf}
                   onKeep={ed.edit ? (words, id) => prefill(words, [refOf(note!, id, view.names)]) : null}
+                  at={atLook}
                   size={{ max: panels.tableMax, setMax: panels.setTableMax, height: panels.tableH, drag: panels.dragTable }}
                 />
               )}

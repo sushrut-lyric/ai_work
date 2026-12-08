@@ -52,7 +52,7 @@ def test_a_table_no_step_reads_is_deleted_with_undo(page: Page) -> None:
     page.hover('[data-el="t_factory_leg_costs"]')
     page.locator("#rm-t_factory_leg_costs").click()
     expect(page.locator('[data-el="t_factory_leg_costs"]')).to_have_count(0)
-    page.get_by_role("button", name="Undo").click()
+    page.locator("#toast-undo").click()
     expect(page.locator('[data-el="t_factory_leg_costs"]')).to_be_visible()
 
 
@@ -118,6 +118,34 @@ def test_a_reply_is_drawn_as_paragraphs_and_a_list(page: Page) -> None:
     expect(last.locator("li")).to_have_count(2, timeout=BUILD_MS)
     expect(last.locator("li b").first).to_have_text("Stock date:")
     expect(last.locator("p")).to_have_text("It covers two things.")
+
+
+def test_a_visual_is_previewed_renamed_clicked_and_removed_with_undo(page: Page) -> None:
+    page.click('[data-el="o1"]')
+    page.locator("#bt-explore").click()
+    page.locator("#add-visual").click()
+    expect(page.locator("#vis-preview .px-bar-row").first).to_be_visible()  # drawn while picking
+    page.locator("#vis-save").click()
+    card = page.locator("#explore .px-vis[data-vis]")
+    expect(card).to_have_count(1)
+    expect(card).to_have_class(re.compile(r"\bnew\b"))
+    page.locator("#add-visual").click()
+    expect(page.locator("#vis-form")).to_contain_text("Already here as")
+    expect(page.locator("#vis-save")).to_be_disabled()
+    page.get_by_role("button", name="Cancel").click()
+    card.locator(".editable").click()
+    card.locator("input.edit-in").fill("Carriers in the output")
+    page.keyboard.press("Enter")
+    expect(card).to_contain_text("Carriers in the output")
+    card.locator(".px-bar-row").first.click()
+    expect(page.locator("#bt-data")).to_have_class(re.compile(r"\bon\b"))
+    expect(page.locator("#tt-filter")).to_have_class(re.compile(r"\bon\b"))
+    page.locator("#bt-explore").click()
+    page.locator("#explore .px-vis[data-vis]").hover()
+    page.locator("#explore .vis-x").click()
+    expect(page.locator("#explore .px-vis[data-vis]")).to_have_count(0)
+    page.locator("#toast-undo").click()
+    expect(page.locator("#explore .px-vis[data-vis]")).to_contain_text("Carriers in the output")
 
 
 def test_fewer_steps_builds_a_note_that_only_checks(page: Page) -> None:
