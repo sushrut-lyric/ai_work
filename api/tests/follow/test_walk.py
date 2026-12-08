@@ -1,6 +1,6 @@
 # The walk back, with no database: the columns each table upstream is matched on, sample note.
-from api.follow.carries import carries
-from api.follow.follow import row_filter, walk_back
+from api.follow.carries import carries, check_keys
+from api.follow.follow import own_keys, row_filter, walk_back
 from api.follow.steps import Step
 from api.notes.schema import Note, step_sql
 from api.tests.reference import recorded, reference_note
@@ -24,7 +24,7 @@ def sample_steps() -> tuple[list[Step], dict[str, list[str]]]:
 
 def test_the_first_output_row_is_matched_as_the_answer_key_says() -> None:
     steps, cols = sample_steps()
-    keys, stop = walk_back(steps, "ocean_carriers_priced", cols["ocean_carriers_priced"])
+    keys, stop = walk_back(steps, own_keys("ocean_carriers_priced", cols["ocean_carriers_priced"]))
     expect = recorded()["follow"]
     assert sorted(keys["carriers_that_sail"]) == ["asset", "carrier", "container_size", "pol"]
     assert keys["carriers_that_sail"]["pol"] == "port"
@@ -38,7 +38,7 @@ def test_the_first_output_row_is_matched_as_the_answer_key_says() -> None:
 
 def test_a_step_off_the_path_is_not_upstream() -> None:
     steps, cols = sample_steps()
-    keys, _ = walk_back(steps, "rates_this_quarter", cols["rates_this_quarter"])
+    keys, _ = walk_back(steps, own_keys("rates_this_quarter", cols["rates_this_quarter"]))
     assert set(keys) == {"rates_this_quarter", "ocean_freight_rates"}
 
 
@@ -49,3 +49,17 @@ def test_a_row_is_the_filter_that_keeps_it() -> None:
         ("asset", "blank", ""),
     ]
     assert f.any is False
+
+
+def test_a_check_ties_to_what_it_reads_and_the_walk_goes_on_from_there() -> None:
+    steps, cols = sample_steps()
+    c3 = next(c for c in reference_note()["checks"] if c["id"] == "c3")
+    start = check_keys(c3["sql"], ["carrier", "pol", "sailings"], cols)
+    # the GROUP BY keys tie to s1, and the NOT EXISTS pairs tie to s2
+    assert start == {
+        "sailings_clean": {"carrier": "carrier", "pol": "pol"},
+        "rates_this_quarter": {"carrier": "carrier", "pol": "pol"},
+    }
+    keys, stop = walk_back(steps, start)
+    assert keys["ocean_freight_rates"] == {"carrier": "carrier", "pol": "pol"}
+    assert keys["sailing_schedule"] == {} and stop["sailing_schedule"] == "s1"

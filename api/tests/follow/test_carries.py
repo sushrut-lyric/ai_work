@@ -1,5 +1,5 @@
 # What a step carries, one test per SELECT shape in cases.json phase_4, and the sample note.
-from api.follow.carries import carries
+from api.follow.carries import carries, check_keys
 from api.notes.schema import Note, step_sql
 from api.tests.reference import recorded, reference_note
 
@@ -83,3 +83,17 @@ def test_the_sample_note_carries_what_the_follow_rule_needs() -> None:
     assert got["s3"]["asset"] == ("container_options", "asset_id")
     assert {t for t, _ in got["s4"].values()} == {"rates_by_container"}  # not the schedule
     assert got["s5"]["port"] == ("carriers_that_sail", "pol") and "cost_usd" not in got["s5"]
+
+
+def test_a_check_with_no_exists_ties_only_by_its_bare_columns() -> None:
+    cols = {"t": ["a", "b", "n"]}
+    found = check_keys(
+        "select a, count(*) as n from t group by a having count(*) > 1", ["a", "n"], cols
+    )
+    assert found == {"t": {"a": "a"}}
+
+
+def test_a_computed_column_ties_nothing_inside_exists() -> None:
+    cols = {"t": ["a", "b"], "u": ["a", "b"]}
+    q = "select upper(s.a) as a from t s where not exists (select 1 from u r where r.a = s.a)"
+    assert check_keys(q, ["a"], cols) == {}

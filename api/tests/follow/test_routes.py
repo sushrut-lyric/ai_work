@@ -6,6 +6,8 @@ from fastapi.testclient import TestClient
 
 from api import db
 from api.tables.schema import Table
+from api.tests.agent.ask.test_loop import note_args, use
+from api.tests.agent.test_draft import say
 from api.tests.agent.test_routes import NOTE
 from api.tests.compare.test_rerun import built, client  # noqa: F401
 
@@ -111,3 +113,33 @@ def test_a_follow_needs_one_row_or_one_filter(
     assert client.post(f"/api/notes/{NOTE}/follow", json={"from": "o1"}).status_code == 400
     away = {"from": "s1", "row": {"id": "2"}, "table": CUSTOMERS}
     assert client.post(f"/api/notes/{NOTE}/follow", json=away).status_code == 404
+
+
+def test_a_check_follows_back_by_its_keys_and_through_not_exists(
+    client: TestClient,  # noqa: F811
+    workspace: list[Table],
+) -> None:
+    """Big orders whose customer has no city: order 4, customer empty. Tied to s1 by the GROUP BY
+    key, and to customers by the pair inside NOT EXISTS, where it has no match."""
+    customers = workspace[1].table
+    check = {
+        "id": "c1",
+        "on": "s1",
+        "title": "Every big order has a customer with a city",
+        "sql": f"select b.customer, count(*) as orders from big b where not exists "
+        f"(select 1 from {customers} c where c.customer = b.customer) group by b.customer",
+    }
+    say(client, use("save_note", note_args(workspace, checks=[check])))
+    rows = client.get(f"/api/notes/{NOTE}/rows/c1").json()
+    assert rows["rows"] == [[None, "1"]]
+    one = follow(client, {"from": "c1", "row": {"customer": None, "orders": "1"}})["at"]
+    assert set(one) == {"s1", ORDERS, CUSTOMERS}
+    assert one["s1"]["matched"] == ["customer"] and one["s1"]["total"] == 1
+    assert one[ORDERS]["rows"] == by_hand(
+        f"select id::text, customer, amount::text from {RAW_O} where customer is null"
+    )
+    assert one[CUSTOMERS]["matched"] == ["customer"] and one[CUSTOMERS]["total"] == 0
+    every = follow(client, {"from": "c1", "all": True})["at"]
+    assert every["s1"]["total"] == 1 and every[CUSTOMERS]["total"] == 0
+    wrong = client.post(f"/api/notes/{NOTE}/follow", json={"from": "s1", "all": True})
+    assert wrong.status_code == 400

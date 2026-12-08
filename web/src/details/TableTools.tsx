@@ -13,11 +13,12 @@ type Props = {
   lens: Lens;
   set: (lens: Lens) => void;
   locked: LensRule[]; // the rules what is followed puts on this table
+  line: string | null; // what is followed, in words, when it is no rule on this table (G7)
   keep: (() => void) | null; // Make it a step: fills the ask box. null when the note cannot change now
   onDownload: () => void;
 };
 
-export function TableTools({ cols, lens, set, locked, keep, onDownload }: Props) {
+export function TableTools({ cols, lens, set, locked, line, keep, onDownload }: Props) {
   const [open, setOpen] = useState<"cols" | "sort" | "filter" | null>(null);
   const pop = (id: "cols" | "sort" | "filter") => (e: { stopPropagation: () => void }) => {
     e.stopPropagation();
@@ -25,7 +26,7 @@ export function TableTools({ cols, lens, set, locked, keep, onDownload }: Props)
   };
   const hidden = lens.hide.length;
   const sorts = lens.sort.length;
-  const rules = lens.filter.rules.length + locked.length;
+  const rules = lens.filter.rules.length + locked.length + (line ? 1 : 0);
   const close = () => setOpen(null);
   return (
     <span className="tt-bar" onClick={(e) => e.stopPropagation()}>
@@ -57,7 +58,7 @@ export function TableTools({ cols, lens, set, locked, keep, onDownload }: Props)
       </Tooltip>
       {open === "cols" && <ColumnsPop cols={cols} lens={lens} set={set} close={close} />}
       {open === "sort" && <SortPop cols={cols} lens={lens} set={set} close={close} />}
-      {open === "filter" && <FilterPop cols={cols} lens={lens} set={set} close={close} locked={locked} keep={lens.filter.rules.length > 0 && !locked.length ? keep : null} />}
+      {open === "filter" && <FilterPop cols={cols} lens={lens} set={set} close={close} locked={locked} line={line} keep={lens.filter.rules.length > 0 && !locked.length && !line ? keep : null} />}
     </span>
   );
 }

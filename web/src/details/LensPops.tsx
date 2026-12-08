@@ -82,8 +82,8 @@ export function SortPop({ cols, lens, set, close }: PopProps) {
 
 const blank = (): LensRule => ({ column: "", op: "is", value: "" });
 
-export function FilterPop({ cols, lens, set, close, keep, locked }: PopProps & { keep: (() => void) | null; locked: LensRule[] }) {
-  const [f, setF] = useState<LensFilter>(lens.filter.rules.length ? lens.filter : { any: false, rules: locked.length ? [] : [blank()] });
+export function FilterPop({ cols, lens, set, close, keep, locked, line }: PopProps & { keep: (() => void) | null; locked: LensRule[]; line: string | null }) {
+  const [f, setF] = useState<LensFilter>(lens.filter.rules.length ? lens.filter : { any: false, rules: locked.length || line ? [] : [blank()] });
   const put = (i: number, r: Partial<LensRule>) => setF({ ...f, rules: f.rules.map((x, j) => (j === i ? { ...x, ...r } : x)) });
   const ok = f.rules.filter((r) => r.column && (r.op === "blank" || r.value !== ""));
   const number = (name: string) => NUMBER_TYPES.includes(cols.find((c) => c.name === name)?.type ?? "");
@@ -96,13 +96,19 @@ export function FilterPop({ cols, lens, set, close, keep, locked }: PopProps & {
     <Pop title={null} close={close} left={left} can={ok.length > 0 || lens.filter.rules.length > 0} onApply={() => set({ ...lens, filter: { any: f.any, rules: ok } })} onReset={() => setF({ any: false, rules: [blank()] })}>
       <div className="tt-group">
         <div className="tt-row">
-          <select className="tt-in xs" disabled={locked.length > 0} value={f.any && !locked.length ? "or" : "and"} onChange={(e) => setF({ ...f, any: e.target.value === "or" })}>
+          <select className="tt-in xs" disabled={locked.length > 0 || !!line} value={f.any && !locked.length && !line ? "or" : "and"} onChange={(e) => setF({ ...f, any: e.target.value === "or" })}>
             <option value="and">AND</option>
             <option value="or">OR</option>
           </select>
           <span className="k-meta">{f.any ? "Any of these is true" : "All of these are true"}</span>
           <button className="iconbtn sm" style={{ marginLeft: "auto" }} title="Add a rule" onClick={() => setF({ ...f, rules: [...f.rules, blank()] })}><I n="plus" s={12} /></button>
         </div>
+        {line && (
+          <div id="tt-line" className="tt-row tt-rule tt-locked">
+            <span className="tt-in tt-wide">{line}</span>
+            <Tooltip label="From what you follow: these rows are the ones behind it, matched on the columns this table shares with it. Clear all at the top ends it." withArrow multiline w={250} openDelay={200}><span className="tt-gap"><I n="lock" s={12} /></span></Tooltip>
+          </div>
+        )}
         {locked.map((r, i) => (
           <div key={"l" + i} className="tt-row tt-rule tt-locked">
             <span className="tt-in">{r.column}</span>

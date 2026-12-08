@@ -7,7 +7,6 @@ import { api } from "../api";
 import { fmt, plural } from "../base/format";
 import { I } from "../base/icons";
 import { stateOf, type El } from "../page/elements";
-import type { FollowState } from "../useFollow";
 import type { Tab } from "../useView";
 import { sideWords } from "./Compared";
 import { saveCsv } from "./csv";
@@ -18,6 +17,7 @@ import { RowsCount } from "./RowsCount";
 import { RowsTable } from "./RowsTable";
 import { NoMatch, TableTools } from "./TableTools";
 import { followedInto, useRows } from "./useRows";
+import { lockLine, type FollowState } from "../useFollow";
 
 type Props = {
   el: El;
@@ -74,7 +74,9 @@ export function TableBelow({ el, name, stamp, folded, onFold, tab: asked, onTab,
   const into = followedInto(el, find.follow);
   const rows = shown?.kind === "rows" ? shown.rows : null;
   const tools = tab === "data" && el.kind !== "check" && rows !== null;
-  const canPick = tools && (el.kind === "step" || el.kind === "output") && !into;
+  const canPick = !into && rows !== null && tab === "data" && (el.kind === "check" ? rows.total > 0 : tools && (el.kind === "step" || el.kind === "output"));
+  const locked = shown?.kind === "rows" ? shown.locked : [];
+  const line = into ? lockLine(find.follow, locked.length, nameOf(find.follow!.shown)) : null;
   const picked = canPick && find.pick?.on === el.id ? find.pick.i : null;
   const set = (l: typeof lens) => find.setLens(el.id, l ?? noLens());
   const download = async () => {
@@ -108,7 +110,7 @@ export function TableBelow({ el, name, stamp, folded, onFold, tab: asked, onTab,
         )}
         {el.kind === "check" && <span className="k-meta">Rows that break it</span>}
         {rows && <RowsCount el={el} rows={rows} tab={tab} lens={lens} find={find} matched={shown?.kind === "rows" ? shown.matched : null} canPick={canPick} picked={picked} />}
-        {tools && !folded && <TableTools cols={rows.columns} lens={lens ?? noLens()} set={set} locked={shown?.kind === "rows" ? shown.locked : []} keep={keep} onDownload={() => void download()} />}
+        {tools && !folded && <TableTools cols={rows.columns} lens={lens ?? noLens()} set={set} locked={locked} line={line} keep={keep} onDownload={() => void download()} />}
         {!folded && (
           <Tooltip label={size.max ? "Back to the flow. Esc does it too" : "Fill the page with the table. The flow folds to its title"} withArrow openDelay={300}>
             <button id="bot-max" className={"iconbtn sm" + (size.max ? " on" : "")} style={{ marginLeft: "auto" }} onClick={(e) => { e.stopPropagation(); size.setMax(!size.max); }}>

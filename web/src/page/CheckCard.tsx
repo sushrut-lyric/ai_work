@@ -3,7 +3,7 @@ import { fmt, plural } from "../base/format";
 import { Warn } from "../base/parts";
 import type { CheckView } from "../types";
 import { CardMarks } from "./CardMarks";
-import { classes, handlers, type Look } from "./look";
+import { classes, followFact, handlers, type Look } from "./look";
 
 /** The one line of facts, on the card and in Details. */
 export function checkFact(run: CheckView["run"]): string {
@@ -35,7 +35,7 @@ export function CheckCard({ check, look }: { check: CheckView; look: Look }) {
       </div>
       <div className="r2">
         <span className="k-meta num">
-          {checkFact(check.run)}
+          {followFact(look, check.id, check.id, check.run.rows) ?? checkFact(check.run)}
           {check.was && (check.was.state !== state ? ` · was ${check.was.state}` : ` · was ${fmt(check.was.rows ?? 0)}`)}
         </span>
       </div>

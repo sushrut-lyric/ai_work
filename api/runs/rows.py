@@ -45,14 +45,14 @@ def of_check(run_id: int, ran: dict[str, Any] | None, check: Check, limit: int) 
         found = conn.execute(wrapped)
         names = conn.adapters.types
         columns = [
-            RowColumn(name=c.name, type=_word(names.get(c.type_code), c.type_code))
+            RowColumn(name=c.name, type=type_word(names.get(c.type_code), c.type_code))
             for c in found.description or []
         ]
         rows = [[None if v is None else _text(v) for v in r] for r in found.fetchall()]
     return Rows(total=ran["rows"], columns=columns, rows=rows)
 
 
-def _word(info: Any, oid: int) -> str:
+def type_word(info: Any, oid: int) -> str:
     name = info.name if info else str(oid)
     return TYPE_WORDS.get(name, name)
 

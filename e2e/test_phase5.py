@@ -56,6 +56,31 @@ def test_a_table_no_step_reads_is_deleted_with_undo(page: Page) -> None:
     expect(page.locator('[data-el="t_factory_leg_costs"]')).to_be_visible()
 
 
+def test_a_failing_check_row_follows_back(page: Page) -> None:
+    """c3 fails on COSCO, ONE and MSC at MYPKG: 4 sailings each, no rate (POC-PLAN 3.8 G6)."""
+    page.click('[data-el="c3"]')
+    page.locator("#bottom table.pv tbody tr").first.click()
+    page.locator("#follow-btn").click()
+    expect(page.locator("#follow")).to_contain_text("Following 1 row of")
+    expect(page.locator('[data-el="s1"]')).to_contain_text("4 of 312 rows")
+    expect(page.locator('[data-el="s2"]')).to_contain_text("0 of 256 rows")
+    expect(page.locator('[data-el="t_sailing_schedule"]')).to_contain_text("Not followed")
+    expect(page.locator('[data-el="s5"]')).to_contain_text("Not read by the check")
+    page.locator("#follow-stop").click()
+
+
+def test_every_row_of_a_check_follows_back_with_its_line(page: Page) -> None:
+    page.click('[data-el="c3"]')
+    page.locator("#follow-all").click()
+    expect(page.locator("#follow")).to_contain_text("every row that breaks it")
+    expect(page.locator('[data-el="s1"]')).to_contain_text("12 of 312 rows")
+    page.click('[data-el="s1"]')
+    page.locator("#tt-filter").click()
+    expect(page.locator("#tt-line")).to_contain_text("Rows behind the 3 rows that break")
+    page.keyboard.press("Escape")
+    page.locator("#follow-stop").click()
+
+
 def test_after_accept_the_marks_stay_until_cleared(page: Page) -> None:
     turns("change_note", q3_change(), "Changed the quarter to 2026Q3.")
     ask(page, CHANGE)

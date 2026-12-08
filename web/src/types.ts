@@ -252,4 +252,4 @@ export type LeftOut = {
 export type FollowedAt =
   | { matched: string[]; rules: LensRule[]; total: number; columns: { name: string; type: string }[]; rows: (string | null)[][]; stop?: undefined }
   | { matched: []; rules: []; stop: string | null };
-export type FollowAsk = { from: string; row?: Record<string, string | null>; filter?: LensFilter };
+export type FollowAsk = { from: string; row?: Record<string, string | null>; filter?: LensFilter; all?: boolean }; // all: a check, every row that breaks it

@@ -42,7 +42,7 @@ export type Look = {
 };
 
 /** What is followed: the card it started on, and by card upstream what the server found. */
-export type FollowLook = { shown: string; start: string; filter: boolean; at: Record<string, FollowedAt> }; // start: the step behind shown
+export type FollowLook = { shown: string; start: string; filter: boolean; check: boolean; at: Record<string, FollowedAt> }; // start: the step behind shown
 
 /** The follow fact of a card in place of its count, or null when nothing is followed into it.
 `table` is the card whose table it is: an output is its step. */
@@ -51,7 +51,7 @@ export function followFact(look: Look, id: string, table: string, rows: number |
   if (!f) return null;
   if (id === f.shown || table === f.start) return f.filter ? "The rows you follow" : "The row you follow";
   const at = f.at[table];
-  if (!at) return null;
+  if (!at) return f.check ? "Not read by the check" : null;
   if (at.stop !== undefined) return "Not followed";
   return `${fmt(at.total)} of ${plural(rows ?? 0, "row")}`;
 }

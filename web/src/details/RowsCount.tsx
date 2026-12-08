@@ -29,7 +29,9 @@ export function RowsCount({ el, rows, tab, lens, find, matched, canPick, picked 
     el.kind === "check" && total === 0
       ? "No rows. The check passed."
       : matched
-        ? `${plural(total, "row")} ${find.follow?.filter ? "these rows" : "this row"} came from`
+        ? total === 0
+          ? "No row here matches what you follow"
+          : `${plural(total, "row")} ${find.follow?.filter || find.follow?.ask.all ? "these rows" : "this row"} came from`
         : filtered
           ? `${fmt(total)} ${total === 1 ? "row matches" : "rows match"}`
           : plural(total, "row");
@@ -45,6 +47,13 @@ export function RowsCount({ el, rows, tab, lens, find, matched, canPick, picked 
         <Button id="follow-filter" size="compact-xs" variant="default" onClick={(e) => { e.stopPropagation(); void find.followFilter(el.id, lens!.filter, total); }}>
           Follow {total === 1 ? "it" : `these ${fmt(total)}`} back
         </Button>
+      )}
+      {el.kind === "check" && canPick && picked === null && total > 0 && find.follow?.shown !== el.id && (
+        <Tooltip label="Walk back from every table the check reads: where these rows come from, and where they have no match" withArrow multiline w={260} openDelay={300}>
+          <Button id="follow-all" size="compact-xs" variant="default" onClick={(e) => { e.stopPropagation(); void find.followAll(el.id, total); }}>
+            Follow {total === 1 ? "it" : `all ${fmt(total)}`} back
+          </Button>
+        </Tooltip>
       )}
       {picked !== null && find.pick && find.follow?.shown !== el.id && (
         <Button id="follow-btn" size="compact-xs" variant="default" onClick={(e) => { e.stopPropagation(); void find.followRow(el.id, find.pick!); }}>
