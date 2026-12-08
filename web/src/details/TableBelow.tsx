@@ -16,7 +16,6 @@ import { filterWord, noLens } from "./lens";
 import { LeftOut } from "./LeftOut";
 import { RowsCount } from "./RowsCount";
 import { RowsTable } from "./RowsTable";
-import type { CheckLook } from "./NewCheck";
 import { NoMatch, TableTools } from "./TableTools";
 import { followedInto, useRows } from "./useRows";
 import { lockLine, type FollowState } from "../useFollow";
@@ -35,7 +34,6 @@ type Props = {
   onKeep: ((words: string, id: string) => void) | null; // Make it a step. null when the note cannot change now
   size: Size;
   at: AtLook | null;
-  check: CheckLook | null; // G12: a check from a column, a visual or the filter. null on a check card
 };
 
 /** G1: the table fills the page, or keeps the height its top edge was dragged to. */
@@ -57,7 +55,7 @@ function tabsOf(el: El): [Tab, string][] {
   return [...both, ["before", `Only ${words.before}`], ["after", `Only ${words.after}`]];
 }
 
-export function TableBelow({ el, name, stamp, folded, onFold, tab: asked, onTab, say, find, nameOf, onKeep, size, at, check: look }: Props) {
+export function TableBelow({ el, name, stamp, folded, onFold, tab: asked, onTab, say, find, nameOf, onKeep, size, at }: Props) {
   const tabs = tabsOf(el);
   const tab = tabs.some(([t]) => t === asked) ? asked : "data";
   const can = ready(el);
@@ -104,7 +102,6 @@ export function TableBelow({ el, name, stamp, folded, onFold, tab: asked, onTab,
     onTab("data");
     say(`Showing the rows where ${column} is ${value ?? "empty"}. Clear all filters to see them all.`);
   };
-  const check = look && el.kind !== "check" ? { on: el.id, where: name, look } : null;
   const keep = onKeep && lens?.filter.rules.length ? () => onKeep(`Add a step after "${name}" that keeps only the rows where ${filterWord(lens.filter)}.`, el.id) : null;
   return (
     <div id="bottom" className={"preview" + (folded ? " min short" : size.max ? " max" : "")} style={folded || size.max ? undefined : { height: size.height }}>
@@ -122,7 +119,7 @@ export function TableBelow({ el, name, stamp, folded, onFold, tab: asked, onTab,
         )}
         {el.kind === "check" && <span className="k-meta">Rows that break it</span>}
         {rows && <RowsCount el={el} rows={rows} tab={tab} lens={lens} find={find} matched={shown?.kind === "rows" ? shown.matched : null} canPick={canPick} picked={picked} />}
-        {tools && !folded && <TableTools cols={rows.columns} lens={lens ?? noLens()} set={set} locked={locked} line={line} keep={keep} onDownload={() => void download()} check={into ? null : check} />}
+        {tools && !folded && <TableTools cols={rows.columns} lens={lens ?? noLens()} set={set} locked={locked} line={line} keep={keep} onDownload={() => void download()} />}
         {!folded && (
           <Tooltip label={size.max ? "Back to the flow. Esc does it too" : "Fill the page with the table. The flow folds to its title"} withArrow openDelay={300}>
             <button id="bot-max" className={"iconbtn sm" + (size.max ? " on" : "")} style={{ marginLeft: "auto" }} onClick={(e) => { e.stopPropagation(); size.setMax(!size.max); }}>
@@ -139,7 +136,7 @@ export function TableBelow({ el, name, stamp, folded, onFold, tab: asked, onTab,
       {!folded && (
         <div className="pv-b">
           {tab === "explore" ? (
-            <Explore id={el.id} stamp={stamp} say={say} at={at} onBar={filterTo} check={check} />
+            <Explore id={el.id} stamp={stamp} say={say} at={at} onBar={filterTo} />
           ) : !shown ? (
             <Meta>Loading</Meta>
           ) : shown.kind === "failed" ? (

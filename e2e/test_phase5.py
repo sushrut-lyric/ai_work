@@ -83,18 +83,16 @@ def test_every_row_of_a_check_follows_back_with_its_line(page: Page) -> None:
     page.locator("#follow-stop").click()
 
 
-def test_after_accept_the_marks_stay_until_cleared(page: Page) -> None:
+def test_after_accept_no_marks_stay(page: Page) -> None:
     turns("change_note", q3_change(), "Changed the quarter to 2026Q3.")
     ask(page, CHANGE)
     expect(page.locator("#accept")).to_be_visible(timeout=BUILD_MS)
+    expect(page.locator('[data-el="s2"]')).to_have_class(re.compile(r"\bpend modified\b"))
     page.locator("#accept").click()
     expect(page.locator("#tray")).to_have_count(0)
-    expect(page.locator("#fresh")).to_contain_text("in version 2, marked on the cards")
-    expect(page.locator('[data-el="s2"]')).to_have_class(re.compile(r"\bpend modified\b"))
-    expect(page.locator('[data-el="s2"] .px-new')).to_have_text("new")
-    page.locator("#fresh-clear").click()
-    expect(page.locator("#fresh")).to_have_count(0)
+    expect(page.locator("#state")).to_contain_text("Version 2")
     expect(page.locator('[data-el="s2"]')).not_to_have_class(re.compile(r"\bpend\b"))
+    expect(page.locator("#fresh")).to_have_count(0)
 
 
 def test_the_table_fills_the_page_and_esc_brings_it_back(page: Page) -> None:
@@ -148,39 +146,6 @@ def test_a_visual_is_previewed_renamed_clicked_and_removed_with_undo(page: Page)
     expect(page.locator("#explore .px-vis[data-vis]")).to_have_count(0)
     page.locator("#toast-undo").click()
     expect(page.locator("#explore .px-vis[data-vis]")).to_contain_text("Carriers in the output")
-
-
-def added_then_undone(page: Page, before: int) -> None:
-    """Add the check on the form, see its card, then Undo takes it away (G12)."""
-    page.locator("#ck-add").click()
-    expect(page.locator("#toast")).to_contain_text("Check added")
-    expect(page.locator('[data-el^="c"]')).to_have_count(before + 1)
-    expect(page.locator("#fresh")).to_have_count(0)  # the builder's own add leaves no marks
-    page.locator("#toast-undo").click()
-    expect(page.locator('[data-el^="c"]')).to_have_count(before)
-
-
-def test_a_check_from_a_column_a_bar_and_a_filter(page: Page) -> None:
-    page.click('[data-el="o1"]')
-    before = page.locator('[data-el^="c"]').count()
-    page.locator("#bt-explore").click()
-    page.locator("#explore [id^=ck-col-]").first.click()
-    expect(page.locator("#ck-s-filled")).to_contain_text("passes now")
-    page.locator("#ck-s-filled").click()
-    expect(page.locator("#ck-result")).to_contain_text("Passes on the rows as they are")
-    added_then_undone(page, before)
-
-    page.locator("#explore [id^=vck-]").first.click()  # the bar kept from the visual test
-    page.locator("#vck-val").fill("1")
-    expect(page.locator("#ck-result")).to_contain_text("Passes")
-    added_then_undone(page, before)
-
-    page.locator("#explore .px-bar-row").first.click()  # filters the Data tab to one carrier
-    page.locator("#tt-filter").click()
-    page.locator("#lens-check").click()
-    expect(page.locator("#ck-result")).to_contain_text("Fails now on")
-    expect(page.locator("#ck-title")).to_have_value(re.compile(r"^No row where "))
-    added_then_undone(page, before)
 
 
 def test_fewer_steps_builds_a_note_that_only_checks(page: Page) -> None:

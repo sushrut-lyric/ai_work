@@ -219,16 +219,6 @@ export type ChatItem = {
   steps: Steps; // what the ask box said: Fewer steps or More steps (G8)
 };
 
-/** A check written by rule from Explore (api/checks/rules.py), and what a try of it found. */
-export type CheckRule =
-  | { kind: "filled" | "unique"; column: string }
-  | { kind: "between"; column: string; low: string; high: string }
-  | { kind: "one_of"; column: string; values: string[] }
-  | { kind: "visual"; form: VisualForm; op: "least" | "most" | "exactly"; value: string }
-  | { kind: "no_match"; filter: LensFilter };
-export type CheckTry = { title: string; sql: string; passed: boolean; rows: number };
-export type CheckOffer = { rule: CheckRule; title: string; passed: boolean; rows: number };
-
 /** Fewer steps, or More steps: one idea per step. */
 export type Steps = "fewest" | "clear";
 

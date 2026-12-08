@@ -74,7 +74,6 @@ export function useEdit({ server, note, canEdit, names, prefill, onGone }: Props
   const decide = async (accept: boolean) => {
     const version = await (accept ? server.accept() : server.reject());
     if (version) say(accept ? `Version ${version} is current.` : "Draft rejected. The note is as it was.");
-    return version;
   };
   const plan = async (build: boolean) => {
     const done = await (build ? server.buildPlan() : server.discardPlan());

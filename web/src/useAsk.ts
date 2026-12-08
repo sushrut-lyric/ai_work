@@ -9,10 +9,9 @@ import type { useServer } from "./useServer";
 type Props = {
   server: ReturnType<typeof useServer>;
   openAgent: () => void;
-  onAsk: () => void; // an ask clears the marks a change left (G9)
 };
 
-export function useAsk({ server, openAgent, onAsk }: Props) {
+export function useAsk({ server, openAgent }: Props) {
   const [text, setText] = useState(""); // a slot or a menu can start it for the builder
   const [said, setSaid] = useState<Said[]>([]);
   const [att, setAtt] = useState<Attached[]>([]);
@@ -32,7 +31,6 @@ export function useAsk({ server, openAgent, onAsk }: Props) {
       openAgent();
     },
     ask: async (words: string) => {
-      onAsk();
       const started = await server.ask(words, att, planFirst && !server.state?.note, steps);
       if (started) setAtt([]);
       return started;

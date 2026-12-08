@@ -75,4 +75,3 @@ LENS_RULES = 10  # and filters with at most this many rules
 DOWNLOAD_MAX = 200_000  # rows in one CSV: as many as an upload may hold
 
 # A check from Explore (M18, G12)
-ONE_OF_MOST = 8  # "one of its values" is offered for a column with at most this many
