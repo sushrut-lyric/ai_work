@@ -45,7 +45,9 @@ def test_a_table_a_step_reads_cannot_be_deleted(page: Page) -> None:
     cross = page.locator("#rm-t_ocean_freight_rates")
     expect(cross).to_have_class(re.compile(r"\boff\b"))
     cross.hover()
-    expect(page.get_by_text("reads this table. Change that step first")).to_be_visible()
+    expect(
+        page.get_by_text(re.compile(r"reads? this table. Change or remove (it|them) first"))
+    ).to_be_visible()
 
 
 def test_a_table_no_step_reads_is_deleted_with_undo(page: Page) -> None:
@@ -153,6 +155,7 @@ def added_then_undone(page: Page, before: int) -> None:
     page.locator("#ck-add").click()
     expect(page.locator("#toast")).to_contain_text("Check added")
     expect(page.locator('[data-el^="c"]')).to_have_count(before + 1)
+    expect(page.locator("#fresh")).to_have_count(0)  # the builder's own add leaves no marks
     page.locator("#toast-undo").click()
     expect(page.locator('[data-el^="c"]')).to_have_count(before)
 

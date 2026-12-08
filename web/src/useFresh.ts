@@ -19,8 +19,6 @@ export function useFresh() {
       const c = draft.counts;
       setFresh({ version, marks: marksOf(draft), counts: { added: c?.added ?? 0, modified: c?.modified ?? 0, deleted: c?.deleted ?? 0 } });
     },
-    /** One card the builder added at once, such as a check from Explore (G12). */
-    mark: (version: number, id: string) => setFresh({ version, marks: { [id]: "added" }, counts: { added: 1, modified: 0, deleted: 0 } }),
     clear: () => setFresh(null),
   };
 }

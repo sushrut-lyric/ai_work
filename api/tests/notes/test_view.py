@@ -101,3 +101,26 @@ def test_a_plan_draws_its_lines_from_the_sql_with_nothing_run() -> None:
     assert got["status"] == "plan"
     assert all(s["run"]["state"] == "planned" and s["run"]["rows"] is None for s in got["steps"])
     assert got["edges"] == expected["edges"] and got["groups"] == expected["groups"]
+
+
+def test_the_loose_group_shows_the_tables_its_steps_read() -> None:
+    """A note with checks and no output (Fewer steps, G8) still draws the tables it reads."""
+    note, tables, expected = sample()
+    note.outputs = []
+    note.checks = [c for c in note.checks if c.on.startswith("s")]
+    got = build_view(note, run_from(expected, tables), tables)
+    assert [g["id"] for g in got["groups"]] == ["g0"]
+    read = {r for s in got["steps"] for r in s["reads"] if r.startswith("t_")}
+    assert set(got["groups"][0]["inputs"]) == read == {t.id for t in tables}
+
+
+def test_a_table_only_a_check_reads_is_used_and_names_the_check() -> None:
+    note, tables, expected = sample()
+    extra = tables[0].model_copy(update={"id": "t_extra", "table": "extra"})
+    ran = run_from(expected, tables)
+    ran["checks"]["c3"]["reads"].append("extra")
+    got = build_view(note, ran, [*tables, extra])
+    found = next(i for i in got["inputs"] if i["id"] == "t_extra")
+    assert (found["used"], found["read_by"]) == (True, ["c3"])
+    group = next(g for g in got["groups"] if "s4" in g["steps"])  # c3 sits beside s4
+    assert "t_extra" in group["inputs"]

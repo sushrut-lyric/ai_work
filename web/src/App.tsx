@@ -194,7 +194,7 @@ export function App() {
                   nameOf={nameOf}
                   onKeep={ed.edit ? (words, id) => prefill(words, [refOf(note!, id, view.names)]) : null}
                   at={atLook}
-                  check={checkLookOf({ server, note, draft: draft !== null, busy: busy !== null || ed.running, names: view.names, fresh, say: ed.say, prefill, open })}
+                  check={checkLookOf({ server, note, draft: draft !== null, busy: busy !== null || ed.running, names: view.names, say: ed.say, prefill, open })}
                   size={{ max: panels.tableMax, setMax: panels.setTableMax, height: panels.tableH, drag: panels.dragTable }}
                 />
               )}

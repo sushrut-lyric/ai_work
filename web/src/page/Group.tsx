@@ -36,7 +36,7 @@ export function Group({ note, group, look, shut, onToggle, showChecks }: Props) 
             <Card key={t.id} table={t} look={look} />
           ))}
           {refs.map((s) => (
-            <StepCard key={"r" + s.id} step={s} look={look} ref={groupOf(s.id)} />
+            <StepCard key={"r" + s.id} step={s} look={look} fromGroup={groupOf(s.id)} />
           ))}
         </div>
         {steps.map((s) => (

@@ -42,11 +42,13 @@ def build_view(
     view = {
         "title": note.title,
         "status": status,
-        "inputs": [_input(t, [s["id"] for s in steps if t.id in s["reads"]]) for t in tables],
+        "inputs": [
+            _input(t, [x["id"] for x in [*steps, *checks] if t.id in x["reads"]]) for t in tables
+        ],
         "steps": steps,
         "outputs": outputs,
         "checks": checks,
-        "groups": _groups(outputs, steps),
+        "groups": _groups(outputs, steps, checks),
         "edges": _edges(steps, outputs, checks),
         "assumptions": [a.model_dump() for a in note.assumptions],
         "counts": None,
@@ -57,7 +59,8 @@ def build_view(
 
 
 def _input(table: Table, read_by: list[str]) -> View:
-    """`read_by`: the steps that read it, which is why its cross is off on the page (G5)."""
+    """`read_by`: the steps and checks that read it, which is why its cross is off (G5). A table
+    only a check reads is used: deleting it would break the check."""
     view = table.model_dump(exclude={"table"}) | {"table": table.table}
     return view | {"used": bool(read_by), "read_by": read_by}
 
@@ -145,8 +148,9 @@ def _upstream(step_id: str, reads_of: dict[str, list[str]]) -> set[str]:
     return seen
 
 
-def _groups(outputs: list[View], steps: list[View]) -> list[View]:
-    """One group for each output. A step goes to the first output that needs it."""
+def _groups(outputs: list[View], steps: list[View], checks: list[View]) -> list[View]:
+    """One group for each output. A step goes to the first output that needs it. The steps no
+    output needs go in a last group, which a note with checks and no output has alone (G8)."""
     reads_of = {s["id"]: s["reads"] for s in steps}
     groups: list[View] = []
     taken: set[str] = set()
@@ -154,32 +158,33 @@ def _groups(outputs: list[View], steps: list[View]) -> list[View]:
         need = _upstream(output["step"], reads_of) | {output["step"]}
         mine = [s["id"] for s in steps if s["id"] in need and s["id"] not in taken]
         taken |= set(mine)
-        reads = [p for sid in mine for p in reads_of[sid]]
-        groups.append(
-            {
-                "id": f"g{i}",
-                "name": output["group"],
-                "steps": mine,
-                "inputs": list(dict.fromkeys(p for p in reads if p.startswith("t_"))),
-                "refs": list(
-                    dict.fromkeys(p for p in reads if not p.startswith("t_") and p not in mine)
-                ),
-                "outputs": [o["id"] for o in outputs if o["step"] in mine],
-            }
-        )
+        groups.append(_group(f"g{i}", output["group"], mine, outputs, checks, reads_of))
     loose = [s["id"] for s in steps if s["id"] not in taken]
     if loose:
-        groups.append(
-            {
-                "id": "g0",
-                "name": "Not used by an output",
-                "steps": loose,
-                "inputs": [],
-                "refs": [],
-                "outputs": [],
-            }
-        )
+        groups.append(_group("g0", "Not used by an output", loose, [], checks, reads_of))
     return groups
+
+
+def _group(
+    gid: str,
+    name: str,
+    mine: list[str],
+    outputs: list[View],
+    checks: list[View],
+    reads_of: dict[str, list[str]],
+) -> View:
+    """Its inputs are the tables its steps read, and those its checks read, so every card a
+    group draws has its table beside it."""
+    reads = [p for sid in mine for p in reads_of[sid]]
+    reads += [p for c in checks if c.get("at") in mine for p in c["reads"]]
+    return {
+        "id": gid,
+        "name": name,
+        "steps": mine,
+        "inputs": list(dict.fromkeys(p for p in reads if p.startswith("t_"))),
+        "refs": list(dict.fromkeys(p for p in reads if not p.startswith("t_") and p not in mine)),
+        "outputs": [o["id"] for o in outputs if o["step"] in mine],
+    }
 
 
 def _edges(steps: list[View], outputs: list[View], checks: list[View]) -> list[View]:

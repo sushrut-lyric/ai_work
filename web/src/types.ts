@@ -91,7 +91,7 @@ export type CheckView = {
   was: { state: CheckState; rows: number | null } | null;
 };
 
-export type InputView = Table & { used: boolean; read_by: string[] }; // read_by: the steps that read it (G5)
+export type InputView = Table & { used: boolean; read_by: string[] }; // read_by: the steps and checks that read it (G5)
 
 export type GroupView = {
   id: string;

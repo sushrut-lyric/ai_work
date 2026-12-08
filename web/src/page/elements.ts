@@ -59,7 +59,8 @@ const KIND_WORD = { input: "Input", step: "Step", output: "Output", check: "Chec
 /** The titles of the steps that read an input, from the server's `read_by` (G5). */
 export function readersOf(note: NoteView | null, id: string): string[] {
   const input = note?.inputs.find((i) => i.id === id);
-  return (input?.read_by ?? []).map((s) => note?.steps.find((x) => x.id === s)?.title ?? s);
+  const title = (r: string) => note?.steps.find((x) => x.id === r)?.title ?? note?.checks.find((x) => x.id === r)?.title ?? r;
+  return (input?.read_by ?? []).map(title);
 }
 
 export function refOf(note: NoteView, id: string, names: Names): Attached {

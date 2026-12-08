@@ -32,7 +32,7 @@ function Remove({ table, look }: { table: Table; look: Look }) {
   const readers = look.tables.readers(table.id);
   const one = readers.length === 1;
   const tip = readers.length
-    ? `${readers.join(", ")} ${one ? "reads" : "read"} this table. Change ${one ? "that step" : "those steps"} first`
+    ? `${readers.join(", ")} ${one ? "reads" : "read"} this table. Change or remove ${one ? "it" : "them"} first`
     : "Delete this table. Undo is offered";
   return (
     <Tooltip label={tip} withArrow openDelay={300} multiline maw={260}>
